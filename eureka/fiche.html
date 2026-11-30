@@ -9,13 +9,13 @@
   <link rel="manifest" href="/eureka/manifest.webmanifest">
   <link rel="icon" href="/eureka/assets/monogramme.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/eureka/assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="/eureka/assets/eureka.css?v=35">
+  <link rel="stylesheet" href="/eureka/assets/eureka.css?v=38">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
   <script defer src="/assets/js/config.js"></script>
-  <script defer src="/eureka/assets/eureka.js?v=34"></script>
-  <script defer src="/eureka/assets/creneaux.js?v=32"></script>
-  <script defer src="/eureka/assets/meteo.js?v=35"></script>
-  <script defer src="/eureka/assets/p-fiche.js?v=34"></script>
+  <script defer src="/eureka/assets/eureka.js?v=37"></script>
+  <script defer src="/eureka/assets/creneaux.js?v=37"></script>
+  <script defer src="/eureka/assets/meteo.js?v=38"></script>
+  <script defer src="/eureka/assets/p-fiche.js?v=38"></script>
 </head>
 <body>
   <main id="main" class="fiche">
@@ -76,6 +76,12 @@
         <label class="grow">Statut de l’idée <select name="statut"></select></label>
         <button>Changer le statut</button>
       </form>
+      <section id="quick-plan" hidden aria-labelledby="quick-plan-title">
+        <h3 id="quick-plan-title">Planifier rapidement</h3>
+        <p id="quick-plan-status" role="status"></p>
+        <ul id="quick-plan-choices" class="list rows"></ul>
+        <button id="quick-plan-ai" type="button" hidden>Demander des créneaux à Claude</button>
+      </section>
       <form id="plan-form" class="actions">
         <label id="season-picker" class="grow" hidden>Saison <select name="saison" disabled></select></label>
         <label class="grow">Date prévue <input type="date" name="date" required></label>

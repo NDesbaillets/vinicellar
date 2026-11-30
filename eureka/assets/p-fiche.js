@@ -535,6 +535,7 @@
               if (dateInput.value === item.date_cible) dateInput.value = "";
               await occurrences();
               showPlannedRange();
+              refreshQuick();
             }));
           }
           const editor = el("form", null, "actions");
@@ -591,13 +592,20 @@
     }
     let routedIdea = destinationOptions.length ? null : idea;
     let destinationSelect;
+    const quick = $("#quick-plan");
+    const quickStatus = $("#quick-plan-status");
+    const quickChoices = $("#quick-plan-choices");
+    const quickAI = $("#quick-plan-ai");
+    let quickRequest = 0;
+    let saving = false;
     if (destinationOptions.length && planningAvailable && ctx.editor) {
       const chooser = slots.destinationPicker(ctx.space.id, idea, destinationOptions, null, (option) => {
         routedIdea = option ? slots.forDestination(idea, option) : null;
         showPlannedRange();
+        refreshQuick();
       });
       destinationSelect = chooser.querySelector("select");
-      planForm.before(chooser);
+      quick.before(chooser);
     }
     const plannedRange = el("p");
     plannedRange.setAttribute("role", "status");
@@ -618,7 +626,146 @@
         ? "Une demi-journée libre sera recherchée à cette date." : slots.describe(range)) : "";
     }
     dateInput.addEventListener("input", showPlannedRange);
-    seasonSelect.addEventListener("change", showPlannedRange);
+    seasonSelect.addEventListener("change", () => {
+      showPlannedRange();
+      refreshQuick();
+    });
+
+    async function showRecommendation(group, range, current) {
+      const week = el("div");
+      const weather = el("div");
+      group.append(el("strong", "Calendrier de la semaine"), week, el("strong", "Météo du jour proposé"), weather);
+      if (window.EurekaWeatherForDay) window.EurekaWeatherForDay(current, range.day, principal, weather);
+      else weather.textContent = "Prévision indisponible.";
+      const offset = (new Date(range.day + "T00:00Z").getUTCDay() + 6) % 7;
+      const monday = Date.parse(range.day + "T00:00Z") - offset * 86_400_000;
+      const days = Array.from({ length: 7 }, (_, i) => new Date(monday + i * 86_400_000).toISOString().slice(0, 10));
+      const format = new Intl.DateTimeFormat("fr-CH", { weekday: "short", timeZone: "UTC" });
+      week.textContent = "Chargement de la semaine…";
+      try {
+        const first = slots.bounds(days[0]);
+        const last = slots.bounds(days.at(-1));
+        const [occupied, coverage] = await Promise.all([
+          slots.occupiedRanges(ctx.space.id, { debut: first.debut, fin: last.fin }), E.calendarCoverage(ctx.space.id)
+        ]);
+        const list = el("ul", null, "list quick-week");
+        for (const day of days) {
+          const bounds = slots.bounds(day);
+          const proposed = slots.overlap(bounds, range);
+          const busy = occupied.some((item) => slots.overlap(item, bounds));
+          const label = format.format(new Date(day + "T00:00Z")) + " " + E.date(day);
+          const cell = el("li");
+          cell.append(el("span", label), el("small", proposed ? "Proposé" : busy ? "Occupé en partie ou toute la journée"
+            : coverage && day >= E.swissDay() && day < coverage ? "Sans conflit connu" : "À vérifier"));
+          if (proposed) cell.classList.add("quick-week-proposed");
+          list.append(cell);
+        }
+        week.replaceChildren(list);
+      } catch {
+        week.textContent = "Calendrier de la semaine indisponible.";
+      }
+    }
+
+    function quickButton(range, label, reason) {
+      const group = el("li");
+      group.append(el("strong", label), el("p", slots.describe(range)));
+      if (reason) group.append(el("p", reason));
+      const button = el("button", "Planifier le " + E.date(range.day));
+      button.type = "button";
+      const request = quickRequest;
+      button.addEventListener("click", async () => {
+        if (request !== quickRequest || saving || destinationSelect?.disabled || (routedIdea?.parametres_creneau?.optionId ?? null) !== (range.optionId ?? null)) return;
+        saving = button.disabled = true;
+        try {
+          if (savedDate !== range.day) {
+            const [occupied, coverage] = await Promise.all([
+              slots.occupiedRanges(ctx.space.id, range), E.calendarCoverage(ctx.space.id)
+            ]);
+            if (request !== quickRequest || destinationSelect?.disabled) return;
+            if (!coverage || range.fin > slots.bounds(coverage).debut) {
+              throw new E.UserError("Synchronise l’agenda iCloud pour confirmer la disponibilité.");
+            }
+            if (range.debut <= Date.now() || occupied.some((item) => slots.overlap(item, range))) {
+              throw new E.UserError("Ce créneau n’est plus libre. Les propositions ont été actualisées.");
+            }
+          }
+          const message = await savePlan(range.day, () => range);
+          dateInput.value = range.day;
+          showPlannedRange();
+          E.message(output, message);
+          refreshQuick();
+        } catch (error) {
+          E.message(output, error instanceof E.UserError ? error.message : "Impossible de planifier ce créneau.", true);
+          if (savedDate !== range.day) refreshQuick();
+        } finally {
+          saving = button.disabled = false;
+        }
+      });
+      group.append(button);
+      return group;
+    }
+
+    async function refreshQuick() {
+      const request = ++quickRequest;
+      quick.hidden = !ctx.editor || !planningAvailable || typeof slots.quickCandidates !== "function";
+      if (quick.hidden) return;
+      quickChoices.replaceChildren();
+      quickAI.hidden = true;
+      quickAI.onclick = null;
+      const current = routedIdea?.destination ? routedIdea : routedIdea && idea;
+      if (!current) return E.message(quickStatus, "Choisis une destination pour voir les créneaux.");
+      const season = seasons.find((item) => item.start === seasonSelect.value);
+      if (history.some((item) => item.statut === "prevue"
+          && (!season || (item.date_cible >= season.start && item.date_cible <= season.end)))) {
+        return E.message(quickStatus, "Cette activité est déjà programmée.");
+      }
+      E.message(quickStatus, "Recherche des créneaux libres…");
+      try {
+        const free = await slots.quickCandidates(ctx.space.id, current, season);
+        if (request !== quickRequest) return;
+        if (!free.length) return E.message(quickStatus, "Aucun créneau libre sur la période synchronisée.");
+        E.message(quickStatus, "");
+        quickChoices.append(quickButton(free[0], "Prochain créneau libre"));
+        const weeks = new Map();
+        const clock = new Intl.DateTimeFormat("fr-CH", { timeZone: "Europe/Zurich", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+        for (const range of free) {
+          const week = Math.floor((Date.parse(range.day) + 3 * 86_400_000) / 604_800_000);
+          if (!weeks.has(week)) weeks.set(week, range);
+        }
+        const alternatives = [...weeks.values()].slice(0, 19);
+        quickAI.hidden = false;
+        quickAI.disabled = false;
+        quickAI.onclick = async () => {
+          quickAI.disabled = true;
+          E.message(quickStatus, "Claude compare les créneaux disponibles…");
+          try {
+            const result = await data(sb.functions.invoke("sorties-enrich", { body: {
+              action: "recommander_creneau", id, espace: ctx.space.id,
+              creneaux: alternatives.map((range) => ({ jour: range.day,
+                horaire: clock.format(range.debut) + " à " + clock.format(range.fin) }))
+            } }));
+            if (request !== quickRequest) return;
+            const recommendations = result.recommandations || (Number.isInteger(result.indice) ? [result] : []);
+            if (!recommendations.length) throw new Error();
+            E.message(quickStatus, "");
+            for (const [index, { indice, raison }] of recommendations.entries()) {
+              const recommendation = alternatives[indice];
+              if (!recommendation) continue;
+              const card = quickButton(recommendation, "Recommandation de Claude " + (index + 1), raison);
+              quickChoices.append(card);
+              showRecommendation(card, recommendation, current);
+            }
+            quickAI.hidden = true;
+          } catch {
+            if (request !== quickRequest) return;
+            E.message(quickStatus, "La recommandation IA est indisponible. Le prochain créneau reste réservable.", true);
+            quickAI.disabled = false;
+          }
+        };
+      } catch (error) {
+        if (request === quickRequest) E.message(quickStatus, error instanceof E.UserError ? error.message : "Impossible de vérifier les disponibilités.", true);
+      }
+    }
     let savedDate;
     E.bind(planForm, output, async (values) => {
       const date = values.get("date");
@@ -629,8 +776,20 @@
       if (!planningAvailable) throw new E.UserError("Le créneau est indisponible.");
       if (destinationSelect?.disabled) throw new E.UserError("Attends le calcul du trajet.");
       if (!routedIdea) throw new E.UserError("Choisis une destination.");
+      if (saving) throw new E.UserError("Une planification est déjà en cours.");
+      saving = true;
+      try {
+        const message = await savePlan(date, () => slots.findForDate(ctx.space.id, routedIdea.parametres_creneau, date));
+        refreshQuick();
+        return message;
+      } finally {
+        saving = false;
+      }
+    });
+
+    async function savePlan(date, getRange) {
       if (savedDate !== date && !history.some((item) => item.date_cible === date && item.statut === "prevue")) {
-        const range = await slots.findForDate(ctx.space.id, routedIdea.parametres_creneau, date);
+        const range = await getRange();
         await data(sb.from("sorties_occurrences").insert(slots.occurrence(id, range))).catch((error) => {
           if (error.code === "23P01") throw new E.UserError("Ce créneau chevauche une sortie déjà planifiée.");
           throw error;
@@ -645,12 +804,13 @@
       }
       savedDate = undefined;
       return "Sortie planifiée pour le " + E.date(date) + ".";
-    });
+    }
 
     await Promise.all([scores(), occurrences()]);
     showPlannedRange();
     $("#edit-actions").hidden = !ctx.editor;
     $("#idea").hidden = false;
+    refreshQuick();
     E.watchIdea(ctx, idea);
     followControls(ctx, members).catch(() => E.message($("#following-status"), "Le suivi est indisponible.", true));
 

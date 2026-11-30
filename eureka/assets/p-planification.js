@@ -116,22 +116,7 @@
       || settings.principal;
     const originFor = (idea) => idea.lieu_depart_id || settings.defaultPlace?.id;
     const canReadICloud = data(sb.rpc("sorties_agenda_actif", { p_espace: ctx.space.id }));
-    const sharedCoverage = canReadICloud.then(async (enabled) => {
-      if (!enabled) return null;
-      const query = (fields) => pages(() => sb.from("sorties_calendriers").select(fields)
-        .eq("actif", true).eq("disponible", true).order("id"));
-      const calendars = await query("id,synchro_le,couverture_miroir").catch(() => query("id,synchro_le"));
-      if (!calendars.length) return null;
-      const ends = calendars.map(({ synchro_le, couverture_miroir }) => {
-        const synced = Date.parse(synchro_le);
-        if (!Number.isFinite(synced) || Date.now() - synced > 3_600_000) return null;
-        if (Date.parse(couverture_miroir?.synchro) === synced && Number.isFinite(Date.parse(couverture_miroir.fin))) {
-          return E.swissDay(new Date(couverture_miroir.fin));
-        }
-        return dayPlus(E.swissDay(new Date(synced)), 91);
-      });
-      return ends.every(Boolean) ? ends.sort()[0] : null;
-    }).catch(() => null);
+    const sharedCoverage = E.calendarCoverage(scope.espace, canReadICloud).catch(() => null);
     const ratings = new Map();
     const drafts = new Map();
     const destinations = new Map();

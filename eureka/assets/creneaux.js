@@ -112,14 +112,7 @@
     return wrapper;
   }
 
-  async function findForDate(space, settings, day) {
-    const ranges = candidates(settings, day);
-    if (!ranges.length) throw new E.UserError("Choisis un jour et un créneau à venir autorisés sur la fiche.");
-    const range = { debut: ranges[0].debut, fin: ranges.at(-1).fin };
-    if (!settings.demi_journee_flexible) {
-      if ((await busy(space, range)).length) throw new E.UserError("Le créneau chevauche une plage occupée dans ton agenda.");
-      return ranges[0];
-    }
+  async function occupiedRanges(space, range) {
     const first = E.swissDay(new Date(range.debut));
     const last = E.swissDay(new Date(range.fin));
     const from = new Date(range.debut).toISOString(), to = new Date(range.fin).toISOString();
@@ -130,7 +123,39 @@
         .or(`and(debut_planifie.lt.${to},fin_planifie.gt.${from}),and(debut_planifie.is.null,date_cible.gte.${first},date_cible.lte.${last})`)
         .order("id"))
     ]);
-    const occupied = [...agenda, ...events.map(eventSlot)];
+    return [...agenda, ...events.map(eventSlot)];
+  }
+
+  async function quickCandidates(space, idea, season) {
+    const today = E.swissDay();
+    const coverage = await E.calendarCoverage(space);
+    if (!coverage) throw new E.UserError("Synchronise l’agenda iCloud pour vérifier les créneaux libres.");
+    const start = [today, season?.start, idea.date_debut].filter(Boolean).sort().at(-1);
+    const last = [dayPlus(today, 123), dayPlus(coverage, -1), season?.end, idea.date_fin || idea.date_debut]
+      .filter(Boolean).sort()[0];
+    if (idea.date_limite_reservation && idea.date_limite_reservation < today) return [];
+    const offered = [];
+    for (let day = start; day <= last; day = dayPlus(day, 1)) {
+      for (const range of candidates(idea.parametres_creneau, day)) {
+        const departure = E.swissDay(new Date(range.debut));
+        if (idea.delai_reservation_jours > 0 && dayPlus(departure, -idea.delai_reservation_jours) < today) continue;
+        if (range.fin <= bounds(coverage).debut) offered.push(range);
+      }
+    }
+    if (!offered.length) return [];
+    const occupied = await occupiedRanges(space, { debut: offered[0].debut, fin: Math.max(...offered.map((range) => range.fin)) });
+    return offered.filter((range) => occupied.every((item) => !overlap(item, range)));
+  }
+
+  async function findForDate(space, settings, day) {
+    const ranges = candidates(settings, day);
+    if (!ranges.length) throw new E.UserError("Choisis un jour et un créneau à venir autorisés sur la fiche.");
+    const range = { debut: ranges[0].debut, fin: ranges.at(-1).fin };
+    if (!settings.demi_journee_flexible) {
+      if ((await busy(space, range)).length) throw new E.UserError("Le créneau chevauche une plage occupée dans ton agenda.");
+      return ranges[0];
+    }
+    const occupied = await occupiedRanges(space, range);
     const free = ranges.find((candidate) => !occupied.some((item) => overlap(item, candidate)));
     if (!free) throw new E.UserError("Aucune demi-journée libre à cette date, trajets compris.");
     return free;
@@ -346,5 +371,5 @@
     return started ? { parametres_creneau: null, brouillon_creneau: { ...result, confirmation_requise: hasProposal(idea) } } : {};
   }
 
-  window.EurekaSlots = { forDestination, destinationPicker, slot, canPlan, candidates, occurrence, findForDate, bounds, eventSlot, overlap, describe, fields, formValues, read };
+  window.EurekaSlots = { forDestination, destinationPicker, occupiedRanges, quickCandidates, slot, canPlan, candidates, occurrence, findForDate, bounds, eventSlot, overlap, describe, fields, formValues, read };
 })();

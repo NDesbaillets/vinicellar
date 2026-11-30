@@ -122,6 +122,51 @@
     return locations.get(query);
   }
 
+  function weatherPlaces(idea, principal) {
+    const home = principal && { name: principal.nom, city: principal.ville, country: principal.pays };
+    const invitation = /\binvitations?\b/i.test([idea.categorie, idea.titre].filter(Boolean).join(" "));
+    const activity = invitation && home ? { ...home, name: "À la maison · " + home.name }
+      : { name: idea.destination || idea.ville || idea.titre, city: idea.ville || idea.adresse, lat: idea.lat, lng: idea.lng };
+    const sameTown = home?.city && activity.city === home.city && activity.lat == null;
+    return home && !invitation && !sameTown ? [home, activity] : [invitation ? activity : sameTown ? home : activity];
+  }
+
+  function weatherIcon(name, size) {
+    const namespace = "http://www.w3.org/2000/svg";
+    const icon = document.createElementNS(namespace, "svg");
+    const symbol = document.createElementNS(namespace, "use");
+    icon.setAttribute("aria-hidden", "true");
+    icon.setAttribute("class", "weather-icon");
+    icon.setAttribute("width", String(size));
+    icon.setAttribute("height", String(size));
+    symbol.setAttribute("href", "/eureka/assets/meteo-icones.svg?v=35#" + name);
+    icon.append(symbol);
+    return icon;
+  }
+
+  window.EurekaWeatherForDay = async (idea, day, principal, output) => {
+    const today = E.swissDay();
+    if (day > dayPlus(today, 15)) {
+      output.textContent = "Prévisions disponibles environ 16 jours à l’avance.";
+      return;
+    }
+    output.textContent = "Chargement des prévisions…";
+    const summaries = await Promise.all(weatherPlaces(idea, principal).map(async (place) => {
+      const point = await locate(place);
+      const [item] = point ? await forecastDays(...point, today, [day]).catch(() => []) : [];
+      const weather = item && conditions(item.code);
+      const row = el("li", null, "weather-summary");
+      if (weather) row.append(weatherIcon(weather.icon, 32));
+      row.append(el("small", place.name + " · " + (weather
+        ? weather.label + ` · ${Math.round(item.low)} à ${Math.round(item.high)} °C · ${item.source}`
+        : "Prévision indisponible")));
+      return row;
+    }));
+    const list = el("ul", null, "list");
+    list.append(...summaries);
+    output.replaceChildren(list);
+  };
+
   window.EurekaWeather = async (idea, day, principal) => {
     const key = idea && /^\d{4}-\d{2}-\d{2}$/.test(day)
       ? [idea.id, idea.destination, idea.ville, idea.lat, idea.lng, day, principal?.id].join("/") : "";
@@ -129,12 +174,7 @@
     selection = key;
     panel.hidden = !key;
     if (!key) return;
-    const home = principal && { name: principal.nom, city: principal.ville, country: principal.pays };
-    const invitation = /\binvitations?\b/i.test([idea.categorie, idea.titre].filter(Boolean).join(" "));
-    const activity = invitation && home ? { ...home, name: "À la maison · " + home.name }
-      : { name: idea.destination || idea.ville || idea.titre, city: idea.ville || idea.adresse, lat: idea.lat, lng: idea.lng };
-    const sameTown = home?.city && activity.city === home.city && activity.lat == null;
-    const places = home && !invitation && !sameTown ? [home, activity] : [invitation ? activity : sameTown ? home : activity];
+    const places = weatherPlaces(idea, principal);
     status.textContent = "";
     list.replaceChildren();
     swissSource.hidden = true;
@@ -174,16 +214,7 @@
         const row = el("div", null, "weather-summary");
         row.append(summary);
         if (weather) {
-          const namespace = "http://www.w3.org/2000/svg";
-          const icon = document.createElementNS(namespace, "svg");
-          const symbol = document.createElementNS(namespace, "use");
-          icon.setAttribute("aria-hidden", "true");
-          icon.setAttribute("class", "weather-icon");
-          icon.setAttribute("width", date === day ? "40" : "32");
-          icon.setAttribute("height", date === day ? "40" : "32");
-          symbol.setAttribute("href", "/eureka/assets/meteo-icones.svg?v=35#" + weather.icon);
-          icon.append(symbol);
-          row.prepend(icon);
+          row.prepend(weatherIcon(weather.icon, date === day ? 40 : 32));
         }
         entry.append(row);
       }
