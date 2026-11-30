@@ -118,12 +118,19 @@
     const canReadICloud = data(sb.rpc("sorties_agenda_actif", { p_espace: ctx.space.id }));
     const sharedCoverage = canReadICloud.then(async (enabled) => {
       if (!enabled) return null;
-      const calendars = await pages(() => sb.from("sorties_calendriers").select("id,synchro_le")
+      const query = (fields) => pages(() => sb.from("sorties_calendriers").select(fields)
         .eq("actif", true).eq("disponible", true).order("id"));
-      if (!calendars.length || calendars.some((item) => !item.synchro_le)) return null;
-      const oldest = new Date(Math.min(...calendars.map((item) => Date.parse(item.synchro_le))));
-      if (!Number.isFinite(+oldest) || Date.now() - oldest > 3_600_000) return null;
-      return dayPlus(E.swissDay(oldest), 91);
+      const calendars = await query("id,synchro_le,couverture_miroir").catch(() => query("id,synchro_le"));
+      if (!calendars.length) return null;
+      const ends = calendars.map(({ synchro_le, couverture_miroir }) => {
+        const synced = Date.parse(synchro_le);
+        if (!Number.isFinite(synced) || Date.now() - synced > 3_600_000) return null;
+        if (Date.parse(couverture_miroir?.synchro) === synced && Number.isFinite(Date.parse(couverture_miroir.fin))) {
+          return E.swissDay(new Date(couverture_miroir.fin));
+        }
+        return dayPlus(E.swissDay(new Date(synced)), 91);
+      });
+      return ends.every(Boolean) ? ends.sort()[0] : null;
     }).catch(() => null);
     const ratings = new Map();
     const drafts = new Map();
@@ -420,7 +427,82 @@
       if (counts.incomplete && !$("#planning-incomplete").hidden) $("#planning-incomplete").open = true;
     }
 
+    const weekends = $("#free-weekends");
+    const weekendStatus = $("#free-weekends-status");
+    const weekendList = $("#free-weekends-list");
+    let weekendRequest = 0;
+    let tasksLoaded = false;
+    E.message(weekendStatus, "Chargement des activités…");
+
+    async function renderWeekends() {
+      if (!weekends.open || !tasksLoaded) return;
+      const request = ++weekendRequest;
+      const targetMonth = monthPlus(today, 4);
+      const last = dayPlus(targetMonth, Math.min(Number(today.slice(8)), Number(dayPlus(monthPlus(targetMonth, 1), -1).slice(8))) - 1);
+      const thisSaturday = dayPlus(today, 5 - mondayOffset(today));
+      const first = dayPlus(thisSaturday, today < thisSaturday ? 0 : 7);
+      E.message(weekendStatus, "Vérification des week-ends…");
+      try {
+        const [availability, coverage] = await Promise.all([
+          loadCalendar(dayPlus(first, -2), dayPlus(last, 3)).then(checkedAvailability), sharedCoverage
+        ]);
+        if (request !== weekendRequest) return;
+        const reservable = entries.flatMap((entry) => {
+          const { idea } = entry;
+          if (originFor(idea) !== departure?.id || !idea.parametres_creneau || drafts.has(idea.id)) return [];
+          if (!idea.date_limite_reservation && !(idea.delai_reservation_jours > 0) && !E.safeUrl(idea.site_reservation)) return [];
+          const routed = slots.forDestination(idea, destinations.get(idea.id));
+          if (idea.sorties_options?.some((option) => option.lieu) && !routed) return [];
+          return withinTravelLimit(routed || idea) ? [{ ...entry, idea: routed || idea }] : [];
+        });
+        const rows = [];
+        let verified = 0;
+        for (let saturday = first; dayPlus(saturday, 1) <= last; saturday = dayPlus(saturday, 7)) {
+          const sunday = dayPlus(saturday, 1);
+          const friday = dayPlus(saturday, -1);
+          const fridayEvening = +midnight(friday) + 18 * 3_600_000;
+          const end = +midnight(dayPlus(sunday, 1));
+          if (fridayEvening <= Date.now() || conflict({ debut: fridayEvening, fin: end }, availability)) continue;
+          const checked = coverage && E.swissDay(new Date(end)) <= coverage;
+          if (checked) verified++;
+          const item = el("li");
+          item.append(el("strong", E.date(saturday) + " – " + E.date(sunday)),
+            el("p", checked ? "Libre dans les agendas synchronisés" : "Disponibilité à vérifier"));
+          const range = { first: saturday, last: sunday };
+          const suggestions = reservable.flatMap((entry) => {
+            const choice = [...candidateRanges(entry, range, today, {})].find((candidate) =>
+              candidate.debut >= fridayEvening && candidate.fin <= end && !conflict(candidate, availability, entry.idea.id));
+            return choice ? [{ entry, choice }] : [];
+          }).sort((a, b) => priority(b.entry, b.choice, "later") - priority(a.entry, a.choice, "later"));
+          for (const { entry, choice } of suggestions.slice(0, 3)) {
+            const { idea } = entry;
+            const line = el("p");
+            const deadline = choice.reservation.deadline;
+            line.append(E.link(idea.titre, fiche({ ...entry, date: choice.day })),
+              " · " + E.date(choice.day) + (deadline ? " · Réserver au plus tard le " + E.date(deadline) : " · Délai non renseigné"));
+            item.append(line);
+          }
+          if (!suggestions.length) item.append(el("p", "Aucune activité du recueil à réserver pour ces dates."));
+          rows.push(item);
+        }
+        weekendList.replaceChildren(...rows);
+        E.message(weekendStatus, rows.length
+          ? verified + (verified === 1 ? " week-end vérifié" : " week-ends vérifiés") + " · Du vendredi 18 h au dimanche soir."
+          : "Aucun week-end entièrement libre sur cette période.");
+      } catch {
+        if (request !== weekendRequest) return;
+        weekendList.replaceChildren();
+        E.message(weekendStatus, "Impossible de vérifier les week-ends pour le moment.", true);
+      }
+    }
+
+    weekends.addEventListener("toggle", () => {
+      if (weekends.open) renderWeekends();
+      else weekendRequest++;
+    });
+
     async function renderTasks() {
+      renderWeekends();
       const request = ++suggestionRequest;
       const horizon = period;
       weatherPreview = null;
@@ -787,7 +869,7 @@
     async function loadTasks(restore = false) {
       const [annual, ideas, scores] = await Promise.all([
         E.annualPlanningTasks(scope.espace, true).catch(() => []),
-        pages(() => sb.from("sorties_idees").select("id,titre,accroche,description,ville,image_path,meilleure_periode,statut,urgence,date_debut,date_fin,date_limite_reservation,preavis_semaines,delai_reservation_jours,lieu_depart_id,adresse,categorie,format,saison_activite,conditions_activite,parametres_creneau,lat,lng,sorties_options(id,nom,lieu,lat,lng,trajet_google),sorties_occurrences(statut)")
+        pages(() => sb.from("sorties_idees").select("id,titre,accroche,description,ville,image_path,meilleure_periode,statut,urgence,date_debut,date_fin,date_limite_reservation,preavis_semaines,delai_reservation_jours,lieu_depart_id,adresse,categorie,format,saison_activite,conditions_activite,site_reservation,parametres_creneau,lat,lng,sorties_options(id,nom,lieu,lat,lng,trajet_google),sorties_occurrences(statut)")
           .eq("espace_id", scope.espace).is("fusionnee_dans", null).in("statut", ["envie", "preselection"]).order("id")),
         pages(() => sb.from("sorties_scores_couple").select("idee_id,score").eq("espace_id", scope.espace).order("idee_id"))
       ]);
@@ -798,6 +880,7 @@
       entries = [...annual, ...candidates.map((idea) => ({ idea }))];
       renderIncomplete();
       thumbnails = await E.signedPhotos(entries.map(({ idea }) => idea.image_path)).catch(() => new Map());
+      tasksLoaded = true;
       if (restore) restoreDrafts();
       await renderTasks();
     }
@@ -830,6 +913,9 @@
     $("#planned-catalogue").href = E.url("", { ...scope, statut: "planifiee" });
     $("#planning-content").hidden = false;
     renderDiscoveries();
-    await Promise.all([openDay(today), loadTasks(true).catch(() => E.message(taskStatus, "Les suggestions sont indisponibles.", true))]);
+    await Promise.all([openDay(today), loadTasks(true).catch(() => {
+      E.message(taskStatus, "Les suggestions sont indisponibles.", true);
+      E.message(weekendStatus, "Impossible de charger les activités.", true);
+    })]);
   });
 })();

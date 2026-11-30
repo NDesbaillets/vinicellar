@@ -12,11 +12,11 @@
   <link rel="stylesheet" href="/eureka/assets/eureka.css?v=35">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
   <script defer src="/assets/js/config.js"></script>
-  <script defer src="/eureka/assets/eureka.js?v=34"></script>
+  <script defer src="/eureka/assets/eureka.js?v=36"></script>
   <script defer src="/eureka/assets/creneaux.js?v=31"></script>
   <script defer src="/eureka/assets/meteo.js?v=35"></script>
   <script defer src="/eureka/assets/decouvertes.js?v=28"></script>
-  <script defer src="/eureka/assets/p-planification.js?v=34"></script>
+  <script defer src="/eureka/assets/p-planification.js?v=36"></script>
 </head>
 <body>
   <main id="main" class="planning">
@@ -39,6 +39,11 @@
         </details>
         <p id="departure-status" role="status"></p>
       </div>
+      <details id="free-weekends">
+        <summary>Week-ends libres · 4 mois</summary>
+        <p id="free-weekends-status" role="status"></p>
+        <ul id="free-weekends-list" class="list rows"></ul>
+      </details>
       <div class="planning-horizons" role="group" aria-label="Période des suggestions">
         <button type="button" data-period="weekend" aria-pressed="true">Ce week-end</button>
         <button type="button" data-period="next" aria-pressed="false">Week-end prochain</button>

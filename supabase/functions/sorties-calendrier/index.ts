@@ -11,7 +11,8 @@ if (originDev) SITE.add(originDev);
 
 type Binding = { espace_id: string; user_id: string };
 type Calendar = { id: string; href: string; nom: string; actif: boolean; disponible: boolean; professionnel: boolean;
-  modifiable: boolean; mode: string; revision: number; synchro_le: string | null };
+  modifiable: boolean; mode: string; revision: number; synchro_le: string | null;
+  couverture_miroir: { synchro: string; fin: string } | null };
 type Pending = Slot & { rappel_id: string | null; calendrier_id: string; statut: string; etag: string | null };
 type Candidate = { rappel_id: string; date_debut: string | null; date_limite: string | null;
   calendrier_id: string; heure: string; duree: number };
@@ -78,32 +79,35 @@ function apple(binding: Binding, lease: string) {
 
 const liaison = () => admin.from("sorties_liaison_icloud");
 const creneaux = () => admin.from("sorties_creneaux_provisoires");
-const dates = (now: number) => {
+const dates = (now: number, horizon = 91) => {
   const day = swissDay(now);
   return {
     day, from: preferredSlot(dayPlus(day, -1), "00:00", 30)!.debut,
-    to: preferredSlot(dayPlus(day, 91), "00:00", 30)!.debut,
+    to: preferredSlot(dayPlus(day, horizon), "00:00", 30)!.debut,
   };
 };
 const millis = (d: string) => Date.parse(d);
 
 async function inventory(binding: Binding) {
   return (await value(admin.from("sorties_calendriers")
-    .select("id,href,nom,actif,disponible,professionnel,modifiable,mode,revision,synchro_le")
+    .select("id,href,nom,actif,disponible,professionnel,modifiable,mode,revision,synchro_le,couverture_miroir")
     .eq("user_id", binding.user_id).order("id").limit(100)) ?? []) as Calendar[];
 }
 
 async function mirror(client: ICloud, calendars: Calendar[], range: ReturnType<typeof dates>, forced: boolean) {
   if (calendars.length > 12) throw new Setup("Activez au plus 12 calendriers dans Eurêka.");
-  const fresh = (calendar: Calendar) => calendar.synchro_le && millis(calendar.synchro_le) > Date.now() - 40 * 60_000;
+  const fresh = (calendar: Calendar) => calendar.synchro_le && calendar.couverture_miroir
+    && millis(calendar.synchro_le) > Date.now() - 40 * 60_000
+    && millis(calendar.couverture_miroir.synchro) === millis(calendar.synchro_le)
+    && millis(calendar.couverture_miroir.fin) >= millis(range.to);
   const toSync = calendars.filter((calendar) => forced || !fresh(calendar));
   let errors = 0;
   for (let i = 0; i < toSync.length; i += 4) {
     const results = await Promise.allSettled(toSync.slice(i, i + 4).map(async (calendar) => {
       const started = new Date().toISOString();
       const blocks = await client.busy(calendar.href, range.from, range.to, calendar.mode === "titres" && !calendar.professionnel);
-      return value(admin.rpc("sorties_remplacer_occupation", {
-        p_id: calendar.id, p_revision: calendar.revision, p_commence: started, p_blocs: blocks,
+      return value(admin.rpc("sorties_remplacer_occupation_etendue", {
+        p_id: calendar.id, p_revision: calendar.revision, p_commence: started, p_blocs: blocks, p_fin: range.to,
       }));
     }));
     errors += results.filter((result) => result.status === "rejected" || !result.value).length;
@@ -266,7 +270,7 @@ Deno.serve(async (req) => {
       const all = await inventory(binding);
       const active = all.filter((item) => item.actif && item.disponible);
       const range = dates(now);
-      const errors = await mirror(client, active, range, action === "synchroniser");
+      const errors = await mirror(client, active, dates(now, 125), action === "synchroniser");
       const slots = cron ? await provisional(client, binding, all, range, errors === 0) : 0;
       return response(origin, { lecture_incomplete: errors, creneaux_incomplets: slots });
     } finally {
