@@ -102,3 +102,7 @@ Appliquer `supabase/eureka-etape-15.sql` puis redéployer `sorties-enrich`. Le s
 Dans Planification, « Week-ends libres · 4 mois » liste les week-ends sans conflit connu du vendredi à 18 h au dimanche soir, pour le lieu de départ sélectionné. La disponibilité reste à vérifier lorsque le miroir iCloud est ancien, absent ou trop court. Les propositions viennent du recueil et tiennent compte des jours autorisés, des temps de trajet et des échéances de réservation renseignées.
 
 Pour étendre la vérification à quatre mois, appliquer `supabase/eureka-etape-16.sql`, redéployer `sorties-calendrier`, puis synchroniser les agendas depuis Eurêka. L’étendue réelle de chaque synchronisation est conservée sans modifier la RLS.
+
+## Planifier rapidement depuis une fiche
+
+Le premier créneau libre est calculé à partir des horaires de la fiche, de la saison sélectionnée, des trajets, des échéances de réservation et de la couverture iCloud. L’IA peut comparer sur demande jusqu’à un créneau par semaine. Elle reçoit les créneaux libres et quelques champs de la fiche. La sélection est revérifiée avant insertion. Aucun SQL supplémentaire. Redéployer `sorties-enrich` pour activer la recommandation.

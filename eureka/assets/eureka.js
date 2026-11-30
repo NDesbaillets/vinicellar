@@ -26,6 +26,24 @@
     return swissDayFormat.format(instant);
   }
 
+  async function calendarCoverage(space, enabled = data(sb.rpc("sorties_agenda_actif", { p_espace: space }))) {
+    if (!await enabled) return null;
+    const query = (fields) => pages(() => sb.from("sorties_calendriers").select(fields)
+      .eq("actif", true).eq("disponible", true).order("id"));
+    const calendars = await query("id,synchro_le,couverture_miroir").catch(() => query("id,synchro_le"));
+    if (!calendars.length) return null;
+    const ends = calendars.map(({ synchro_le, couverture_miroir }) => {
+      const synced = Date.parse(synchro_le);
+      if (!Number.isFinite(synced) || Date.now() - synced > 3_600_000) return null;
+      if (Date.parse(couverture_miroir?.synchro) === synced && Number.isFinite(Date.parse(couverture_miroir.fin))) {
+        return swissDay(new Date(couverture_miroir.fin));
+      }
+      const day = swissDay(new Date(synced));
+      return new Date(Date.parse(day + "T00:00Z") + 91 * 86_400_000).toISOString().slice(0, 10);
+    });
+    return ends.every(Boolean) ? ends.sort()[0] : null;
+  }
+
   async function departurePlaces(space) {
     return pages(() => sb.from("sorties_lieux_depart").select("id,nom,ville,pays,par_defaut")
       .eq("espace_id", space).order("par_defaut", { ascending: false }).order("nom").order("id"));
@@ -453,6 +471,6 @@
   window.Eureka = {
     sb, $, params, formats, statuts, modalites, mois, number, currency, el, link, url, safeUrl,
     visual, signedPhotos, options, date, meta, data, pages, message, bind, UserError, mustUpdate, boot, ideaById,
-    ideaGone, watchIdea, cleanDeletedPhotos, renderDescription, withoutVerificationLabels, saisons, clipboardPhotos, annualSeasons, seasonOccurrences, seasonLabel, annualPlanningTasks, departurePlaces, departureSettings, swissDay, unscheduleButton
+    ideaGone, watchIdea, cleanDeletedPhotos, renderDescription, withoutVerificationLabels, saisons, clipboardPhotos, annualSeasons, seasonOccurrences, seasonLabel, annualPlanningTasks, departurePlaces, departureSettings, swissDay, calendarCoverage, unscheduleButton
   };
 })();
