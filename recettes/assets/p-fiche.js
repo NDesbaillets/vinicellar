@@ -321,14 +321,14 @@
         <div class="pages-photo">${pp.filter((x) => urls[x.storage_path]).map((x, i) => isPdf(x) ? `<p><a class="btn sec petit" href="${esc(urls[x.storage_path])}" target="_blank" rel="noopener noreferrer">Ouvrir le PDF${pp.length > 1 ? ` (${i + 1})` : ""}</a></p>` : `<figure><a href="${esc(urls[x.storage_path])}" target="_blank" rel="noopener noreferrer"><div class="passe-partout"><img src="${esc(urls[x.storage_path])}" alt="Photo de la page ${i + 1}" loading="lazy"></div></a><figcaption class="libelle">Page ${i + 1}</figcaption></figure>`).join("")}</div></details>` : "";
 
     const stepText = (st) => (orig ? st.text_original || st.text : st.text);
-    const corps = view.tab === "versions" ? versionsHtml() : `${pagesHtml}
+    const corps = view.tab === "versions" ? versionsHtml() : `${pagesHtml}<div class="fiche-corps"><section class="fiche-ingredients" aria-label="Ingrédients">
       <h2 class="section">Ingrédients</h2><span class="filet" aria-hidden="true"></span>
       <div id="po-zone">${portionsHtml()}</div>
-      <div id="ing-zone">${ingredients()}</div>
+      <div id="ing-zone">${ingredients()}</div></section><section class="fiche-preparation" aria-label="Préparation">
       <h2 class="section">Préparation</h2><span class="filet" aria-hidden="true"></span>
       ${orig ? `<p class="muted italique">Texte d'origine${safeLang ? ` (${esc(safeLang)})` : ""}. Les ingrédients restent en français.</p>` : ""}
       ${steps.length ? `<ol class="etapes">${steps.map((s, i) => `<li class="etape"><span class="num" aria-hidden="true">${i + 1}</span><div><p${orig && safeLang ? ` lang="${esc(safeLang)}"` : ""}><span class="sr-only">Étape ${i + 1}. </span>${esc(stepText(s))}</p>${s.timer_seconds ? `<span class="libelle or minuteur">Minuteur : ${esc(AR.fmtMin(Math.round(s.timer_seconds / 60)))}</span>` : ""}</div></li>`).join("")}</ol>` : `<p class="muted italique">Aucune étape saisie.</p>`}
-      ${tipsHtml()}
+      </section></div>${tipsHtml()}
       <div id="galerie-zone">${galleryHtml()}</div>
       <div id="journal-zone">${journalHtml()}</div>
       <h2 class="section">En marge</h2><span class="filet" aria-hidden="true"></span>

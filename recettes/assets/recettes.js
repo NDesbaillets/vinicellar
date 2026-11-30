@@ -476,7 +476,7 @@
     const item = (k, href, label) => `<a href="${href}"${active === k ? ' aria-current="page"' : ""}>${label}</a>`;
     const sub = (k, href, label) => `<a class="menu-lien" href="${href}"${active === k ? ' aria-current="page"' : ""}>${label}</a>`;
     const inCompte = active === "carnets" || active === "profil" || active === "invites";
-    h.innerHTML = `<div class="wrap"><a class="brand" href="/recettes/" aria-label="ARÔMES V&amp;N, accueil">Arômes V&amp;N</a>
+    h.innerHTML = `<div class="wrap"><a class="brand" href="/recettes/" aria-label="ARÔMES V&amp;N, accueil"><img src="/recettes/assets/logo-aromes-vn-recadre.svg" width="132" height="39" alt="ARÔMES V&amp;N"></a>
       <nav class="nav" aria-label="Navigation principale">${item("carnet", "/recettes/", "Le carnet")}${item("saisons", "/recettes/saisons.html", "Saisons")}${item("ajouter", "/recettes/ajouter.html", "Ajouter")}${item("semaine", "/recettes/semaine.html", "Semaine")}${item("courses", "/recettes/courses.html", "Courses")}</nav>
       <div class="account"><button type="button" id="account-btn" class="${inCompte ? "actif-compte" : ""}" aria-expanded="false" aria-controls="account-panel" aria-label="Compte">Compte</button>
       <div class="account-panel" id="account-panel" hidden><p class="libelle">Connecté</p><p>${esc(user.email || "")}</p>${sub("profil", "/recettes/profil.html", "Mon profil")}${sub("invites", "/recettes/invites.html", "Invités")}${sub("carnets", "/recettes/carnets.html", "Carnets")}<button type="button" class="btn sec petit large" id="logout">Se déconnecter</button></div></div></div>`;
