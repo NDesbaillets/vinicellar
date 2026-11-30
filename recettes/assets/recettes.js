@@ -162,6 +162,20 @@
     return out;
   }
 
+  const dataUrlBlob = (u) => { const m = /^data:(image\/[\w.+-]+)(;base64)?,(.*)$/is.exec(u); if (!m) return null;
+    try { const bin = m[2] ? atob(decodeURIComponent(m[3])) : decodeURIComponent(m[3]); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: m[1] }); } catch { return null; } };
+  // Images d'un collage : fichiers image, sinon <img src="data:…"> du HTML collé.
+  function pastedImages(dt) {
+    const out = [];
+    Array.from(dt.files || []).forEach((f) => { if (/^image\//.test(f.type)) out.push(f); });
+    if (!out.length) Array.from(dt.items || []).forEach((it) => { if (it.kind === "file" && /^image\//.test(it.type)) { const f = it.getAsFile(); if (f) out.push(f); } });
+    if (!out.length) {
+      const html = dt.getData ? dt.getData("text/html") : "";
+      if (html) new DOMParser().parseFromString(html, "text/html").querySelectorAll("img").forEach((im) => { const b = dataUrlBlob(im.getAttribute("src") || ""); if (b) out.push(b); });
+    }
+    return out;
+  }
+
   // Compression côté client : JPEG, 1600 px maximum.
   function compressImage(file, max = 1600, quality = 0.85) {
     return new Promise((resolve, reject) => {
@@ -888,7 +902,7 @@
   }
 
   window.AR = { suggestCourses, ceSoir, callPdfJob, MENU_RUBRIQUES, rubriqueReception, menuErr, fmtPages, TIP_CATS, tipErr, relatedTips, tipReason, tipsListHtml, callImport, retype, sb, cfg, $, $$, esc, norm, fmtDate, fmtDay, todayIso, parseDay, fmtQty, fmtUnit, fmtMin, host, safeUrl, errMsg, toast, setMsg, safeNext, getBookPref, setBookPref,
-    signedUrls, compressImage, scaleQty: window.ARPure.scaleQty, portionFactor: window.ARPure.portionFactor, showOffline, clearOfflineData, uuid, extractUrl, alertText, diffLines, fmtLine, lineKey, getUser, loadBooks, boot, registerSW, ROLES, COURSES, courseFilterOptions, DIFFICULTES, UNITES,
+    signedUrls, pastedImages, compressImage, scaleQty: window.ARPure.scaleQty, portionFactor: window.ARPure.portionFactor, showOffline, clearOfflineData, uuid, extractUrl, alertText, diffLines, fmtLine, lineKey, getUser, loadBooks, boot, registerSW, ROLES, COURSES, courseFilterOptions, DIFFICULTES, UNITES,
     VAPID_PUBLIC: AR_VAPID_PUBLIC, ALLERGENES, REGIMES, RAYONS, MOIS, JOURS, cap, addDays, weekdayOf, mondayOf, dayLabel, debounce, fmtShop, fnMessage,
     RUBRIQUES, CRENEAUX, rubriqueDe, prenom, guestPills, loadCatalog, catalogFind, catalogByName, catalogPicker, fetchCards, plancheHtml, dedupeVersions, pickBook, isNetErr, push, swipeBack, sourceFields };
 })();
