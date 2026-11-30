@@ -264,7 +264,7 @@ Privilégie les mois conseillés, les conditions indiquées dans la fiche et un 
 Appelle l’outil recommander_creneau avec les indices retenus et une justification factuelle en une phrase, en français, pour chaque date.`;
   if (mode === "decouvrir") {
     return `${base}
-Privilégie la ville de départ, les communes voisines et la région proche.
+Privilégie la zone_recherche si elle est renseignée, sinon la ville de départ. Cherche aussi dans les communes voisines et la région proche.
 Si inspiration vaut true, propose jusqu’à douze idées variées pour étoffer le recueil, y compris des activités permanentes (musées, balades, patrimoine, loisirs), en privilégiant les sites de référence proposés. Laisse date à null pour une activité sans jour précis et utilise une page descriptive dédiée. Pour les événements datés, applique les règles de date ci-dessous.
 Sinon, propose jusqu’à six événements ou visites datées dans la période demandée.
 La demande indique le premier et le dernier jour autorisés et les dates à exclure.
@@ -275,7 +275,7 @@ Pour un départ à Nyon, La Torpille peut inspirer des idées de loisirs et de v
 Les URL deja_vus ont déjà été proposées : cherche d’autres événements. Si cette liste est renseignée, varie les requêtes (communes proches et catégories différentes).
 Pour chaque résultat, donne la ville, une phrase indiquant pourquoi cette sortie vaut le détour et l’URL HTTPS exacte de la page dédiée trouvée dans les résultats. Si une date est requise ou fournie, elle doit être attestée au format AAAA-MM-JJ.
 Si un événement dure plusieurs jours, choisis une date de la demande où il est bien ouvert. Vérifie l’année de l’édition.
-Préférer des lieux proches de cette ville de départ et des activités variées. Ne fabrique ni date ni URL, ni état des billets, ni trajet ni indice de popularité.
+Préférer des lieux proches de la zone recherchée et des activités variées. Ne fabrique ni date ni URL, ni état des billets, ni trajet ni indice de popularité.
 Termine en appelant proposer_sorties_locales. Si tu ne peux pas appeler l’outil, renvoie uniquement un objet JSON {"sorties":[...]} avec les mêmes champs : titre, ville, description, date, source. Si aucun résultat ne répond aux critères, renvoie {"sorties":[]}.`;
   }
   const champs = `Champs de la fiche : titre, accroche (une ligne), description, categorie, format (demi_journee|journee|week_end|sejour),
@@ -763,10 +763,14 @@ async function discoverIdeas(origin: string, espace: string, userId: string, pay
     const lieu_depart = await departureFor(espace, typeof lieu_depart_id === "string" ? lieu_depart_id : null);
     if (!lieu_depart) return reply(origin, { message: "Lieu de départ inaccessible." }, 404);
     const sources = sourceList(payload.sources, 7), deja_vus = sourceList(payload.deja_vus, 24);
-    const city = lieu_depart.ville + " " + lieu_depart.pays;
+    const zone = text(payload.zone_recherche, 100);
+    if (payload.zone_recherche != null && (!zone || !inspiration)) {
+      return reply(origin, { message: "Zone de recherche invalide." }, 400);
+    }
+    const city = zone || lieu_depart.ville + " " + lieu_depart.pays;
     const query = inspiration ? "activités loisirs visites sites touristiques autour de " + city
       : "agenda événements sorties autour de " + city + " du " + debut + " au " + fin;
-    const result = await askAboutIdeas(espace, userId, { debut, fin, exclure, lieu_depart, sources, deja_vus, inspiration },
+    const result = await askAboutIdeas(espace, userId, { debut, fin, exclure, lieu_depart, zone_recherche: zone, sources, deja_vus, inspiration },
       reference, "decouvrir", query);
     const shown = new Set(deja_vus);
     return reply(origin, { sorties: localEvents(result, debut, fin, exclure, inspiration).filter((event) => !shown.has(event.source)) });
