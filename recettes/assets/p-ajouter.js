@@ -222,26 +222,13 @@
       : full ? `${MAX_PHOTOS} photos au plus : retirez-en une avant d'en coller une autre.` : "Aucune photo dans ce qui a été collé.", n ? "ok" : "erreur");
     return n;
   }
-  const dataUrlBlob = (u) => { const m = /^data:(image\/[\w.+-]+)(;base64)?,(.*)$/is.exec(u); if (!m) return null;
-    try { const bin = m[2] ? atob(decodeURIComponent(m[3])) : decodeURIComponent(m[3]); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: m[1] }); } catch { return null; } };
-  // Images d'un collage : fichiers image, sinon <img src="data:…"> du HTML collé.
-  function pastedImages(dt) {
-    const out = [];
-    Array.from(dt.files || []).forEach((f) => { if (/^image\//.test(f.type)) out.push(f); });
-    if (!out.length) Array.from(dt.items || []).forEach((it) => { if (it.kind === "file" && /^image\//.test(it.type)) { const f = it.getAsFile(); if (f) out.push(f); } });
-    if (!out.length) {
-      const html = dt.getData ? dt.getData("text/html") : "";
-      if (html) new DOMParser().parseFromString(html, "text/html").querySelectorAll("img").forEach((im) => { const b = dataUrlBlob(im.getAttribute("src") || ""); if (b) out.push(b); });
-    }
-    return out;
-  }
   const zone = $("#coller-zone");
-  zone.addEventListener("paste", (e) => { e.preventDefault(); if (e.clipboardData) addPasted(pastedImages(e.clipboardData)); });
+  zone.addEventListener("paste", (e) => { e.preventDefault(); if (e.clipboardData) addPasted(AR.pastedImages(e.clipboardData)); });
   zone.addEventListener("beforeinput", (e) => e.preventDefault());
   zone.addEventListener("drop", (e) => e.preventDefault());
   nt.addEventListener("paste", (e) => {
     if (!e.clipboardData) return;
-    const imgs = pastedImages(e.clipboardData);
+    const imgs = AR.pastedImages(e.clipboardData);
     if (!imgs.length) return;
     if (!e.clipboardData.getData("text/plain")) e.preventDefault(); // image seule : rien à mettre dans le texte
     addPasted(imgs);

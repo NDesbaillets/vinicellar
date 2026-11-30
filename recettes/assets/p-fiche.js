@@ -280,6 +280,28 @@
   const renderJournal = () => { const j = $("#journal-zone"), z = $("#statut-zone"); if (j) j.innerHTML = journalHtml(); if (z) z.innerHTML = statutHtml(); };
   const renderGallery = () => { const g = $("#galerie-zone"); if (g) g.innerHTML = galleryHtml(); };
 
+  let addingCover = false;
+  function coverHtml() {
+    const cover = photos.find((photo) => photo.is_cover);
+    const url = cover && urls[cover.storage_path];
+    return `<div class="fiche-photo">
+      <div class="passe-partout"><div class="cadre">${url ? `<img src="${esc(url)}" crossorigin="anonymous" alt="${esc(r.title)}">` : '<span class="vide">Sans photo</span>'}</div></div>
+      ${cover?.kind === "illustration" ? '<p class="ga-mention">illustration</p>' : ""}
+      ${!cover && editor && !r.deleted_at ? `<details class="panneau" id="cover-add">
+        <summary class="btn sec">Ajouter une photo</summary>
+        <div class="champs panneau">
+          <label for="cover-file">Choisir une image<input id="cover-file" type="file" accept="image/*"></label>
+          <div class="coller-zone" id="cover-paste" contenteditable="true" inputmode="none" role="textbox" aria-label="Coller une image" spellcheck="false">
+            <span class="libelle">Coller une image</span>
+            <span class="aide">Touchez ici puis choisissez « Coller », ou utilisez Ctrl+V / ⌘V.</span>
+          </div>
+          ${navigator.clipboard?.read ? '<button type="button" class="btn sec" id="cover-clipboard">Coller depuis le presse-papiers</button>' : ""}
+          <p class="msg" id="cover-msg" role="status" aria-live="polite"></p>
+        </div>
+      </details>` : ""}
+    </div>`;
+  }
+
   function render() {
     const me = ctx.user.id;
     const chiffres = [];
@@ -314,8 +336,6 @@
       ${hasOrig && view.tab === "fiche" ? `<div class="onglets" role="group" aria-label="Langue du texte"><button type="button" class="onglet" data-lang="fr" aria-pressed="${!orig}">Traduction</button><button type="button" class="onglet" data-lang="orig" aria-pressed="${orig}">Version originale</button></div>` : ""}</div>` : "";
 
     const pp = pagePhotos();
-    const cov = photos.find((x) => x.is_cover) || null;
-    const photoUrl = cov ? urls[cov.storage_path] : null;
     const pagesHtml = r.source_type === "photo_page" && pp.some((x) => urls[x.storage_path])
       ? `<details class="pages-orig"><summary>${pp.length > 1 ? "Pages d'origine" : "Page d'origine"} <span class="muted">(${pp.length})</span></summary>
         <div class="pages-photo">${pp.filter((x) => urls[x.storage_path]).map((x, i) => isPdf(x) ? `<p><a class="btn sec petit" href="${esc(urls[x.storage_path])}" target="_blank" rel="noopener noreferrer">Ouvrir le PDF${pp.length > 1 ? ` (${i + 1})` : ""}</a></p>` : `<figure><a href="${esc(urls[x.storage_path])}" target="_blank" rel="noopener noreferrer"><div class="passe-partout"><img src="${esc(urls[x.storage_path])}" alt="Photo de la page ${i + 1}" loading="lazy"></div></a><figcaption class="libelle">Page ${i + 1}</figcaption></figure>`).join("")}</div></details>` : "";
@@ -344,7 +364,7 @@
     main.setAttribute("aria-busy", "false");
     main.innerHTML = `${trash}${dupHtml}
       <p><a href="/recettes/">← Le carnet</a></p>
-      <div class="fiche-photo"><div class="passe-partout"><div class="cadre">${photoUrl ? `<img src="${esc(photoUrl)}" crossorigin="anonymous" alt="${esc(r.title)}">` : `<span class="vide">Sans photo</span>`}</div></div>${cov && cov.kind === "illustration" ? `<p class="ga-mention">illustration</p>` : ""}</div>
+      ${coverHtml()}
       ${meta ? `<p class="libelle or centre" style="margin:0 0 8px">${esc(meta)}</p>` : ""}
       <h1 class="fiche-titre"${orig && safeLang ? ` lang="${esc(safeLang)}"` : ""}>${esc(titre)}</h1>
       ${r.title_original && !orig ? `<p class="fiche-orig">${esc(r.title_original)}</p>` : ""}
@@ -503,6 +523,60 @@
     render();
     if (msg) { const m = $("#ga-msg"); if (m) m.textContent = msg; toast(msg, "erreur"); const g = $("#galerie-zone"); if (g) g.scrollIntoView({ block: "center" }); }
   }
+  async function addCover(getImage) {
+    if (addingCover || !editor || r.deleted_at || photos.some((photo) => photo.is_cover)) return;
+    addingCover = true;
+    const out = $("#cover-msg");
+    AR.setMsg(out, "Préparation de la photo…");
+    try {
+      const file = await getImage();
+      if (!file) return AR.setMsg(out, "Aucune image trouvée. Copiez une image puis réessayez.", "erreur");
+      const blob = await AR.compressImage(file);
+      const path = `${r.book_id}/${r.id}/${AR.uuid()}.jpg`;
+      const storage = sb.storage.from("recipes");
+      const { error: uploadError } = await storage.upload(path, blob, { contentType: "image/jpeg", upsert: false });
+      if (uploadError) throw uploadError;
+      const { data, error } = await sb.from("recipe_photos")
+        .insert({ recipe_id: r.id, storage_path: path, kind: "perso", is_cover: true, created_by: ctx.user.id })
+        .select("*").single();
+      if (error) {
+        await storage.remove([path]);
+        if (error.code !== "23505") throw error;
+        const current = await sb.from("recipe_photos").select("*").eq("recipe_id", r.id);
+        if (current.error || !current.data?.some((photo) => photo.is_cover)) throw error;
+        photos = current.data;
+      } else {
+        photos.push(data);
+      }
+      await loadUrls();
+      $(".fiche-photo").outerHTML = coverHtml();
+      renderGallery();
+      toast(error ? "Une couverture a déjà été ajoutée." : "Photo ajoutée à la recette.");
+    } catch (e) {
+      const message = e.name === "NotAllowedError"
+        ? "Touchez la zone « Coller une image », puis choisissez « Coller »."
+        : errMsg(e, "Impossible d'ajouter la photo. Réessayez.");
+      AR.setMsg($("#cover-msg") || out, message, "erreur");
+    } finally {
+      addingCover = false;
+    }
+  }
+
+  main.addEventListener("change", (e) => {
+    if (e.target.id !== "cover-file" || !e.target.files.length) return;
+    const file = e.target.files[0];
+    e.target.value = "";
+    addCover(() => file);
+  });
+  main.addEventListener("paste", (e) => {
+    if (!e.target.closest("#cover-paste")) return;
+    e.preventDefault();
+    addCover(() => e.clipboardData && AR.pastedImages(e.clipboardData)[0]);
+  });
+  for (const event of ["beforeinput", "drop"]) {
+    main.addEventListener(event, (e) => { if (e.target.closest("#cover-paste")) e.preventDefault(); });
+  }
+
   async function setCover(photoId) {
     const target = photos.find((x) => x.id === photoId); if (!target) return;
     const old = photos.find((x) => x.is_cover);
@@ -562,6 +636,15 @@
     const f = $("#cook-form"); if (f) { f.scrollIntoView({ block: "center" }); f.date.focus({ preventScroll: true }); }
   }
   main.addEventListener("click", async (e) => {
+    if (e.target.closest("#cover-clipboard")) {
+      return void addCover(async () => {
+        for (const item of await navigator.clipboard.read()) {
+          const type = item.types.find((t) => t.startsWith("image/"));
+          if (type) return item.getType(type);
+        }
+        return null;
+      });
+    }
     const po = e.target.closest("[data-po]");
     if (po && r.servings != null) {
       const k = po.dataset.po, cur = wanted();
