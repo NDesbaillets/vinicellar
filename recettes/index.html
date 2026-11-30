@@ -52,7 +52,7 @@
     </div>
     <div class="ligne-filtres" id="ligne-filtres">
       <label>Carnet<select id="book"></select></label>
-      <label id="course-l">Type de plat<select id="course"><option value="">Tous</option></select></label>
+      <label id="course-l">Type de plat<select id="course" aria-describedby="course-preferences"><option value="">Tous</option></select><span class="aide" id="course-preferences" hidden></span></label>
       <label id="cat-l" hidden>Catégorie<select id="cat"><option value="">Toutes</option></select></label>
     </div>
     <p class="msg" id="msg" role="status" aria-live="polite"></p>
@@ -62,6 +62,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
   <script src="/assets/js/config.js"></script>
   <script src="/recettes/assets/recettes.js?v=20261130-r15"></script>
-  <script src="/recettes/assets/p-index.js?v=20261130-r15"></script>
+  <script src="/recettes/assets/p-index.js?v=20261130-r16"></script>
 </body>
 </html>
