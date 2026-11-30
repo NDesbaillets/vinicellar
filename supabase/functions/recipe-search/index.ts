@@ -85,7 +85,8 @@ Deno.serve(async (req) => {
   }
 
   // 2. Ingrédients -> catalogue (noms et alias, sans accents) ; non reconnus = recherche sur le libellé des lignes.
-  const course = COURSES.find((value) => value !== "base" && value === body.course);
+  const requestedCourses = typeof body.course === "string" ? body.course.split(",") : [];
+  const course = COURSES.filter((value) => value !== "base" && requestedCourses.includes(value)).join(",");
   const wanted = [...filtres.ingredients_inclus, ...filtres.ingredients_exclus];
   let catalog: { id: string; name: string; aliases: string[] }[] = [];
   if (wanted.length) {
@@ -96,7 +97,7 @@ Deno.serve(async (req) => {
 
   // 3. Exécution avec le JWT de l'utilisateur.
   const { data: rows, error } = await sb.rpc("recipe_search", {
-    p_book_ids: bookIds, p_texte: filtres.texte, p_course: course ?? filtres.type_plat, p_cuisine: filtres.cuisine,
+    p_book_ids: bookIds, p_texte: filtres.texte, p_course: course || filtres.type_plat, p_cuisine: filtres.cuisine,
     p_time_max: filtres.temps_total_max, p_diff_max: filtres.difficulte_max,
     p_inc: f.inc, p_exc: f.exc, p_inc_txt: f.incTxt, p_exc_txt: f.excTxt,
     p_month: filtres.saison_mois, p_regime: filtres.regime, p_limit: 30,

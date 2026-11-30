@@ -18,6 +18,7 @@
   const nameOf = (id) => { const c = cat.find((x) => x.id === id); return c ? c.name : "Ingrédient inconnu"; };
   const st = { allergens: new Set(prof.allergens), aversions: [...prof.aversions], texte: [...prof.aversions_texte] };
 
+  const defaultCourses = prof.default_courses ?? [prof.default_course];
   zone.innerHTML = `
     <p class="italique muted">Ce profil reste le vôtre. Les autres membres de vos carnets voient vos allergies, aversions et régime pour composer des menus, jamais votre préférence de difficulté.</p>
     <form id="pf-form" class="champs" novalidate>
@@ -39,9 +40,10 @@
         <select id="pf-diff" name="diff"><option value="">Aucune limite</option>${[1, 2, 3].map((n) => `<option value="${n}"${prof.difficulte_semaine === n ? " selected" : ""}>${n === 3 ? "Jusqu'à « Difficile »" : n === 2 ? "Jusqu'à « Moyen »" : "Seulement « Facile »"}</option>`).join("")}</select>
         <p class="aide">Du lundi au vendredi, les suggestions plus difficiles sont écartées de votre côté.</p></fieldset>
       <fieldset class="pf-groupe"><legend class="libelle or">Affichage du carnet</legend>
-        <label for="pf-course">Type de plat à l’ouverture</label>
-        <select id="pf-course" name="default_course"><option value="">Tous les types</option>${AR.courseFilterOptions(prof.default_course)}</select>
-        <p class="aide">Vous pouvez changer ce filtre à tout moment dans la recherche du carnet.</p></fieldset>
+        <p class="aide">Cochez les types de plats à afficher à l’ouverture. Si aucune case n’est cochée, tous les types s’affichent.</p>
+        <div class="pf-allergenes">${Object.entries(AR.COURSES).filter(([k]) => k !== "base").map(([k, label]) =>
+          `<label class="case pf-case"><input type="checkbox" name="default_courses" value="${k}"${defaultCourses.includes(k) ? " checked" : ""}> ${esc(label)}</label>`
+        ).join("")}</div></fieldset>
       <div><button type="submit" class="btn">Enregistrer mon profil</button></div>
       <p class="msg" id="pf-msg" role="status" aria-live="polite"></p>
     </form>
@@ -75,7 +77,7 @@
     e.preventDefault();
     const f = e.target, out = $("#pf-msg"), btn = f.querySelector("button[type=submit]");
     const d = f.diff.value === "" ? null : Number(f.diff.value);
-    const row = { user_id: ctx.user.id, allergens: $$("input[name=al]:checked", f).map((x) => x.value), aversions: st.aversions, aversions_texte: st.texte, regime: f.regime.value || null, difficulte_semaine: d, default_course: f.default_course.value || null };
+    const row = { user_id: ctx.user.id, allergens: $$("input[name=al]:checked", f).map((x) => x.value), aversions: st.aversions, aversions_texte: st.texte, regime: f.regime.value || null, difficulte_semaine: d, default_courses: $$("input[name=default_courses]:checked", f).map((x) => x.value) };
     btn.disabled = true; setMsg(out, "Enregistrement…");
     const { error } = await sb.from("recipe_profiles").upsert(row);
     btn.disabled = false;

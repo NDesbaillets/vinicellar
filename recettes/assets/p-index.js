@@ -18,11 +18,22 @@
 
   // ---- sélecteurs
   const { data: profile, error: profileError } = await sb.from("recipe_profiles")
-    .select("default_course").eq("user_id", ctx.user.id).maybeSingle();
+    .select("default_course,default_courses").eq("user_id", ctx.user.id).maybeSingle();
   if (profileError) console.error(profileError);
-  const defaultCourse = profile?.default_course;
-  if (defaultCourse !== "base" && Object.hasOwn(AR.COURSES, defaultCourse)) st.course = defaultCourse;
-  $("#course").insertAdjacentHTML("beforeend", AR.courseFilterOptions(st.course));
+  const defaultCourses = (profile?.default_courses ?? [profile?.default_course])
+    .filter((course) => course !== "base" && Object.hasOwn(AR.COURSES, course));
+  const multipleDefaults = defaultCourses.length > 1;
+  st.course = multipleDefaults ? "preferences" : defaultCourses[0] || "";
+  const selectedCourses = () => st.course === "preferences" ? defaultCourses : st.course ? [st.course] : [];
+  const preferenceOption = multipleDefaults
+    ? `<option value="preferences">Mes types (${defaultCourses.length})</option>`
+    : "";
+  $("#course").insertAdjacentHTML("beforeend", preferenceOption + AR.courseFilterOptions());
+  $("#course").value = st.course;
+  if (multipleDefaults) $("#course-preferences").textContent = defaultCourses.map((course) => AR.COURSES[course]).join(", ");
+  function syncCourseSummary() {
+    $("#course-preferences").hidden = st.type !== "recettes" || st.course !== "preferences";
+  }
   $("#cat").insertAdjacentHTML("beforeend", Object.entries(AR.TIP_CATS).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join(""));
   function fillBooks() {
     if (st.book !== "all" && !books.some((b) => b.id === st.book)) st.book = "all";
@@ -72,6 +83,7 @@
     if (!books.length) { liste.innerHTML = `<div class="vide-etat"><p>Vous n'appartenez à aucun carnet pour le moment.</p></div>`; liste.setAttribute("aria-busy", "false"); return; }
     const ids = st.book === "all" ? books.map((b) => b.id) : [st.book];
     const bases = st.type === "bases";
+    const courses = bases ? [] : selectedCourses();
     const base = () => {
       let q = sb.from("recipes").select("id,book_id,title,source_author,source_url,source_type,family,review_state,course,recipe_photos(storage_path,is_cover)")
         .in("book_id", ids).is("deleted_at", null).is("archived_at", null);
@@ -81,7 +93,9 @@
       else q = q.or("source_type.neq.photo_page,review_state.neq.a_verifier");
       if (st.statut === "famille") q = q.eq("family", true);
       // « Type de plat » : inclut les recettes qui peuvent aussi être servies ainsi (courses_alt), si la colonne existe.
-      if (!bases && st.course) q = altOk ? q.or(`course.eq.${st.course},courses_alt.cs.{${st.course}}`) : q.eq("course", st.course);
+      if (courses.length) q = altOk
+        ? q.or(`course.in.(${courses.join(",")}),courses_alt.ov.{${courses.join(",")}}`)
+        : q.in("course", courses);
       return q.order("created_at", { ascending: false }).limit(300);
     };
     let res, titleOnly = false;
@@ -100,13 +114,13 @@
       return base();
     };
     res = await run();
-    if (res.error && altOk && !bases && st.course && /courses_alt/.test(String(res.error.message || ""))) { altOk = false; res = await run(); }
+    if (res.error && altOk && courses.length && /courses_alt/.test(String(res.error.message || ""))) { altOk = false; res = await run(); }
     if (my !== seq) return;
     liste.setAttribute("aria-busy", "false");
     if (res.error) { liste.innerHTML = ""; setMsg(msg, errMsg(res.error, "Impossible de charger les recettes."), "erreur"); return; }
     const rows = res.data || [];
     if (!rows.length) {
-      const filtre = st.q || (!bases && st.course) || st.statut !== "toutes";
+      const filtre = st.q || courses.length || st.statut !== "toutes";
       const fiche = bases ? "base" : "recette";
       liste.innerHTML = filtre
         ? `<div class="vide-etat"><p>Aucune ${fiche} ne correspond à votre recherche.</p><button type="button" class="btn sec petit" id="reset">Effacer les filtres</button></div>`
@@ -134,7 +148,7 @@
   }
 
   function resetFilters() {
-    st.q = ""; st.course = ""; st.cat = ""; st.statut = "toutes"; $("#q").value = ""; $("#course").value = ""; $("#cat").value = ""; syncStatut(); load();
+    st.q = ""; st.course = ""; st.cat = ""; st.statut = "toutes"; $("#q").value = ""; $("#course").value = ""; $("#cat").value = ""; syncStatut(); syncCourseSummary(); load();
   }
 
   // ---- astuces (contrat 08 §3) : liste compacte, recherche via recipe_tip_search
@@ -228,6 +242,7 @@
     $("[data-statut=famille]").hidden = tips;
     if (tips && st.statut === "famille") { st.statut = "toutes"; syncStatut(); }
     if (menus && st.statut !== "toutes") { st.statut = "toutes"; syncStatut(); }
+    syncCourseSummary();
     $("#course-l").hidden = st.type !== "recettes"; $("#cat-l").hidden = !tips;
     $("#ligne-filtres").classList.toggle("seul", menus || bases);
     $("#q").placeholder = tips ? "Une astuce, un ingrédient…" : menus ? "Un menu…" : bases ? "Une base, un ingrédient…" : "Une recette, un ingrédient…";
@@ -281,7 +296,7 @@
       return [ids, txt];
     };
     const [inc, incT] = split(f.ingredients_inclus), [exc, excT] = split(f.ingredients_exclus);
-    const { data, error } = await sb.rpc("recipe_search", { p_book_ids: bookIds(), p_texte: f.texte || null, p_course: st.course || f.type_plat || null, p_cuisine: f.cuisine || null, p_time_max: f.temps_total_max || null,
+    const { data, error } = await sb.rpc("recipe_search", { p_book_ids: bookIds(), p_texte: f.texte || null, p_course: selectedCourses().join(",") || f.type_plat || null, p_cuisine: f.cuisine || null, p_time_max: f.temps_total_max || null,
       p_diff_max: f.difficulte_max || null, p_inc: inc.length ? inc : null, p_exc: exc.length ? exc : null, p_inc_txt: incT.length ? incT : null, p_exc_txt: excT.length ? excT : null,
       p_month: f.saison_mois || null, p_regime: f.regime || null, p_limit: 60 });
     if (my !== seq) return;
@@ -306,7 +321,7 @@
     const btn = $("#search-form button[type=submit]"), course = $("#course");
     btn.disabled = true; course.disabled = true;
     try {
-      const { data, error } = await sb.functions.invoke("recipe-search", { body: { q, course: st.course || null, book_ids: st.book === "all" ? [] : [st.book] } });
+      const { data, error } = await sb.functions.invoke("recipe-search", { body: { q, course: selectedCourses().join(",") || null, book_ids: st.book === "all" ? [] : [st.book] } });
       if (error) throw error;
       if (my !== seq) return;
       nl.f = { ...(data.filtres || {}) }; nl.degrade = !!data.degrade; nl.nonRec = (data.ingredients && data.ingredients.non_reconnus) || [];
@@ -354,6 +369,7 @@
   $$("[data-statut]").forEach((b) => b.addEventListener("click", () => { st.statut = b.dataset.statut; syncStatut(); load(); }));
   $("#course").addEventListener("change", (e) => {
     st.course = e.target.value;
+    syncCourseSummary();
     if (st.mode === "question") {
       if (nl.f) { renderPastilles(); runFilters(); }
       return;
