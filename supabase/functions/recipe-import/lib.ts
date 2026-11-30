@@ -13,7 +13,7 @@ const EN_DASH_RE = new RegExp(cc(0x2013), "g");
 // ---------------------------------------------------------------- types
 export const UNITS = ["g", "kg", "ml", "cl", "l", "cas", "cac", "piece", "pincee", "botte", "gousse", "tranche"] as const;
 export type Unit = typeof UNITS[number];
-export const COURSES = ["entree", "plat", "dessert", "accompagnement", "base", "boisson", "autre"] as const;
+export const COURSES = ["entree", "plat", "dessert", "pain", "accompagnement", "base", "boisson", "autre"] as const;
 export const SOURCES = ["legende", "parole", "ecran", "visuel", "page", "web", "note"] as const;
 
 export type RawIngredient = {
@@ -924,7 +924,7 @@ RÈGLES
 - « pages » : les numéros EXACTS des pages du fichier où figurent les ingrédients ET les étapes de cette recette, la première page du fichier portant le numéro 1 (ignore la pagination imprimée). Sans page de couverture, d'introduction, de sommaire ni de remerciements, sauf s'ils contiennent la recette. Une page partagée entre deux recettes figure dans les deux.
 - Rien d'inventé : n'ajoute aucune recette, aucun titre ni aucune page qui ne figure pas dans le document. Une simple mention dans un menu (« purée maison ») sans ingrédients ni étapes n'est pas une entrée.
 - « nature » : « recette » (plat à reproduire, avec ingrédients et étapes) ou « astuce » (conseil, technique, geste, conservation, choix de produit ou de matériel, sans plat complet).
-- « type_plat » : entree, plat, dessert, accompagnement, base (sauce, fond, pâte, crème, condiment), boisson, autre, ou null.
+- « type_plat » : entree, plat, dessert, pain (pain cuit, baguette, focaccia), accompagnement, base (sauce, fond, pâte, crème, condiment), boisson, autre, ou null.
 - « rubrique » : aperitif, entree, plat, accompagnement, fromage, dessert, base, boisson ou autre, d'après la place de la recette dans le menu ou le repas.
 - « titre » : tel qu'écrit dans le document (traduit en français si le document est dans une autre langue, sans rien changer d'autre).
 - « document » : « menu » (un repas ou un menu complet), « recueil » (livre ou collection de recettes indépendantes), « recette » (une seule recette).
@@ -932,4 +932,4 @@ RÈGLES
 - 60 entrées au plus, dans l'ordre du document.
 
 Réponds UNIQUEMENT par ce JSON, sans texte autour ni balises de code :
-{"document":"menu|recueil|recette","titre_menu":"string|null","recettes":[{"titre":"string","type_plat":"entree|plat|dessert|accompagnement|base|boisson|autre|null","nature":"recette|astuce","pages":[1,2],"rubrique":"aperitif|entree|plat|accompagnement|fromage|dessert|base|boisson|autre"}]}`;
+{"document":"menu|recueil|recette","titre_menu":"string|null","recettes":[{"titre":"string","type_plat":"entree|plat|dessert|pain|accompagnement|base|boisson|autre|null","nature":"recette|astuce","pages":[1,2],"rubrique":"aperitif|entree|plat|accompagnement|fromage|dessert|base|boisson|autre"}]}`;

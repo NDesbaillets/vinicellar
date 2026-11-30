@@ -101,7 +101,10 @@
   }
 
   const ROLES = { owner: "Propriétaire", member: "Membre", reader: "Lecteur" };
-  const COURSES = { entree: "Entrée", plat: "Plat", dessert: "Dessert", accompagnement: "Accompagnement", base: "Base", boisson: "Boisson", autre: "Autre" };
+  const COURSES = { entree: "Entrée", plat: "Plat", dessert: "Dessert", pain: "Pains", accompagnement: "Accompagnement", base: "Base", boisson: "Boisson", autre: "Autre" };
+  const courseFilterOptions = (selected) => Object.entries(COURSES)
+    .filter(([course]) => course !== "base")
+    .map(([course, label]) => `<option value="${course}"${course === selected ? " selected" : ""}>${esc(label)}</option>`).join("");
   const DIFFICULTES = { 1: "Facile", 2: "Moyen", 3: "Difficile" };
   const UNITES = { g: "g", kg: "kg", ml: "ml", cl: "cl", l: "l", cas: "c. à soupe", cac: "c. à café", piece: "pièce", pincee: "pincée", botte: "botte", gousse: "gousse", tranche: "tranche" };
 
@@ -885,7 +888,7 @@
   }
 
   window.AR = { suggestCourses, ceSoir, callPdfJob, MENU_RUBRIQUES, rubriqueReception, menuErr, fmtPages, TIP_CATS, tipErr, relatedTips, tipReason, tipsListHtml, callImport, retype, sb, cfg, $, $$, esc, norm, fmtDate, fmtDay, todayIso, parseDay, fmtQty, fmtUnit, fmtMin, host, safeUrl, errMsg, toast, setMsg, safeNext, getBookPref, setBookPref,
-    signedUrls, compressImage, scaleQty: window.ARPure.scaleQty, portionFactor: window.ARPure.portionFactor, showOffline, clearOfflineData, uuid, extractUrl, alertText, diffLines, fmtLine, lineKey, getUser, loadBooks, boot, registerSW, ROLES, COURSES, DIFFICULTES, UNITES,
+    signedUrls, compressImage, scaleQty: window.ARPure.scaleQty, portionFactor: window.ARPure.portionFactor, showOffline, clearOfflineData, uuid, extractUrl, alertText, diffLines, fmtLine, lineKey, getUser, loadBooks, boot, registerSW, ROLES, COURSES, courseFilterOptions, DIFFICULTES, UNITES,
     VAPID_PUBLIC: AR_VAPID_PUBLIC, ALLERGENES, REGIMES, RAYONS, MOIS, JOURS, cap, addDays, weekdayOf, mondayOf, dayLabel, debounce, fmtShop, fnMessage,
     RUBRIQUES, CRENEAUX, rubriqueDe, prenom, guestPills, loadCatalog, catalogFind, catalogByName, catalogPicker, fetchCards, plancheHtml, dedupeVersions, pickBook, isNetErr, push, swipeBack, sourceFields };
 })();
