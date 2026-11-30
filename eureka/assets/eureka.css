@@ -54,9 +54,14 @@ label { display: grid; gap: 4px; min-width: 0; }
 .masthead { padding: 32px 0 24px; position: relative; }
 .masthead h1 { font-size: 46px; letter-spacing: -.01em; }
 .masthead h1 em, .couple, .accent { color: var(--terre); }
-.masthead .brand { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.brand img { display: block; }
-#space-picker { margin-top: 18px; max-width: 280px; }
+.index-masthead { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px; padding: 16px 0; }
+.masthead .brand { display: flex; align-items: center; gap: 12px; font-size: clamp(36px, 8vw, 46px); }
+.brand img { display: block; flex: none; }
+#space-picker { flex: 0 1 230px; max-width: 100%; }
+@media (max-width: 480px) {
+  .index-masthead { padding: 12px 0; }
+  .brand img { width: 46px; height: auto; }
+}
 .eyebrow, .badge, section h2, .nav a, .score-label {
   font-size: 11px; font-weight: 500; letter-spacing: .15em; text-transform: uppercase; color: var(--doux);
 }
