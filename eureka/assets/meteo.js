@@ -103,58 +103,82 @@
     return { label: "Pluie", icon: "🌧️" };
   }
 
-  window.EurekaWeather = async (idea, day) => {
-    const key = idea ? [idea.id, idea.destination, idea.lat, idea.lng, day].join("/") : "";
+  const locations = new Map();
+
+  function locate(place) {
+    if (place.lat != null && place.lng != null) return Promise.resolve([Number(place.lat), Number(place.lng)]);
+    const query = [place.city, place.country].filter(Boolean).join(", ");
+    if (!query) return Promise.resolve(null);
+    if (!locations.has(query)) {
+      const params = new URLSearchParams({ q: query, limit: "1", lang: "fr" });
+      locations.set(query, fetch("https://photon.komoot.io/api/?" + params, { signal: AbortSignal.timeout(4000) })
+        .then(async (response) => {
+          if (!response.ok) throw new Error();
+          const { features } = await response.json();
+          const [lng, lat] = features?.[0]?.geometry?.coordinates || [];
+          return [lat, lng].every(Number.isFinite) ? [lat, lng] : null;
+        }).catch(() => { locations.delete(query); return null; }));
+    }
+    return locations.get(query);
+  }
+
+  window.EurekaWeather = async (idea, day, principal) => {
+    const key = idea && /^\d{4}-\d{2}-\d{2}$/.test(day)
+      ? [idea.id, idea.destination, idea.ville, idea.lat, idea.lng, day, principal?.id].join("/") : "";
     if (selection === key) return;
     selection = key;
-    panel.hidden = !idea;
-    if (!idea) return;
+    panel.hidden = !key;
+    if (!key) return;
+    const home = principal && { name: principal.nom, city: principal.ville, country: principal.pays };
+    const invitation = /\binvitations?\b/i.test([idea.categorie, idea.titre].filter(Boolean).join(" "));
+    const activity = invitation && home ? { ...home, name: "À la maison · " + home.name }
+      : { name: idea.destination || idea.ville || idea.titre, city: idea.ville || idea.adresse, lat: idea.lat, lng: idea.lng };
+    const sameTown = home?.city && activity.city === home.city && activity.lat == null;
+    const places = home && !invitation && !sameTown ? [home, activity] : [invitation ? activity : sameTown ? home : activity];
     status.textContent = "";
     list.replaceChildren();
     swissSource.hidden = true;
     genericSource.hidden = true;
-    $("#weather-title").textContent = "Météo · " + (idea.ville || idea.titre);
-    if (idea.lat == null || idea.lng == null) {
-      status.textContent = "Ajoute les coordonnées du lieu à la fiche pour afficher sa météo.";
-      return;
-    }
+    $("#weather-title").textContent = "Météo · " + places.map((place) => place.name).join(" / ");
     const today = E.swissDay();
     const limit = dayPlus(today, 15);
     const dates = Array.from({ length: 7 }, (_, index) => dayPlus(day, index - 3));
     if (dates[0] <= limit) status.textContent = "Chargement des prévisions…";
-    try {
-      const forecasts = dates[0] <= limit ? await forecastDays(Number(idea.lat), Number(idea.lng), today, dates) : [];
-      if (selection !== key) return;
-      status.textContent = day > limit ? "Prévisions disponibles jusqu’à 16 jours environ." : "";
-      const hasSwiss = forecasts.some((item) => item?.source === "MétéoSuisse");
-      const hasGeneric = forecasts.some((item) => item?.source === "Open-Meteo");
-      swissSource.hidden = !hasSwiss;
-      genericSource.hidden = !hasSwiss && !hasGeneric;
-      list.replaceChildren(...dates.map((date, i) => {
-        const entry = el("li");
-        const label = el(date === day ? "strong" : "span", E.date(date));
-        if (date === day) label.textContent += " · activité";
-        const item = forecasts[i];
+    const forecasts = await Promise.all(places.map(async (place) => {
+      if (dates[0] > limit) return { place, days: [] };
+      const point = await locate(place);
+      if (!point) return { place, days: [], missing: true };
+      const days = await forecastDays(...point, today, dates).catch(() => []);
+      return { place, days };
+    }));
+    if (selection !== key) return;
+    status.textContent = day > limit ? "Prévisions disponibles jusqu’à 16 jours environ." : "";
+    const sources = new Set(forecasts.flatMap(({ days }) => days.filter(Boolean).map((item) => item.source)));
+    swissSource.hidden = !sources.has("MétéoSuisse");
+    genericSource.hidden = !sources.size;
+    list.replaceChildren(...dates.map((date, i) => {
+      const entry = el("li");
+      const label = el(date === day ? "strong" : "span", E.date(date));
+      if (date === day) label.textContent += " · activité";
+      entry.append(label);
+      for (const { place, days, missing } of forecasts) {
+        const item = days[i];
         const weather = item && conditions(item.code);
         const details = weather
           ? (date < today ? "Estimation passée · " : "") + weather.label
             + ` · ${Math.round(item.low)} à ${Math.round(item.high)} °C`
             + (item.rain == null ? "" : ` · Précipitations ${item.rain} %`)
-          : date < today ? "Jour passé" : "Prévision indisponible";
-        const summary = el("small", details);
+            + (sources.size > 1 ? " · " + item.source : "")
+          : missing ? "Lieu non localisé" : date < today ? "Jour passé" : "Prévision indisponible";
+        const summary = el("small", (places.length > 1 ? place.name + " · " : "") + details);
         if (weather) {
           const icon = el("span", weather.icon);
           icon.setAttribute("aria-hidden", "true");
           summary.prepend(icon, " ");
         }
-        entry.append(label, summary);
-        if (item && hasSwiss && hasGeneric) entry.append(el("small", item.source));
-        return entry;
-      }));
-    } catch {
-      if (selection !== key) return;
-      selection = "";
-      status.textContent = "Prévisions indisponibles pour le moment.";
-    }
+        entry.append(summary);
+      }
+      return entry;
+    }));
   };
 })();

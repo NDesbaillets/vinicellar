@@ -12,10 +12,10 @@
   <link rel="stylesheet" href="/eureka/assets/eureka.css?v=30">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
   <script defer src="/assets/js/config.js"></script>
-  <script defer src="/eureka/assets/eureka.js?v=31"></script>
+  <script defer src="/eureka/assets/eureka.js?v=34"></script>
   <script defer src="/eureka/assets/creneaux.js?v=32"></script>
-  <script defer src="/eureka/assets/meteo.js?v=33"></script>
-  <script defer src="/eureka/assets/p-fiche.js?v=32"></script>
+  <script defer src="/eureka/assets/meteo.js?v=34"></script>
+  <script defer src="/eureka/assets/p-fiche.js?v=34"></script>
 </head>
 <body>
   <main id="main" class="fiche">
@@ -81,18 +81,18 @@
         <label class="grow">Date prévue <input type="date" name="date" required></label>
         <button class="primary">Planifier</button>
       </form>
-      <section id="weather" hidden aria-labelledby="weather-title">
-        <h3 id="weather-title">Météo</h3>
-        <p id="weather-status" role="status"></p>
-        <ul class="list weather-days" id="weather-days"></ul>
-        <a id="weather-swiss-source" href="https://www.meteosuisse.admin.ch/services-et-publications/service/open-data.html" target="_blank" rel="noopener noreferrer" hidden>Données ICON · MétéoSuisse Open Data</a>
-        <a id="weather-generic-source" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" hidden>API météo · Open-Meteo</a>
-      </section>
       <div class="actions form-end">
         <a id="edit" class="button" href="editer.html">Modifier l’idée</a>
         <a id="complete-idea" class="button" href="editer.html#completer-ia">Compléter avec l’IA</a>
       </div>
       <p id="action-status" role="status"></p>
+    </section>
+    <section id="weather" hidden aria-labelledby="weather-title">
+      <h3 id="weather-title">Météo</h3>
+      <p id="weather-status" role="status"></p>
+      <ul class="list weather-days" id="weather-days"></ul>
+      <a id="weather-swiss-source" href="https://www.meteosuisse.admin.ch/services-et-publications/service/open-data.html" target="_blank" rel="noopener noreferrer" hidden>Données ICON · MétéoSuisse Open Data</a>
+      <a id="weather-generic-source" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" hidden>API météo · Open-Meteo</a>
     </section>
   <section id="delete-idea" hidden>
     <button class="delete-link" type="button">Supprimer la fiche</button>

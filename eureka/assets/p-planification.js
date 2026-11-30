@@ -130,6 +130,13 @@
     const destinations = new Map();
     let previewId = null;
     let weatherPreview = null;
+    let chosenWeather = null;
+
+    function showWeather() {
+      const selection = drafts.get(active);
+      const preview = chosenWeather || (selection && { idea: selection.entry.idea, day: selection.day }) || weatherPreview;
+      window.EurekaWeather?.(preview?.idea, preview?.day, settings.principal);
+    }
     const draftKey = "eureka.planning." + ctx.user.id + "." + scope.espace;
     let active = null;
     let anchor = today;
@@ -180,6 +187,7 @@
           espace_id: scope.espace, user_id: ctx.user.id, lieu_id: place.id
         }, { onConflict: "espace_id,user_id" }));
         settings.principal = place;
+        showWeather();
         E.message(departureStatus, place.nom + " est ton lieu principal.");
       } catch {
         E.message(departureStatus, "Impossible de modifier le lieu principal.", true);
@@ -297,13 +305,13 @@
     }
 
     function fiche(entry) {
-      return E.url("fiche.html", { ...scope, id: entry.idea.id, saison: entry.season?.start });
+      return E.url("fiche.html", { ...scope, id: entry.idea.id, saison: entry.season?.start, date: entry.date });
     }
 
     async function loadCalendar(first, end) {
       const range = `and(statut.eq.prevue,debut_planifie.lt.${midnight(end).toISOString()},fin_planifie.gt.${midnight(first).toISOString()}),and(statut.eq.prevue,debut_planifie.is.null,date_cible.gte.${first},date_cible.lt.${end}),and(statut.eq.faite,date_realisee.gte.${first},date_realisee.lt.${end}),and(statut.eq.faite,date_realisee.is.null,date_cible.gte.${first},date_cible.lt.${end})`;
       const [events, busy] = await Promise.allSettled([
-        pages(() => sb.from("sorties_occurrences").select("id,idee_id,date_cible,date_realisee,statut,debut_planifie,fin_planifie,destination,sorties_idees!inner(titre,espace_id)")
+        pages(() => sb.from("sorties_occurrences").select("id,idee_id,date_cible,date_realisee,statut,debut_planifie,fin_planifie,destination,option_id,sorties_idees!inner(id,titre,espace_id,ville,adresse,categorie,lat,lng,sorties_options(id,lat,lng,trajet_google))")
           .eq("sorties_idees.espace_id", scope.espace).or(range).order("id")),
         canReadICloud.then((enabled) => enabled ? pages(() => sb.from("sorties_occupation").select("calendrier_id,debut,fin,titre")
           .gt("fin", midnight(first).toISOString()).lt("debut", midnight(end).toISOString())
@@ -383,6 +391,7 @@
         const { day } = suggested;
         drafts.set(entry.idea.id, { entry, day, range: suggested, busy: false });
         active = entry.idea.id;
+        chosenWeather = null;
         saveDrafts();
         E.message(draftStatus, "Date proposée pour « " + entry.idea.titre + " » le " + E.date(day) + ".");
         await openDay(day);
@@ -415,7 +424,7 @@
       const request = ++suggestionRequest;
       const horizon = period;
       weatherPreview = null;
-      if (!drafts.has(active)) window.EurekaWeather();
+
       const range = suggestionWindow(today, horizon);
       $("#planning-task-range").textContent = "Du " + E.date(range.first) + " au " + E.date(range.last);
       const placeName = departure?.nom || "ce lieu";
@@ -436,6 +445,7 @@
           ? "Aucune fiche prête à planifier depuis " + placeName + "."
           : "Aucune idée à planifier au départ de " + placeName + ".");
         showTaskReasons(counts);
+        showWeather();
         return;
       }
       E.message(taskStatus, "Vérification des créneaux…");
@@ -464,14 +474,15 @@
             score: choice ? priority(entry, choice, horizon) : -1 }] : [];
         }).sort((a, b) => b.score - a.score || (a.choice?.debut ?? Infinity) - (b.choice?.debut ?? Infinity)
           || a.entry.idea.titre.localeCompare(b.entry.idea.titre, "fr"));
-        const preview = candidates.find(({ entry, choice }) => entry.idea.id === previewId && choice);
+        const preview = candidates.find(({ entry, choice }) => entry.idea.id === previewId && choice)
+          || candidates.find(({ choice }) => choice);
         weatherPreview = preview ? { idea: preview.entry.idea, day: preview.choice.day } : null;
-        if (!drafts.has(active)) window.EurekaWeather(weatherPreview?.idea, weatherPreview?.day);
+        showWeather();
         tasks.replaceChildren(...candidates.map(({ entry, choice, options }) => {
           const { idea, season } = entry;
           const item = el("li", null, "planning-card");
           const info = el("div");
-          info.append(E.link(idea.titre, fiche(entry)));
+          info.append(E.link(idea.titre, fiche({ ...entry, date: choice?.day })));
           const description = idea.accroche || idea.description?.split("\n").find((line) => line.trim()) || idea.ville;
           if (description) info.append(el("p", description.replace(/^Idée\s*:\s*/i, "").slice(0, 130)));
           const seasonName = E.saisons[idea.saison_activite];
@@ -484,6 +495,7 @@
               if (option) destinations.set(idea.id, option);
               else destinations.delete(idea.id);
               previewId = option ? idea.id : null;
+              chosenWeather = null;
               renderTasks();
             });
             if (drafts.has(idea.id)) {
@@ -494,6 +506,15 @@
             if (idea.destination && !choice) info.append(el("p", "Aucun créneau libre pour cette destination.", "planning-reason"));
           }
           if (choice) {
+            const weather = el("button", "Voir la météo");
+            weather.type = "button";
+            weather.addEventListener("click", () => {
+              chosenWeather = { idea, day: choice.day };
+              previewId = idea.id;
+              showWeather();
+              $("#weather").scrollIntoView({ block: "nearest" });
+            });
+            info.append(weather);
             const checked = coverage && E.swissDay(new Date(choice.fin)) < coverage;
             info.append(el("p", (checked ? "Créneau libre dans les agendas synchronisés" : "Disponibilité des agendas inconnue")
               + " · " + slots.describe(choice), "planning-reason"));
@@ -511,6 +532,7 @@
             button.disabled = !selected && pending.has(idea.id);
             button.addEventListener("click", () => {
               if (drafts.has(idea.id)) {
+                chosenWeather = null;
                 active = idea.id;
                 openDay(drafts.get(idea.id).day);
               } else select(entry, button, choice, horizon);
@@ -537,6 +559,7 @@
         name.setAttribute("aria-pressed", String(active === id));
         name.disabled = draft.busy;
         name.addEventListener("click", () => {
+          chosenWeather = null;
           active = id;
           openDay(draft.day);
         });
@@ -588,6 +611,7 @@
         if (!free) throw new E.UserError("Aucun créneau libre à cette date, trajets compris.");
         draft.range = free;
         draft.day = day;
+        chosenWeather = null;
         active = id;
         saveDrafts();
         E.message(draftStatus, "Provisoire déplacé au " + E.date(day) + ".");
@@ -621,6 +645,7 @@
         }
         await E.mustUpdate(sb.from("sorties_idees").update({ statut: "planifiee" }).eq("id", id).eq("espace_id", scope.espace));
         drafts.delete(id);
+        chosenWeather = { idea: draft.entry.idea, day: draft.day };
         saveDrafts();
         entries = entries.filter(({ idea }) => idea.id !== id);
         if (active === id) active = drafts.keys().next().value ?? null;
@@ -639,8 +664,7 @@
     }
 
     function renderDays() {
-      const selection = drafts.get(active);
-      window.EurekaWeather(selection?.entry.idea || weatherPreview?.idea, selection?.day || weatherPreview?.day);
+      showWeather();
       const { first, end } = windowFor(anchor, view.value);
       const output = document.createDocumentFragment();
       for (let groupStart = first; groupStart < end; groupStart = view.value === "week" ? end : monthPlus(groupStart, 1)) {
@@ -664,10 +688,28 @@
             const visible = event.statut === "prevue" ? slots.overlap(slots.eventSlot(event), slots.bounds(day)) : date === day;
             if (!visible || !event.sorties_idees) continue;
             const li = el("li");
-            li.append(E.link(event.sorties_idees.titre, E.url("fiche.html", { ...scope, id: event.idee_id })));
+            li.append(E.link(event.sorties_idees.titre, E.url("fiche.html", { ...scope, id: event.idee_id, date })));
             if (event.destination) li.append(el("small", event.destination));
             if (event.statut === "faite") li.append(el("small", "Réalisée"));
             else if (event.debut_planifie) li.append(el("small", busyTimes(slots.eventSlot(event), midnight(day), midnight(dayPlus(day, 1)))));
+            if (event.statut === "prevue" && day === date) {
+              const weather = el("button", "Voir la météo");
+              weather.type = "button";
+              weather.addEventListener("click", () => {
+                const idea = event.sorties_idees;
+                const option = idea.sorties_options?.find((item) => item.id === event.option_id);
+                chosenWeather = { day: date, idea: event.destination
+                  ? { ...idea, destination: event.destination, ville: event.destination, lat: option?.lat ?? option?.trajet_google?.lat,
+                    lng: option?.lng ?? option?.trajet_google?.lng } : idea };
+                showWeather();
+                $("#weather").scrollIntoView({ block: "nearest" });
+              });
+              li.append(weather);
+              if (ctx.editor) li.append(E.unscheduleButton(event, scope.espace, $("#agenda-status"), async () => {
+                chosenWeather = null;
+                await Promise.all([openDay(anchor, true), loadTasks()]);
+              }));
+            }
             list.append(li);
           }
           for (const entry of occupied(day, calendar)) {
@@ -684,7 +726,7 @@
             item.disabled = draft.busy;
             item.draggable = !draft.busy;
             item.setAttribute("aria-pressed", String(active === id));
-            item.addEventListener("click", () => { active = id; renderDrafts(); renderDays(); });
+            item.addEventListener("click", () => { chosenWeather = null; active = id; renderDrafts(); renderDays(); });
             item.addEventListener("dragstart", (event) => event.dataTransfer.setData("application/x-eureka-draft", id));
             li.append(item, el("small", "Provisoire · " + busyTimes(range, midnight(day), midnight(dayPlus(day, 1)))));
             list.append(li);
@@ -742,10 +784,10 @@
       }));
     }
 
-    async function loadTasks() {
+    async function loadTasks(restore = false) {
       const [annual, ideas, scores] = await Promise.all([
         E.annualPlanningTasks(scope.espace, true).catch(() => []),
-        pages(() => sb.from("sorties_idees").select("id,titre,accroche,description,ville,image_path,meilleure_periode,statut,urgence,date_debut,date_fin,date_limite_reservation,preavis_semaines,delai_reservation_jours,lieu_depart_id,format,saison_activite,conditions_activite,parametres_creneau,lat,lng,sorties_options(id,nom,lieu,lat,lng,trajet_google),sorties_occurrences(statut)")
+        pages(() => sb.from("sorties_idees").select("id,titre,accroche,description,ville,image_path,meilleure_periode,statut,urgence,date_debut,date_fin,date_limite_reservation,preavis_semaines,delai_reservation_jours,lieu_depart_id,adresse,categorie,format,saison_activite,conditions_activite,parametres_creneau,lat,lng,sorties_options(id,nom,lieu,lat,lng,trajet_google),sorties_occurrences(statut)")
           .eq("espace_id", scope.espace).is("fusionnee_dans", null).in("statut", ["envie", "preselection"]).order("id")),
         pages(() => sb.from("sorties_scores_couple").select("idee_id,score").eq("espace_id", scope.espace).order("idee_id"))
       ]);
@@ -756,13 +798,14 @@
       entries = [...annual, ...candidates.map((idea) => ({ idea }))];
       renderIncomplete();
       thumbnails = await E.signedPhotos(entries.map(({ idea }) => idea.image_path)).catch(() => new Map());
-      restoreDrafts();
+      if (restore) restoreDrafts();
       await renderTasks();
     }
 
     $(".planning-horizons").addEventListener("click", (event) => {
       const button = event.target.closest("button[data-period]");
       if (!button) return;
+      chosenWeather = null;
       period = button.dataset.period;
       for (const choice of $(".planning-horizons").querySelectorAll("button")) {
         choice.setAttribute("aria-pressed", String(choice === button));
@@ -787,6 +830,6 @@
     $("#planned-catalogue").href = E.url("", { ...scope, statut: "planifiee" });
     $("#planning-content").hidden = false;
     renderDiscoveries();
-    await Promise.all([openDay(today), loadTasks().catch(() => E.message(taskStatus, "Les suggestions sont indisponibles.", true))]);
+    await Promise.all([openDay(today), loadTasks(true).catch(() => E.message(taskStatus, "Les suggestions sont indisponibles.", true))]);
   });
 })();
