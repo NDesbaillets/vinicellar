@@ -54,7 +54,8 @@ label { display: grid; gap: 4px; min-width: 0; }
 .masthead { padding: 32px 0 24px; position: relative; }
 .masthead h1 { font-size: 46px; letter-spacing: -.01em; }
 .masthead h1 em, .couple, .accent { color: var(--terre); }
-.monogram { position: absolute; right: 0; top: 32px; border: 1px solid var(--terre); border-radius: 50%; color: var(--terre); width: 48px; height: 48px; display: grid; place-items: center; font: italic 19px var(--titre); }
+.masthead .brand { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.brand img { display: block; }
 #space-picker { margin-top: 18px; max-width: 280px; }
 .eyebrow, .badge, section h2, .nav a, .score-label {
   font-size: 11px; font-weight: 500; letter-spacing: .15em; text-transform: uppercase; color: var(--doux);

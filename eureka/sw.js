@@ -1,4 +1,4 @@
-const CACHE = "eureka-static-v38";
+const CACHE = "eureka-static-v39";
 const SCOPE = "/eureka/";
 const FILES = [
   "/eureka/", "/eureka/fiche.html", "/eureka/editer.html", "/eureka/ajouter.html", "/eureka/rappels.html", "/eureka/agendas.html", "/eureka/planification.html", "/eureka/hors-ligne.html",
@@ -50,7 +50,7 @@ self.addEventListener("push", (event) => {
     item && ["reserver", "disponible", "plus-tard"].includes(item.action) && typeof item.title === "string").slice(0, 2) : [];
   event.waitUntil(self.registration.showNotification("Eurêka", {
     body: typeof content?.body === "string" ? content.body.slice(0, 150) : "Un nouveau rappel vous attend.",
-    icon: "/eureka/assets/icon-192.png",
+    icon: "/eureka/assets/icon-192.png?v=39",
     tag: typeof content?.tag === "string" ? content.tag.slice(0, 60) : undefined,
     actions,
     data: { url: notificationUrl(content?.url).href }
