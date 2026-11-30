@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <g id="sun-shape">
+      <circle cx="16" cy="16" r="7" fill="#E6A126"/>
+      <path d="M16 2v4m0 20v4M2 16h4m20 0h4M6.1 6.1l2.8 2.8m14.2 14.2 2.8 2.8m0-19.8-2.8 2.8M8.9 23.1l-2.8 2.8" fill="none" stroke="#E6A126" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+    <path id="cloud-shape" d="M8 22a5.5 5.5 0 0 1-.5-11 8.7 8.7 0 0 1 16.6 1.6A4.7 4.7 0 0 1 24 22Z" fill="#5C7B8E"/>
+  </defs>
+  <symbol id="soleil" viewBox="0 0 32 32">
+    <use href="#sun-shape"/>
+  </symbol>
+  <symbol id="eclaircies" viewBox="0 0 32 32">
+    <use href="#sun-shape" transform="translate(.3 .3) scale(.73)"/>
+    <use href="#cloud-shape" transform="translate(5 7) scale(.91)" stroke="#FBF8F5" stroke-width="1.3"/>
+  </symbol>
+  <symbol id="couvert" viewBox="0 0 32 32">
+    <use href="#cloud-shape" transform="translate(4 1) scale(.92)"/>
+    <use href="#cloud-shape" transform="translate(-1 9) scale(.89)" stroke="#FBF8F5" stroke-width="1.3"/>
+  </symbol>
+  <symbol id="brouillard" viewBox="0 0 32 32">
+    <use href="#cloud-shape" transform="translate(0 -3)"/>
+    <path d="M5 22h22M8 26h16m-13 4h10" stroke="#829DAE" stroke-width="2.2" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="pluie" viewBox="0 0 32 32">
+    <use href="#cloud-shape" transform="translate(0 -3)"/>
+    <path d="M8 22c-1.2 1.7-2 2.8-2 3.7a2 2 0 1 0 4 0c0-.9-.8-2-2-3.7Zm8 2c-1.2 1.7-2 2.8-2 3.7a2 2 0 1 0 4 0c0-.9-.8-2-2-3.7Zm8-2c-1.2 1.7-2 2.8-2 3.7a2 2 0 1 0 4 0c0-.9-.8-2-2-3.7Z" fill="#5C7B8E"/>
+  </symbol>
+  <symbol id="neige" viewBox="0 0 32 32">
+    <g fill="none" stroke="#9A4A2B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path id="snow-arm" d="M16 3v26m-4-23 4 4 4-4m-8 20 4-4 4 4"/>
+      <use href="#snow-arm" transform="rotate(60 16 16)"/>
+      <use href="#snow-arm" transform="rotate(120 16 16)"/>
+    </g>
+  </symbol>
+  <symbol id="orage" viewBox="0 0 32 32">
+    <use href="#cloud-shape" transform="translate(0 -3)"/>
+    <path d="m16 15-6 9h6l-2 7 9-10h-6l4-6Z" fill="#9A4A2B" stroke="#FBF8F5" stroke-width="1.2" stroke-linejoin="round"/>
+  </symbol>
+</svg>

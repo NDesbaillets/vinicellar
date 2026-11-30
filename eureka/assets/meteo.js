@@ -94,13 +94,13 @@
   }
 
   function conditions(code) {
-    if (code === 0) return { label: "Ensoleillé", icon: "☀️" };
-    if (code <= 2) return { label: "Éclaircies", icon: "🌤️" };
-    if (code === 3) return { label: "Couvert", icon: "☁️" };
-    if (code <= 48) return { label: "Brouillard", icon: "🌫️" };
-    if (code >= 95) return { label: "Orages", icon: "⛈️" };
-    if ((code >= 71 && code <= 77) || code >= 85) return { label: "Neige", icon: "❄️" };
-    return { label: "Pluie", icon: "🌧️" };
+    if (code === 0) return { label: "Ensoleillé", icon: "soleil" };
+    if (code <= 2) return { label: "Éclaircies", icon: "eclaircies" };
+    if (code === 3) return { label: "Couvert", icon: "couvert" };
+    if (code <= 48) return { label: "Brouillard", icon: "brouillard" };
+    if (code >= 95) return { label: "Orages", icon: "orage" };
+    if ((code >= 71 && code <= 77) || code >= 85) return { label: "Neige", icon: "neige" };
+    return { label: "Pluie", icon: "pluie" };
   }
 
   const locations = new Map();
@@ -171,12 +171,21 @@
             + (sources.size > 1 ? " · " + item.source : "")
           : missing ? "Lieu non localisé" : date < today ? "Jour passé" : "Prévision indisponible";
         const summary = el("small", (places.length > 1 ? place.name + " · " : "") + details);
+        const row = el("div", null, "weather-summary");
+        row.append(summary);
         if (weather) {
-          const icon = el("span", weather.icon);
+          const namespace = "http://www.w3.org/2000/svg";
+          const icon = document.createElementNS(namespace, "svg");
+          const symbol = document.createElementNS(namespace, "use");
           icon.setAttribute("aria-hidden", "true");
-          summary.prepend(icon, " ");
+          icon.setAttribute("class", "weather-icon");
+          icon.setAttribute("width", date === day ? "40" : "32");
+          icon.setAttribute("height", date === day ? "40" : "32");
+          symbol.setAttribute("href", "/eureka/assets/meteo-icones.svg?v=35#" + weather.icon);
+          icon.append(symbol);
+          row.prepend(icon);
         }
-        entry.append(summary);
+        entry.append(row);
       }
       return entry;
     }));
