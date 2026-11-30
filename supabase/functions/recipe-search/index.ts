@@ -4,7 +4,7 @@
 // Secret requis : ANTHROPIC_API_KEY. Optionnel : AI_RECIPE_SEARCH_DAILY_LIMIT (défaut 60 par personne et par 24 h).
 import Anthropic from "npm:@anthropic-ai/sdk@0.121.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
-import { buildFilters, parseFilters, SYSTEM, type Filters } from "./lib.ts";
+import { buildFilters, parseFilters, SYSTEM, COURSES, type Filters } from "./lib.ts";
 
 const ALLOWED_ORIGINS = ["https://vinicellar.ch", "https://www.vinicellar.ch", "http://localhost:8000"];
 const MODEL = "claude-sonnet-5-5";
@@ -36,7 +36,7 @@ Deno.serve(async (req) => {
   const { data: { user } } = await sb.auth.getUser(authHeader.replace(/^Bearer\s+/i, ""));
   if (!user) return json(req, { error: "auth" }, 401);
 
-  let body: { q?: unknown; book_ids?: unknown };
+  let body: { q?: unknown; book_ids?: unknown; course?: unknown };
   try { body = await req.json(); } catch { return json(req, { error: "bad_request" }, 400); }
   // Retire toute balise de notre délimiteur : la question ne peut pas « sortir » de son bloc.
   const q = (typeof body.q === "string" ? body.q : "").replace(/<\/?question>/gi, " ").replace(/\s+/g, " ").trim().slice(0, 300);
@@ -85,6 +85,7 @@ Deno.serve(async (req) => {
   }
 
   // 2. Ingrédients -> catalogue (noms et alias, sans accents) ; non reconnus = recherche sur le libellé des lignes.
+  const course = COURSES.find((value) => value !== "base" && value === body.course);
   const wanted = [...filtres.ingredients_inclus, ...filtres.ingredients_exclus];
   let catalog: { id: string; name: string; aliases: string[] }[] = [];
   if (wanted.length) {
@@ -95,7 +96,7 @@ Deno.serve(async (req) => {
 
   // 3. Exécution avec le JWT de l'utilisateur.
   const { data: rows, error } = await sb.rpc("recipe_search", {
-    p_book_ids: bookIds, p_texte: filtres.texte, p_course: filtres.type_plat, p_cuisine: filtres.cuisine,
+    p_book_ids: bookIds, p_texte: filtres.texte, p_course: course ?? filtres.type_plat, p_cuisine: filtres.cuisine,
     p_time_max: filtres.temps_total_max, p_diff_max: filtres.difficulte_max,
     p_inc: f.inc, p_exc: f.exc, p_inc_txt: f.incTxt, p_exc_txt: f.excTxt,
     p_month: filtres.saison_mois, p_regime: filtres.regime, p_limit: 30,

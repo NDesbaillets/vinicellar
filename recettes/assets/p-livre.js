@@ -12,7 +12,7 @@
   if (!book) { etat.textContent = ""; out.innerHTML = `<div class="vide-etat"><p role="alert">Carnet introuvable, ou vous n'y avez pas accès.</p><a class="btn sec petit" href="/recettes/carnets.html">Retour aux carnets</a></div>`; return; }
   document.title = `Livre · ${book.name} · ARÔMES V&N`;
 
-  const ORDRE = ["entree", "plat", "dessert", "accompagnement", "base", "boisson", "autre"];
+  const ORDRE = Object.keys(AR.COURSES);
   const chunk = async (table, ids, select, extra) => {
     const res = [];
     for (let i = 0; i < ids.length; i += 100) {

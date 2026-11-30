@@ -17,7 +17,12 @@
   const msg = $("#msg"), liste = $("#liste");
 
   // ---- sélecteurs
-  $("#course").insertAdjacentHTML("beforeend", Object.entries(AR.COURSES).filter(([k]) => k !== "base").map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join(""));
+  const { data: profile, error: profileError } = await sb.from("recipe_profiles")
+    .select("default_course").eq("user_id", ctx.user.id).maybeSingle();
+  if (profileError) console.error(profileError);
+  const defaultCourse = profile?.default_course;
+  if (defaultCourse !== "base" && Object.hasOwn(AR.COURSES, defaultCourse)) st.course = defaultCourse;
+  $("#course").insertAdjacentHTML("beforeend", AR.courseFilterOptions(st.course));
   $("#cat").insertAdjacentHTML("beforeend", Object.entries(AR.TIP_CATS).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join(""));
   function fillBooks() {
     if (st.book !== "all" && !books.some((b) => b.id === st.book)) st.book = "all";
@@ -246,7 +251,7 @@
   function pastilles() {
     const f = nl.f || {}, out = [];
     if (f.texte) out.push(["texte", null, `« ${f.texte} »`]);
-    if (f.type_plat) out.push(["type_plat", null, AR.COURSES[f.type_plat] || f.type_plat]);
+    if (f.type_plat && !st.course) out.push(["type_plat", null, AR.COURSES[f.type_plat] || f.type_plat]);
     if (f.cuisine) out.push(["cuisine", null, f.cuisine]);
     if (f.temps_total_max) out.push(["temps_total_max", null, `${f.temps_total_max} min max`]);
     if (f.difficulte_max) out.push(["difficulte_max", null, MAX_DIFF[f.difficulte_max] || `Difficulté ${f.difficulte_max} au plus`]);
@@ -276,7 +281,7 @@
       return [ids, txt];
     };
     const [inc, incT] = split(f.ingredients_inclus), [exc, excT] = split(f.ingredients_exclus);
-    const { data, error } = await sb.rpc("recipe_search", { p_book_ids: bookIds(), p_texte: f.texte || null, p_course: f.type_plat || null, p_cuisine: f.cuisine || null, p_time_max: f.temps_total_max || null,
+    const { data, error } = await sb.rpc("recipe_search", { p_book_ids: bookIds(), p_texte: f.texte || null, p_course: st.course || f.type_plat || null, p_cuisine: f.cuisine || null, p_time_max: f.temps_total_max || null,
       p_diff_max: f.difficulte_max || null, p_inc: inc.length ? inc : null, p_exc: exc.length ? exc : null, p_inc_txt: incT.length ? incT : null, p_exc_txt: excT.length ? excT : null,
       p_month: f.saison_mois || null, p_regime: f.regime || null, p_limit: 60 });
     if (my !== seq) return;
@@ -298,9 +303,10 @@
     setMsg(msg, "Lecture de votre question…");
     liste.setAttribute("aria-busy", "true");
     const my = ++seq;
-    const btn = $("#search-form button[type=submit]"); btn.disabled = true;
+    const btn = $("#search-form button[type=submit]"), course = $("#course");
+    btn.disabled = true; course.disabled = true;
     try {
-      const { data, error } = await sb.functions.invoke("recipe-search", { body: { q, book_ids: st.book === "all" ? [] : [st.book] } });
+      const { data, error } = await sb.functions.invoke("recipe-search", { body: { q, course: st.course || null, book_ids: st.book === "all" ? [] : [st.book] } });
       if (error) throw error;
       if (my !== seq) return;
       nl.f = { ...(data.filtres || {}) }; nl.degrade = !!data.degrade; nl.nonRec = (data.ingredients && data.ingredients.non_reconnus) || [];
@@ -320,13 +326,13 @@
       st.q = q; nl.f = null; renderPastilles();
       await load();
       setMsg(msg, `${m} Recherche simplifiée par mots.`, "erreur");
-    } finally { btn.disabled = false; }
+    } finally { btn.disabled = false; course.disabled = false; }
   }
   function setMode(m) {
     st.mode = m; clearTimeout(load.t);
     $$("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === m)));
     const q = m === "question";
-    $("#nl-aide").hidden = !q; $(".filtres").hidden = q; $("#course").closest("label").hidden = q;
+    $("#nl-aide").hidden = !q; $(".filtres").hidden = q;
     $("#q").placeholder = q ? "Un dessert rapide sans crème pour cet automne…" : "Une recette, un ingrédient…";
     $("#search-form button[type=submit]").textContent = q ? "Demander" : "Chercher";
     nl.f = null; renderPastilles(); setMsg(msg, "");
@@ -346,7 +352,14 @@
   $("#search-form").addEventListener("submit", (e) => { e.preventDefault(); if (st.mode === "question") return void askClaude(); st.q = $("#q").value.trim(); load(); });
   $("#q").addEventListener("input", () => { if (st.mode === "question") return; clearTimeout(load.t); load.t = setTimeout(() => { const v = $("#q").value.trim(); if (v !== st.q) { st.q = v; load(); } }, 350); });
   $$("[data-statut]").forEach((b) => b.addEventListener("click", () => { st.statut = b.dataset.statut; syncStatut(); load(); }));
-  $("#course").addEventListener("change", (e) => { st.course = e.target.value; load(); });
+  $("#course").addEventListener("change", (e) => {
+    st.course = e.target.value;
+    if (st.mode === "question") {
+      if (nl.f) { renderPastilles(); runFilters(); }
+      return;
+    }
+    load();
+  });
   $("#cat").addEventListener("change", (e) => { st.cat = e.target.value; load(); });
   $("#book").addEventListener("change", (e) => { st.book = e.target.value; AR.setBookPref(st.book); if (st.mode === "question") { if (nl.f) runFilters(); return; } load(); });
 
