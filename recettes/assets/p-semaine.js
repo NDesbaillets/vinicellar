@@ -10,7 +10,9 @@
 
   const SLOTS = [["midi", "Midi"], ["soir", "Soir"]];
   const ETATS = { prevu: "Repas prévu", dehors: "Dehors", travail: "Au travail", invites: "Invités" };
-  const st = { book: AR.pickBook(books), week: AR.mondayOf(AR.todayIso()) };
+  const params = new URLSearchParams(location.search);
+  const selectedDay = AR.parseDay(AR.fmtDay(params.get("jour")));
+  const st = { book: AR.pickBook(books, params.get("book")), week: AR.mondayOf(selectedDay || AR.todayIso()) };
   const plan = new Map(); // « jour|créneau » -> ligne
   const recipes = new Map(); // id -> { title, servings, deleted }
   const menus = new Map(); // id -> { title, n, deleted } (contrat 09 : une case peut porter un menu)
@@ -19,6 +21,10 @@
   const editor = () => !!book() && book().role !== "reader";
   const key = (d, s) => d + "|" + s;
   const days = () => Array.from({ length: 7 }, (_, i) => AR.addDays(st.week, i));
+  function composeLink(day, slot, label) {
+    const query = new URLSearchParams({ composer: "1", book: st.book, jour: day, creneau: slot, depuis: "semaine" });
+    return `<a class="btn sec petit" href="/recettes/menu.html?${esc(query.toString())}">${label}</a>`;
+  }
 
   zone.innerHTML = `
     <div class="ligne-filtres" style="grid-template-columns:1fr"><label for="se-book">Carnet<select id="se-book">${books.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}${b.role === "reader" ? " (lecture)" : ""}</option>`).join("")}</select></label></div>
@@ -70,21 +76,21 @@
     const dl = `${AR.cap(AR.JOURS[AR.weekdayOf(day)])} ${slot === "midi" ? "midi" : "soir"}`;
     const data = `data-day="${day}" data-slot="${slot}"`;
     if (!r) {
-      return `<div class="se-case se-vide" ${data}><span class="libelle">${label}</span>${ed ? `<button type="button" class="btn sec petit" data-act="on" aria-label="Prévoir le repas : ${esc(dl)}">Prévoir ce repas</button>` : `<span class="muted italique">Rien de prévu</span>`}</div>`;
+      return `<div class="se-case se-vide" ${data}><span class="libelle">${label}</span>${ed ? `<div class="rangee"><button type="button" class="btn sec petit" data-act="on" aria-label="Prévoir le repas : ${esc(dl)}">Prévoir ce repas</button>${composeLink(day, slot, "Composer un menu")}</div>` : `<span class="muted italique">Rien de prévu</span>`}</div>`;
     }
     const rec = r.recipe_id ? recipes.get(r.recipe_id) : null;
     const withRecipe = r.state === "prevu" || r.state === "invites";
     let corps = "";
     if (!withRecipe) corps = `<p class="muted italique se-txt">Pas de repas à préparer.</p>`;
     else if (r.recipe_id) corps = `<p class="se-recette">${rec && !rec.deleted ? `<a href="/recettes/fiche.html?id=${encodeURIComponent(r.recipe_id)}">${esc(rec.title)}</a>` : `<span class="muted italique">${rec ? "Recette dans la corbeille" : "Recette indisponible"}</span>`}</p>
-      ${ed ? `<div class="rangee"><button type="button" class="btn sec petit" data-act="pick" aria-label="Changer la recette : ${esc(dl)}">Changer</button><button type="button" class="btn lien" data-act="norecipe" aria-label="Retirer la recette : ${esc(dl)}">Retirer la recette</button></div>` : ""}`;
+      ${ed ? `<div class="rangee"><button type="button" class="btn sec petit" data-act="pick" aria-label="Changer la recette : ${esc(dl)}">Changer</button>${composeLink(day, slot, "Compléter en menu")}<button type="button" class="btn lien" data-act="norecipe" aria-label="Retirer la recette : ${esc(dl)}">Retirer la recette</button></div>` : ""}`;
     else if (r.menu_id) {
       const mn = menus.get(r.menu_id), ok = mn && !mn.deleted;
       corps = `<p class="se-recette">${ok ? `<a href="/recettes/menu.html?id=${encodeURIComponent(r.menu_id)}">${esc(mn.title)}</a>` : `<span class="muted italique">${mn ? "Menu dans la corbeille" : "Menu indisponible"}</span>`}</p>
         ${ok ? `<p class="se-txt muted">Menu · ${mn.n} plat${mn.n > 1 ? "s" : ""}</p>` : ""}
         ${ed ? `<div class="rangee"><button type="button" class="btn sec petit" data-act="pick" aria-label="Changer le menu : ${esc(dl)}">Changer</button><button type="button" class="btn lien" data-act="nomenu" aria-label="Retirer le menu : ${esc(dl)}">Retirer le menu</button></div>` : ""}`;
     }
-    else corps = ed ? `<div class="rangee"><button type="button" class="btn petit" data-act="pick" aria-label="Choisir une recette ou un menu : ${esc(dl)}">Choisir une recette</button></div>` : `<p class="muted italique se-txt">Pas encore de recette.</p>`;
+    else corps = ed ? `<div class="rangee"><button type="button" class="btn petit" data-act="pick" aria-label="Choisir une recette ou un menu : ${esc(dl)}">Choisir une recette</button>${composeLink(day, slot, "Composer un menu")}</div>` : `<p class="muted italique se-txt">Pas encore de recette.</p>`;
     const inv = r.state === "invites" && (ed || r.reception_id)
       ? `<div class="rangee se-inv">${ed ? `<button type="button" class="btn sec petit" data-act="invites" aria-label="Choisir les invités : ${esc(dl)}">Invités…</button>` : ""}${r.reception_id ? `<a class="btn lien" href="/recettes/reception.html?id=${encodeURIComponent(r.reception_id)}">Voir la réception</a>` : ""}</div>` : "";
     const ctrl = ed
@@ -176,7 +182,7 @@
   function pickSheet(day, slot) {
     const lab = `${AR.dayLabel(day)} · ${slot === "midi" ? "midi" : "soir"}`;
     const body = openSheet("Choisir une recette ou un menu", lab);
-    body.innerHTML = `<div class="onglets" role="group" aria-label="Origine du choix"><button type="button" class="onglet" data-t="carnet" aria-pressed="true">Dans le carnet</button><button type="button" class="onglet" data-t="sugg" aria-pressed="false">Suggestions</button><button type="button" class="onglet" data-t="menus" aria-pressed="false">Menus</button></div><div id="se-pick" class="panneau"></div>`;
+    body.innerHTML = `<div class="onglets" role="group" aria-label="Origine du choix"><button type="button" class="onglet" data-t="carnet" aria-pressed="true">Dans le carnet</button><button type="button" class="onglet" data-t="sugg" aria-pressed="false">Suggestions</button><button type="button" class="onglet" data-t="menus" aria-pressed="false">Menus</button></div><div id="se-pick" class="panneau"></div><div class="rangee">${composeLink(day, slot, "Composer un menu")}</div>`;
     const zonePick = $("#se-pick", body);
     async function tabCarnet() {
       zonePick.innerHTML = `<label for="se-rech" class="sr-only">Chercher dans le carnet</label><input id="se-rech" type="search" placeholder="Chercher dans le carnet…" autocomplete="off"><div id="se-res" class="se-res"><p class="chargement">Chargement…</p></div>`;

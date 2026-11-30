@@ -19,6 +19,23 @@
     const jq = qs.get("jour"), cq = qs.get("creneau");
     const jour = /^\d{4}-\d{2}-\d{2}$/.test(jq || "") && !isNaN(Date.parse(jq)) ? jq : null, creneau = cq === "midi" || cq === "soir" ? cq : null;
     const slot = jour && creneau ? { day: jour, slot: creneau } : null;
+    const fromWeek = qs.get("depuis") === "semaine" && slot;
+    if (fromWeek && S.book !== qb) return fail("Ce carnet ne permet pas de modifier ce repas.");
+    const back = fromWeek
+      ? `/recettes/semaine.html?${new URLSearchParams({ book: S.book, jour: slot.day })}`
+      : "/recettes/?type=menus";
+    let initialRecipeId = null;
+    if (fromWeek) {
+      const { data, error } = await sb.from("recipe_meal_plan").select("recipe_id,recipes(id,title,course,deleted_at)")
+        .eq("book_id", S.book).eq("day", slot.day).eq("slot", slot.slot).maybeSingle();
+      if (error) return fail(AR.menuErr(error, "Impossible de lire le repas prévu."));
+      const recipe = data?.recipes;
+      if (recipe && !recipe.deleted_at) {
+        const rung = S.rungs.find((r) => r.k === recipe.course) || S.rungs.find((r) => r.k === "plat");
+        Object.assign(rung, { rid: recipe.id, title: recipe.title, course: recipe.course });
+        initialRecipeId = recipe.id;
+      }
+    }
     S.title = `Menu du ${AR.fmtDay(jour || AR.todayIso())}`;
     const COURSES_OF = { entree: ["entree"], plat: ["plat"], dessert: ["dessert"], accompagnement: ["accompagnement"], aperitif: ["entree", "autre"], fromage: ["autre"] };
     const OPTIONAL = ["aperitif", "accompagnement", "fromage"];
@@ -29,15 +46,15 @@
 
     function draw() {
       const have = new Set(S.rungs.map((r) => r.k)), more = OPTIONAL.filter((k) => !have.has(k));
-      main.innerHTML = `<p><a class="btn lien" href="/recettes/?type=menus">← Le carnet</a></p>
+      main.innerHTML = `<p><a class="btn lien" href="${esc(back)}">← ${fromWeek ? "La semaine" : "Le carnet"}</a></p>
         <h1 class="chapitre">Composer un menu</h1><span class="filet" aria-hidden="true"></span>
         <form id="cp-form" class="champs" novalidate>
-          ${editable.length > 1 ? `<label for="cp-book">Carnet<select id="cp-book">${editable.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join("")}</select></label>` : ""}
+          ${!fromWeek && editable.length > 1 ? `<label for="cp-book">Carnet<select id="cp-book">${editable.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join("")}</select></label>` : ""}
           <label for="cp-titre">Nom du menu<input id="cp-titre" maxlength="200" autocomplete="off" value="${esc(S.title)}"></label>
           ${slot ? `<p class="libelle or" style="margin:0">Pour ${esc(AR.dayLabel(slot.day))} · ${slot.slot === "midi" ? "midi" : "soir"}</p>` : ""}
           <div id="cp-rangs">${S.rungs.map(rungHtml).join("")}</div>
           ${more.length ? `<div class="cp-ajout" role="group" aria-label="Ajouter un rang">${more.map((k) => `<button type="button" class="btn sec petit" data-add="${k}">+ ${esc(lab(k))}</button>`).join("")}</div>` : ""}
-          <div class="rangee"><button type="submit" class="btn" id="cp-save">Enregistrer le menu</button><a class="btn sec" href="/recettes/?type=menus">Annuler</a></div>
+          <div class="rangee"><button type="submit" class="btn" id="cp-save">${fromWeek ? "Planifier le menu" : "Enregistrer le menu"}</button><a class="btn sec" href="${esc(back)}">Annuler</a></div>
           <p class="msg" id="cp-msg" role="status" aria-live="polite"></p></form>`;
       const sel = $("#cp-book"); if (sel) sel.value = S.book;
     }
@@ -151,7 +168,8 @@
         try {
           const ex = await sb.from("recipe_meal_plan").select("*").eq("book_id", S.book).eq("day", slot.day).eq("slot", slot.slot).maybeSingle();
           if (ex.error) throw ex.error;
-          if (ex.data && (ex.data.recipe_id || ex.data.menu_id) && !confirm("Ce repas a déjà une recette ou un menu. Le remplacer ?")) { location.assign(go); return; }
+          const keepsRecipe = initialRecipeId && ex.data?.recipe_id === initialRecipeId && chosen.some((r) => r.rid === initialRecipeId);
+          if (ex.data && (ex.data.menu_id || (ex.data.recipe_id && !keepsRecipe)) && !confirm("Ce repas a déjà une recette ou un menu. Le remplacer ?")) { location.assign(go); return; }
           const patch = { menu_id: id, recipe_id: null, state: ex.data && ex.data.state === "invites" ? "invites" : "prevu" };
           const res = ex.data ? await sb.from("recipe_meal_plan").update(patch).eq("id", ex.data.id) : await sb.from("recipe_meal_plan").insert({ id: AR.uuid(), book_id: S.book, day: slot.day, slot: slot.slot, created_by: me, ...patch });
           if (res.error) throw res.error;
@@ -162,7 +180,7 @@
           return;
         }
       }
-      location.assign(go);
+      location.assign(fromWeek ? back : go);
     }
 
     main.addEventListener("input", (e) => { if (e.target.id === "cp-titre") S.title = e.target.value; });
