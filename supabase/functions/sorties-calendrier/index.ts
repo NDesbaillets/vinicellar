@@ -78,11 +78,11 @@ function apple(binding: Binding, lease: string) {
 
 const liaison = () => admin.from("sorties_liaison_icloud");
 const creneaux = () => admin.from("sorties_creneaux_provisoires");
-const dates = (now: number) => {
+const dates = (now: number, horizon = 91) => {
   const day = swissDay(now);
   return {
     day, from: preferredSlot(dayPlus(day, -1), "00:00", 30)!.debut,
-    to: preferredSlot(dayPlus(day, 91), "00:00", 30)!.debut,
+    to: preferredSlot(dayPlus(day, horizon), "00:00", 30)!.debut,
   };
 };
 const millis = (d: string) => Date.parse(d);
@@ -102,8 +102,8 @@ async function mirror(client: ICloud, calendars: Calendar[], range: ReturnType<t
     const results = await Promise.allSettled(toSync.slice(i, i + 4).map(async (calendar) => {
       const started = new Date().toISOString();
       const blocks = await client.busy(calendar.href, range.from, range.to, calendar.mode === "titres" && !calendar.professionnel);
-      return value(admin.rpc("sorties_remplacer_occupation", {
-        p_id: calendar.id, p_revision: calendar.revision, p_commence: started, p_blocs: blocks,
+      return value(admin.rpc("sorties_remplacer_occupation_etendue", {
+        p_id: calendar.id, p_revision: calendar.revision, p_commence: started, p_blocs: blocks, p_fin: range.to,
       }));
     }));
     errors += results.filter((result) => result.status === "rejected" || !result.value).length;
@@ -266,7 +266,7 @@ Deno.serve(async (req) => {
       const all = await inventory(binding);
       const active = all.filter((item) => item.actif && item.disponible);
       const range = dates(now);
-      const errors = await mirror(client, active, range, action === "synchroniser");
+      const errors = await mirror(client, active, dates(now, 125), action === "synchroniser");
       const slots = cron ? await provisional(client, binding, all, range, errors === 0) : 0;
       return response(origin, { lecture_incomplete: errors, creneaux_incomplets: slots });
     } finally {

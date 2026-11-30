@@ -96,3 +96,9 @@ Pour afficher la carte Google Maps standard dans les fiches, activer Google Maps
 « Journée de ski depuis Nyon » propose les stations de la fiche dans un menu, depuis la fiche ou Planification. L’aller et le retour Google Maps sont calculés séparément pour l’accès retenu. Le créneau contrôle les chevauchements avec ces deux durées et la météo utilise les coordonnées de la station. La sortie confirmée garde le nom de la destination dans le calendrier. Les fiches sans option géographique suivent le parcours habituel.
 
 Appliquer `supabase/eureka-etape-15.sql` puis redéployer `sorties-enrich`. Le script enregistre les huit options de la fiche de ski de Viviane et Nicolas. Le calcul réutilise `GOOGLE_MAPS_ROUTES_API_KEY`.
+
+## Week-ends libres
+
+Dans Planification, « Week-ends libres · 4 mois » liste les week-ends sans conflit connu du vendredi à 18 h au dimanche soir, pour le lieu de départ sélectionné. La disponibilité reste à vérifier lorsque le miroir iCloud est ancien, absent ou trop court. Les propositions viennent du recueil et tiennent compte des jours autorisés, des temps de trajet et des échéances de réservation renseignées.
+
+Pour étendre la vérification à quatre mois, appliquer `supabase/eureka-etape-16.sql`, redéployer `sorties-calendrier`, puis synchroniser les agendas depuis Eurêka. L’étendue réelle de chaque synchronisation est conservée sans modifier la RLS.
