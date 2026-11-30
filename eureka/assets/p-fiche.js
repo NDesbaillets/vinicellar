@@ -631,6 +631,41 @@
       refreshQuick();
     });
 
+    async function showRecommendation(group, range, current) {
+      const week = el("div");
+      const weather = el("div");
+      group.append(el("strong", "Calendrier de la semaine"), week, el("strong", "Météo du jour proposé"), weather);
+      if (window.EurekaWeatherForDay) window.EurekaWeatherForDay(current, range.day, principal, weather);
+      else weather.textContent = "Prévision indisponible.";
+      const offset = (new Date(range.day + "T00:00Z").getUTCDay() + 6) % 7;
+      const monday = Date.parse(range.day + "T00:00Z") - offset * 86_400_000;
+      const days = Array.from({ length: 7 }, (_, i) => new Date(monday + i * 86_400_000).toISOString().slice(0, 10));
+      const format = new Intl.DateTimeFormat("fr-CH", { weekday: "short", timeZone: "UTC" });
+      week.textContent = "Chargement de la semaine…";
+      try {
+        const first = slots.bounds(days[0]);
+        const last = slots.bounds(days.at(-1));
+        const [occupied, coverage] = await Promise.all([
+          slots.occupiedRanges(ctx.space.id, { debut: first.debut, fin: last.fin }), E.calendarCoverage(ctx.space.id)
+        ]);
+        const list = el("ul", null, "list quick-week");
+        for (const day of days) {
+          const bounds = slots.bounds(day);
+          const proposed = slots.overlap(bounds, range);
+          const busy = occupied.some((item) => slots.overlap(item, bounds));
+          const label = format.format(new Date(day + "T00:00Z")) + " " + E.date(day);
+          const cell = el("li");
+          cell.append(el("span", label), el("small", proposed ? "Proposé" : busy ? "Occupé en partie ou toute la journée"
+            : coverage && day >= E.swissDay() && day < coverage ? "Sans conflit connu" : "À vérifier"));
+          if (proposed) cell.classList.add("quick-week-proposed");
+          list.append(cell);
+        }
+        week.replaceChildren(list);
+      } catch {
+        week.textContent = "Calendrier de la semaine indisponible.";
+      }
+    }
+
     function quickButton(range, label, reason) {
       const group = el("li");
       group.append(el("strong", label), el("p", slots.describe(range)));
@@ -710,10 +745,16 @@
                 horaire: clock.format(range.debut) + " à " + clock.format(range.fin) }))
             } }));
             if (request !== quickRequest) return;
-            const recommendation = alternatives[result.indice];
-            if (!recommendation) throw new Error();
+            const recommendations = result.recommandations || (Number.isInteger(result.indice) ? [result] : []);
+            if (!recommendations.length) throw new Error();
             E.message(quickStatus, "");
-            quickChoices.append(quickButton(recommendation, "Recommandé par Claude", result.raison));
+            for (const [index, { indice, raison }] of recommendations.entries()) {
+              const recommendation = alternatives[indice];
+              if (!recommendation) continue;
+              const card = quickButton(recommendation, "Recommandation de Claude " + (index + 1), raison);
+              quickChoices.append(card);
+              showRecommendation(card, recommendation, current);
+            }
             quickAI.hidden = true;
           } catch {
             if (request !== quickRequest) return;
