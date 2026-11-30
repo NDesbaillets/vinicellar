@@ -88,36 +88,95 @@
     const scope = { espace: ctx.space.id };
     const key = "eureka.depart." + ctx.user.id + "." + scope.espace;
     const cache = new Map();
-    E.options(picker, Object.fromEntries(places.map(({ id, nom }) => [id, nom])));
+    const other = $("#add-suggestions-other"), input = $("#add-suggestions-city");
+    const locationStatus = $("#add-suggestions-location");
+    let nearby = null;
+    let locateRequest = 0;
+
+    E.options(picker, { ...Object.fromEntries(places.map(({ id, nom }) => [id, nom])),
+      other: "Autre ville ou région", nearby: "Près de moi" });
     picker.value = principal.id;
     section.hidden = false;
 
+    function selection() {
+      const saved = places.find(({ id }) => id === picker.value);
+      if (saved) return { departure: saved, queryPlace: saved, zone: "" };
+      const zone = picker.value === "other" ? (input.value.trim() || null) : nearby?.label;
+      return { departure: principal, queryPlace: { ville: picker.value === "nearby" ? nearby?.city : zone }, zone };
+    }
+
     function render() {
-      const place = places.find(({ id }) => id === picker.value);
-      const result = cache.get(place.id);
-      button.disabled = !!result?.loading;
+      const { departure, zone } = selection();
+      const key = zone === "" ? departure.id : departure.id + ":" + zone;
+      const ready = zone === "" || !!zone;
+      const result = ready && cache.get(key);
+      other.hidden = picker.value !== "other";
+      locationStatus.hidden = picker.value !== "nearby";
+      button.disabled = !ready || !!result?.loading;
       button.hidden = !!result?.items?.length;
       E.message(output, result?.loading ? "Recherche sur les sites de référence…"
         : result?.error || (result?.items?.length === 0 ? "Aucune nouvelle idée trouvée pour ce lieu." : ""), !!result?.error);
-      list.replaceChildren(...(result?.items || []).map((item) => discoveries.card(item, scope, place, false)));
+      list.replaceChildren(...(result?.items || []).map((item) => discoveries.card(item, scope, departure, false)));
     }
 
-    picker.addEventListener("change", render);
+    async function locate() {
+      const request = ++locateRequest;
+      nearby = null;
+      render();
+      E.message(locationStatus, "Localisation de la commune…");
+      try {
+        const { coords } = await new Promise((resolve, reject) => {
+          if (!navigator.geolocation) return reject(new Error());
+          navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 10_000, maximumAge: 60_000 });
+        });
+        if (request !== locateRequest) return;
+        const params = new URLSearchParams({ lat: coords.latitude.toFixed(2), lon: coords.longitude.toFixed(2), lang: "fr", limit: "3" });
+        const response = await fetch("https://photon.komoot.io/reverse?" + params, { signal: AbortSignal.timeout(5000), referrerPolicy: "no-referrer" });
+        if (!response.ok) throw new Error();
+        const { features } = await response.json();
+        if (request !== locateRequest) return;
+        for (const { properties: place } of features || []) {
+          const city = place?.city || place?.town || place?.village || place?.municipality
+            || (["city", "town", "village", "municipality"].includes(place?.type) ? place.name : "");
+          if (!city) continue;
+          nearby = { city, label: [city, place.country].filter(Boolean).join(", ") };
+          break;
+        }
+        if (!nearby) throw new Error();
+        E.message(locationStatus, "Autour de " + nearby.label);
+      } catch (error) {
+        if (request !== locateRequest) return;
+        E.message(locationStatus, error?.code === 1 ? "Localisation refusée. Choisis « Autre ville ou région »."
+          : "Impossible de trouver ta commune. Choisis « Autre ville ou région ».", true);
+      }
+      render();
+    }
+
+    picker.addEventListener("change", () => {
+      locateRequest++;
+      if (picker.value === "nearby") locate();
+      else render();
+    });
+    input.addEventListener("input", render);
     button.addEventListener("click", async () => {
-      const place = places.find(({ id }) => id === picker.value);
-      if (!place || cache.get(place.id)?.loading) return;
-      cache.set(place.id, { loading: true });
+      const { departure, queryPlace, zone } = selection();
+      if (zone !== "" && !zone) return;
+      const cacheKey = zone === "" ? departure.id : departure.id + ":" + zone;
+      if (cache.get(cacheKey)?.loading) return;
+      cache.set(cacheKey, { loading: true });
       render();
       try {
-        const items = await discoveries.find(scope, { lieu_depart_id: place.id, inspiration: true,
-          sources: discoveries.searchSources(key, place) });
-        cache.set(place.id, { items: items.slice(0, 10) });
+        const items = await discoveries.find(scope, { lieu_depart_id: departure.id, inspiration: true,
+          ...(zone ? { zone_recherche: zone } : {}),
+          sources: discoveries.searchSources(key, queryPlace) });
+        cache.set(cacheKey, { items: items.slice(0, 10) });
       } catch (error) {
         const response = await error.context?.json?.().catch(() => null);
-        cache.set(place.id, { error: response?.message || "Impossible de rechercher des idées pour le moment." });
+        cache.set(cacheKey, { error: response?.message || "Impossible de rechercher des idées pour le moment." });
       }
-      if (picker.value === place.id) render();
+      render();
     });
+    render();
   }
 
   E.boot("ajout", async (ctx) => {
