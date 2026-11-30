@@ -106,3 +106,5 @@ Pour étendre la vérification à quatre mois, appliquer `supabase/eureka-etape-
 ## Planifier rapidement depuis une fiche
 
 Le premier créneau libre est calculé à partir des horaires de la fiche, de la saison sélectionnée, des trajets, des échéances de réservation et de la couverture iCloud. L’IA compare sur demande jusqu’à un créneau par semaine et recommande jusqu’à trois dates. Chaque date affiche la semaine du calendrier et les prévisions du jour quand elles sont disponibles. Elle reçoit les créneaux libres et quelques champs de la fiche. La sélection est revérifiée avant insertion. Aucun SQL supplémentaire. Redéployer `sorties-enrich` pour activer la recommandation.
+
+Si Claude répond avec une liste JSON dans le texte, la recherche d’idées peut la récupérer et appliquer les mêmes contrôles de dates et de sources. Une réponse inexploitable est signalée dans les journaux par son état et ses types de blocs. Redéployer `sorties-enrich` pour activer ce correctif.

@@ -276,7 +276,7 @@ Les URL deja_vus ont déjà été proposées : cherche d’autres événements. 
 Pour chaque résultat, donne la ville, une phrase indiquant pourquoi cette sortie vaut le détour et l’URL HTTPS exacte de la page dédiée trouvée dans les résultats. Si une date est requise ou fournie, elle doit être attestée au format AAAA-MM-JJ.
 Si un événement dure plusieurs jours, choisis une date de la demande où il est bien ouvert. Vérifie l’année de l’édition.
 Préférer des lieux proches de cette ville de départ et des activités variées. Ne fabrique ni date ni URL, ni état des billets, ni trajet ni indice de popularité.
-Termine en appelant proposer_sorties_locales. Si aucun événement ne répond aux critères, renvoie une liste vide.`;
+Termine en appelant proposer_sorties_locales. Si tu ne peux pas appeler l’outil, renvoie uniquement un objet JSON {"sorties":[...]} avec les mêmes champs : titre, ville, description, date, source. Si aucun résultat ne répond aux critères, renvoie {"sorties":[]}.`;
   }
   const champs = `Champs de la fiche : titre, accroche (une ligne), description, categorie, format (demi_journee|journee|week_end|sejour),
 adresse, ville, site_reservation, telephone, budget_min et budget_max (CHF uniquement), date_debut, date_fin,
@@ -350,6 +350,25 @@ Décode le QR s’il est lisible.${mode === "tri" ?
   " Renseigne aussi video_necessaire : vrai si la légende et les commentaires ne permettent pas d’identifier précisément la sortie, son lieu ou sa date lorsque l’activité est datée. Un prix ou un horaire manquant à lui seul ne justifie pas de lire la vidéo." : ""}`;
 }
 
+type ClaudeBlock = { type: string; name?: string; input?: unknown; text?: string };
+
+function textResult(blocks: ClaudeBlock[], accept: (value: Record<string, unknown>) => boolean = () => true): Record<string, unknown> | null {
+  const parts = blocks.filter((part) => part.type === "text").map((part) => part.text || "");
+  const answer = parts.join("\n");
+  const fenced = [...answer.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)].map((match) => match[1]);
+  for (const candidate of [answer, ...fenced.reverse(), ...parts.reverse()]) {
+    try {
+      const value = JSON.parse(candidate.trim());
+      if (value && typeof value === "object" && !Array.isArray(value) && accept(value)) return value;
+    } catch { /* Seule la fiche de l’outil fait foi, le texte n’est qu’un secours. */ }
+  }
+  return null;
+}
+
+function isDiscoveryResult(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && "sorties" in value && Array.isArray(value.sorties);
+}
+
 async function claude(key: string, source: unknown, image: Awaited<ReturnType<typeof photo>> | null, reference: string,
   timeout: number, mode: Mode, evidence: Awaited<ReturnType<typeof webEvidence>> = []) {
   const content: unknown[] = [{ type: "text", text: JSON.stringify(evidence.length ? { demande: source, extraits_web: evidence } : source) }];
@@ -401,36 +420,34 @@ async function claude(key: string, source: unknown, image: Awaited<ReturnType<ty
     }
     const called = (body.content || []).some((part: { type: string; name?: string }) =>
       part.type === "tool_use" && part.name === wanted);
-    if (!called && !nudged && body.stop_reason === "end_turn" && body.content?.length) {
+    if (!called && mode === "decouvrir" && textResult(body.content || [], isDiscoveryResult)) break;
+    const truncatedText = mode === "decouvrir" && body.stop_reason === "max_tokens"
+      && body.content?.every((part: ClaudeBlock) => part.type === "text" || part.type === "thinking");
+    if (!called && !nudged && (body.stop_reason === "end_turn" || truncatedText) && body.content?.length) {
       nudged = true;
       messages.push({ role: "assistant", content: body.content },
-        { role: "user", content: [{ type: "text", text: "Appelle maintenant l’outil " + wanted + " avec le résultat." }] });
+        { role: "user", content: [{ type: "text", text: "Appelle maintenant l’outil " + wanted + " avec le résultat."
+          + (mode === "decouvrir" ? " Si l’outil est indisponible, réponds avec un objet JSON contenant sorties." : "") }] });
       continue;
     }
     break;
   }
-  const blocks: { type: string; name?: string; input?: unknown; text?: string }[] = body?.content || [];
+  const blocks: ClaudeBlock[] = body?.content || [];
   const block = blocks.find((part) => part.type === "tool_use" && part.name === wanted);
   const input = block?.input;
   if (mode === "decouvrir") {
-    if (input && typeof input === "object" && Object.hasOwn(input, "sorties")) {
-      return { ...(input as Record<string, unknown>), sources_trouvees: [...foundUrls] };
-    }
+    const result = isDiscoveryResult(input) ? input : textResult(blocks, isDiscoveryResult);
+    if (result) return { sorties: result.sorties, sources_trouvees: [...foundUrls] };
+    console.warn("claude sans découvertes", JSON.stringify({ stop: body?.stop_reason,
+      blocs: blocks.map(({ type, name }) => name ? type + ":" + name : type) }));
     throw new ImportError("La recherche d’événements n’a pas abouti.");
   }
   if (input && typeof input === "object" && !Array.isArray(input) && (mode === "planifier" || mode === "verifier" || Object.hasOwn(input, "titre"))) {
     return input as Record<string, unknown>;
   }
   if (mode !== "verifier") {
-    const parts = blocks.filter((part) => part.type === "text").map((part) => part.text || "");
-    const answer = parts.join("\n");
-    const fenced = [...answer.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)].map((match) => match[1]);
-    for (const candidate of [answer, ...fenced.reverse(), ...parts.reverse()]) {
-      try {
-        const value = JSON.parse(candidate.trim());
-        if (value && typeof value === "object" && !Array.isArray(value)) return value;
-      } catch { /* Seule la fiche de l’outil fait foi, le texte n’est qu’un secours. */ }
-    }
+    const result = textResult(blocks);
+    if (result) return result;
   }
   console.error("claude sans fiche", JSON.stringify({ mode, stop: body?.stop_reason, usage: body?.usage,
     blocs: blocks.map((part) => part.type + (part.name ? ":" + part.name : "")) }));
