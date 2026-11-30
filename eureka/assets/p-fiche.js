@@ -281,7 +281,7 @@
     let idea = await E.ideaById(ctx, id);
     if (!idea) return E.ideaGone(ctx);
     const scope = { espace: ctx.space.id };
-    const places = await E.departurePlaces(ctx.space.id).catch(() => []);
+    const { places, principal } = await E.departureSettings(ctx).catch(() => ({ places: [] }));
     $(".back").href = E.url("", scope);
     $("#edit").href = E.url("editer.html", { ...scope, id });
     $("#complete-idea").href = $("#edit").href + "#completer-ia";
@@ -398,7 +398,7 @@
 
     const [members, options] = await Promise.all([
       pages(() => sb.from("sorties_espace_membres").select("user_id,prenom_affiche").eq("espace_id", ctx.space.id).order("user_id")),
-      pages(() => sb.from("sorties_options").select("id,nom,lieu,lat,lng,lien,note").eq("idee_id", id).order("id"))
+      pages(() => sb.from("sorties_options").select("id,nom,lieu,lat,lng,lien,note,trajet_google").eq("idee_id", id).order("id"))
     ]);
     for (const item of options) {
       const node = el("li");
@@ -466,6 +466,8 @@
     const seasons = E.annualSeasons(idea);
     const seasonSelect = planForm.elements.saison;
     const dateInput = planForm.elements.date;
+    const requestedDate = E.params.get("date");
+    if (/^\d{4}-\d{2}-\d{2}$/.test(requestedDate || "")) dateInput.value = requestedDate;
     if (seasons.length) {
       $("#season-picker").hidden = false;
       $("#annual-season").hidden = false;
@@ -493,7 +495,7 @@
 
     async function occurrences() {
       history = await pages(() => sb.from("sorties_occurrences")
-        .select("id,date_cible,date_realisee,statut,debut_planifie,fin_planifie,destination,sorties_notes_occurrence(user_id,note,commentaire)")
+        .select("id,date_cible,date_realisee,statut,debut_planifie,fin_planifie,destination,option_id,sorties_notes_occurrence(user_id,note,commentaire)")
         .eq("idee_id", id).order("date_cible", { ascending: false }).order("id"));
       const rows = history.map((item) => {
         const node = el("div", null, "occurrence");
@@ -527,7 +529,13 @@
               await occurrences();
               E.message(output, "Occurrence réalisée.");
             });
-            node.append(completion);
+            node.append(completion, E.unscheduleButton({ ...item, idee_id: id }, ctx.space.id, output, async () => {
+              idea = await E.ideaById(ctx, id) || idea;
+              statusForm.elements.statut.value = idea.statut;
+              if (dateInput.value === item.date_cible) dateInput.value = "";
+              await occurrences();
+              showPlannedRange();
+            }));
           }
           const editor = el("form", null, "actions");
           const label = el("label", "Ma note", "grow");
@@ -598,12 +606,19 @@
       const date = dateInput.value;
       const settings = routedIdea?.parametres_creneau;
       const range = planningAvailable && settings && slots.slot(settings, date);
-      if (destinationOptions.length) window.EurekaWeather?.(range ? routedIdea : null, range ? date : null);
+      const next = history.filter((item) => item.statut === "prevue" && item.date_cible >= E.swissDay())
+        .sort((a, b) => a.date_cible.localeCompare(b.date_cible))[0];
+      const saved = history.find((item) => item.statut === "prevue" && item.date_cible === date) || (!date && next);
+      const option = options.find((item) => saved && item.id === saved.option_id);
+      const weatherIdea = routedIdea?.destination ? routedIdea : saved?.destination
+        ? { ...idea, ville: saved.destination, destination: saved.destination, lat: option?.lat ?? option?.trajet_google?.lat,
+          lng: option?.lng ?? option?.trajet_google?.lng } : idea;
+      window.EurekaWeather?.(weatherIdea, date || next?.date_cible, principal);
       plannedRange.textContent = range ? (settings.demi_journee_flexible
         ? "Une demi-journée libre sera recherchée à cette date." : slots.describe(range)) : "";
     }
     dateInput.addEventListener("input", showPlannedRange);
-    showPlannedRange();
+    seasonSelect.addEventListener("change", showPlannedRange);
     let savedDate;
     E.bind(planForm, output, async (values) => {
       const date = values.get("date");
@@ -633,6 +648,7 @@
     });
 
     await Promise.all([scores(), occurrences()]);
+    showPlannedRange();
     $("#edit-actions").hidden = !ctx.editor;
     $("#idea").hidden = false;
     E.watchIdea(ctx, idea);

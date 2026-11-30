@@ -43,7 +43,7 @@
 
   async function annualPlanningTasks(space, planning = false) {
     const ideas = await pages(() => sb.from("sorties_idees")
-      .select("id,titre,accroche,description,ville,image_path,meilleure_periode,saison_debut_mois,saison_fin_mois,sorties_occurrences(date_cible,date_realisee,statut)" + (planning ? ",lieu_depart_id,parametres_creneau,lat,lng,format,statut,urgence,preavis_semaines,date_limite_reservation,delai_reservation_jours,saison_activite,conditions_activite,sorties_options(id,nom,lieu,lat,lng,trajet_google)" : ""))
+      .select("id,titre,accroche,description,ville,image_path,meilleure_periode,saison_debut_mois,saison_fin_mois,sorties_occurrences(date_cible,date_realisee,statut)" + (planning ? ",lieu_depart_id,parametres_creneau,lat,lng,adresse,categorie,format,statut,urgence,preavis_semaines,date_limite_reservation,delai_reservation_jours,saison_activite,conditions_activite,sorties_options(id,nom,lieu,lat,lng,trajet_google)" : ""))
       .eq("espace_id", space).not("saison_debut_mois", "is", null)
       .neq("statut", "archivee").is("fusionnee_dans", null).order("id"));
     const tasks = ideas.flatMap((idea) => {
@@ -276,6 +276,35 @@
     return data(request.select().single());
   }
 
+  async function unschedule(occurrence, space) {
+    await mustUpdate(sb.from("sorties_occurrences").update({ statut: "annulee" })
+      .eq("id", occurrence.id).eq("idee_id", occurrence.idee_id).in("statut", ["prevue", "annulee"]));
+    const remaining = await data(sb.from("sorties_occurrences").select("id")
+      .eq("idee_id", occurrence.idee_id).eq("statut", "prevue").limit(1));
+    if (!remaining.length) {
+      await data(sb.from("sorties_idees").update({ statut: "preselection" })
+        .eq("id", occurrence.idee_id).eq("espace_id", space).eq("statut", "planifiee"));
+    }
+  }
+
+  function unscheduleButton(occurrence, space, feedback, refresh) {
+    const button = el("button", "Déprogrammer");
+    button.type = "button";
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        await unschedule(occurrence, space);
+        await refresh();
+        message(feedback, "Activité déprogrammée.");
+      } catch {
+        message(feedback, "Impossible de terminer la déprogrammation. Réessaie.", true);
+      } finally {
+        button.disabled = false;
+      }
+    });
+    return button;
+  }
+
   async function cleanOtherPush(userId) {
     try {
       if (!("serviceWorker" in navigator)) return;
@@ -424,6 +453,6 @@
   window.Eureka = {
     sb, $, params, formats, statuts, modalites, mois, number, currency, el, link, url, safeUrl,
     visual, signedPhotos, options, date, meta, data, pages, message, bind, UserError, mustUpdate, boot, ideaById,
-    ideaGone, watchIdea, cleanDeletedPhotos, renderDescription, withoutVerificationLabels, saisons, clipboardPhotos, annualSeasons, seasonOccurrences, seasonLabel, annualPlanningTasks, departurePlaces, departureSettings, swissDay
+    ideaGone, watchIdea, cleanDeletedPhotos, renderDescription, withoutVerificationLabels, saisons, clipboardPhotos, annualSeasons, seasonOccurrences, seasonLabel, annualPlanningTasks, departurePlaces, departureSettings, swissDay, unscheduleButton
   };
 })();
