@@ -1,14 +1,14 @@
 // Service worker ARÔMES V&N (scope /recettes/). Fichiers statiques de /recettes/ et bibliothèques versionnées des CDN en cache ;
 // pages : réseau d'abord. Supabase : seules les lectures (GET) nécessaires à l'affichage d'une recette déjà consultée sont gardées
 // (réseau d'abord, repli sur la copie) ; écritures, authentification, fonctions et signatures ne sont jamais mises en cache.
-const VERSION = "aromes-20261126-r13";
+const VERSION = "aromes-20261130-logo-responsive";
 const STATIC = VERSION + "-static";
 const PAGES = VERSION + "-pages";
 const DATA = VERSION + "-data";
 const CONFIG = "/assets/js/config.js";
 const PRECACHE = [
   "/recettes/assets/recettes.css", "/recettes/assets/recettes.js",
-  "/recettes/assets/logo-aromes-vn-recadre.svg", "/recettes/assets/logo-aromes-vn-fond.svg", "/recettes/manifest.webmanifest", CONFIG
+  "/recettes/assets/logo-aromes-vn-recadre.svg", "/recettes/assets/logo-aromes-vn-fond.svg", "/recettes/assets/icon-192.png", "/recettes/assets/icon-512.png", "/recettes/assets/icon-maskable-512.png", "/recettes/assets/apple-touch-icon.png", "/recettes/manifest.webmanifest", CONFIG
 ];
 const IMMUTABLE = /^https:\/\/(cdn\.jsdelivr\.net\/npm\/[^/]+@\d|fonts\.gstatic\.com\/)/;
 

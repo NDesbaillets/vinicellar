@@ -10,9 +10,9 @@ Direction retenue le 19.11.2026 : « Le Livre », adaptée au logo le même jour
 
 ## Logo
 
-Logo fourni le 19.11.2026 : `recettes/assets/logo-aromes-vn.svg` (fond transparent) et `logo-aromes-vn-fond.svg` (fond #FDFCFB). « ARÔMES » sur « V&N », capitales géométriques au trait fin, or #AA864F ; le circonflexe du Ô évoque une toque, un trait horizontal traverse le A, la jambe du R descend jusqu'à l'esperluette. Liseré tricolore sous le logo (#083476, blanc, #C91A27).
+Logo actualisé le 30.11.2026 : `recettes/assets/logo-aromes-vn.svg` et `logo-aromes-vn-recadre.svg` (fond transparent). Le lettrage géométrique or #AA864F est conservé ; le monogramme V&N est intégré dans le Ô et la jambe du R est raccourcie. Le liseré tricolore demeure sous le logo (#083476, blanc, #C91A27). L'icône carrée `logo-aromes-vn-fond.svg` isole le Ô et le monogramme sur fond ivoire #FBF8F2, avec un liseré légèrement plus épais pour la lisibilité, et sert de source aux PNG PWA et Apple.
 
-Ne pas redessiner le logo ni en modifier les couleurs. Taille minimale : 120 px de large. Le liseré tricolore n'apparaît que dans le logo, jamais comme motif d'interface.
+Ne pas redessiner le logo ni en modifier les couleurs. Taille minimale : 120 px de large. Le liseré tricolore n'apparaît que dans le logo et l'icône, jamais comme motif d'interface.
 
 Arbitrage du 19.11.2026 : l'interface suit le registre du logo (titres géométriques fins, or) et garde la mise en page du Livre (passe-partout, filets, planches) et un texte courant en Garamond.
 
@@ -42,7 +42,8 @@ Le bleu et le rouge du liseré n'existent que dans le logo. Pas de mode sombre e
 
 ## Composants
 
-- **Logo** : `logo-aromes-vn-recadre.svg` (cadré serré) en tête de l'accueil, 240 px de large ; slogan « La curiosité se cuisine » dessous en libellé Jost.
+- **Logo** : `logo-aromes-vn-recadre.svg` (cadré serré) en tête de l'accueil, 240 px sur mobile, 300 px sur desktop ; slogan « La curiosité se cuisine » dessous en libellé Jost.
+- **Responsive** : deux colonnes de recettes sur mobile, trois dès 761 px, quatre dès 1024 px, cinq dès 1440 px ; largeur maximale 1440 px pour le carnet, les saisons et le planning. Dès 1024 px, les fiches présentent ingrédients et préparation côte à côte. Les pages d'édition et de lecture conservent une largeur maîtrisée ; le livre imprimé est inchangé.
 - **Photo** : format 4:5, dans un passe-partout (12 px de `--papier`, filet `--filet`). Légende centrée « Planche N » + titre.
 - **Ingrédients** : nom, points de conduite, quantité en `--or-texte`. Quantité inconnue en italique `--encre-3` (« q.b. », « non précisé »), jamais vide.
 - **Étapes** : numéros arabes en Jost 300, 26 px, `--or` ; lisibles à un mètre.

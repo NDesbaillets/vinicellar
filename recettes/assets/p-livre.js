@@ -86,7 +86,7 @@
   if (cur) sommaire += "</ol>";
 
   out.innerHTML = `<section class="lv-page lv-couverture" aria-label="Couverture">
-      <img class="lv-logo" src="/recettes/assets/logo-aromes-vn-recadre.svg" alt="ARÔMES V&amp;N" width="260" height="140">
+      <img class="lv-logo" src="/recettes/assets/logo-aromes-vn-recadre.svg" alt="ARÔMES V&amp;N" width="260" height="76">
       <span class="lv-filet lv-filet-c" aria-hidden="true"></span>
       <h1 class="lv-nom-carnet">${esc(book.name)}</h1>
       <p class="lv-sous">${recs.length} recette${recs.length > 1 ? "s" : ""}</p><p class="lv-sous">${esc(dd)}</p></section>

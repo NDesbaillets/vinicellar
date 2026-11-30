@@ -749,3 +749,34 @@ input[type=radio]{width:24px;height:24px;min-height:0;accent-color:var(--or-text
 .cp-choix a{color:var(--encre);text-decoration:none}
 .cp-rang .rangee .btn{flex:1 1 140px}
 .cp-ajout{display:flex;flex-wrap:wrap;gap:10px;padding-top:14px;border-top:1px solid var(--filet)}
+
+/* ---- identité ARÔMES et mise en page grand écran (mobile inchangé) */
+.brand img{display:block;width:132px;height:auto;max-width:100%}
+.fiche-corps>section{min-width:0}
+@media screen and (min-width:761px){
+  .site-header .wrap{max-width:1440px;gap:12px 24px}
+  .site-header .brand img{width:156px}
+  .catalogue-wrap,.saisons-wrap,.planning-wrap{max-width:1440px}
+  .fiche-wrap{max-width:1100px}
+  .catalogue-wrap .entete img{width:300px}
+  .catalogue-wrap .grille-planches,.catalogue-wrap .grille-planches.trois{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 24px}
+  .catalogue-wrap .recherche,.catalogue-wrap .nl-mode,.catalogue-wrap .filtres,.catalogue-wrap .ligne-filtres{max-width:960px;margin-left:auto;margin-right:auto}
+  .catalogue-wrap .nl-pastilles{max-width:960px;margin-inline:auto}
+  .planning-wrap #se-grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;align-items:start}
+}
+@media screen and (min-width:1024px){
+  .wrap{--gouttiere:40px;max-width:960px}
+  .site-header .wrap,.catalogue-wrap,.saisons-wrap,.planning-wrap{max-width:1440px}
+  .fiche-wrap{max-width:1200px}
+  .lv-wrap{max-width:900px}
+  .catalogue-wrap .grille-planches,.catalogue-wrap .grille-planches.trois{grid-template-columns:repeat(4,minmax(0,1fr));gap:32px 24px}
+  .fiche-corps{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:48px;align-items:start}
+  .fiche-ingredients{border-right:1px solid var(--filet);padding-right:32px}
+  .fiche-corps .section{margin-top:30px}
+  .fiche-wrap .ga-liste{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .saisons-wrap .sa-liste{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media screen and (min-width:1440px){
+  .catalogue-wrap .grille-planches,.catalogue-wrap .grille-planches.trois{grid-template-columns:repeat(5,minmax(0,1fr));gap:32px 26px}
+  .planning-wrap #se-grille{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
