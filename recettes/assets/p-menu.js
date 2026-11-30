@@ -15,10 +15,29 @@
     const editable = ctx.books.filter((b) => b.role !== "reader");
     if (!editable.length) return fail("Votre rôle de lecteur ne permet pas de créer un menu.");
     const qb = qs.get("book"), me = ctx.user.id;
-    const S = { book: editable.some((b) => b.id === qb) ? qb : AR.pickBook(editable), rungs: ["entree", "plat", "dessert"].map((k) => ({ k, rid: null, title: "", course: null })), busy: false };
+    let nextRungId = 0;
+    const createRung = (k) => ({ id: nextRungId++, k, rid: null, title: "", course: null });
+    const S = { book: editable.some((b) => b.id === qb) ? qb : AR.pickBook(editable), rungs: ["entree", "plat", "dessert"].map(createRung), busy: false };
     const jq = qs.get("jour"), cq = qs.get("creneau");
     const jour = /^\d{4}-\d{2}-\d{2}$/.test(jq || "") && !isNaN(Date.parse(jq)) ? jq : null, creneau = cq === "midi" || cq === "soir" ? cq : null;
     const slot = jour && creneau ? { day: jour, slot: creneau } : null;
+    const fromWeek = qs.get("depuis") === "semaine" && slot;
+    if (fromWeek && S.book !== qb) return fail("Ce carnet ne permet pas de modifier ce repas.");
+    const back = fromWeek
+      ? `/recettes/semaine.html?${new URLSearchParams({ book: S.book, jour: slot.day })}`
+      : "/recettes/?type=menus";
+    let initialRecipeId = null;
+    if (fromWeek) {
+      const { data, error } = await sb.from("recipe_meal_plan").select("recipe_id,recipes(id,title,course,deleted_at)")
+        .eq("book_id", S.book).eq("day", slot.day).eq("slot", slot.slot).maybeSingle();
+      if (error) return fail(AR.menuErr(error, "Impossible de lire le repas prévu."));
+      const recipe = data?.recipes;
+      if (recipe && !recipe.deleted_at) {
+        const rung = S.rungs.find((r) => r.k === recipe.course) || S.rungs.find((r) => r.k === "plat");
+        Object.assign(rung, { rid: recipe.id, title: recipe.title, course: recipe.course });
+        initialRecipeId = recipe.id;
+      }
+    }
     S.title = `Menu du ${AR.fmtDay(jour || AR.todayIso())}`;
     const COURSES_OF = { entree: ["entree"], plat: ["plat"], dessert: ["dessert"], accompagnement: ["accompagnement"], aperitif: ["entree", "autre"], fromage: ["autre"] };
     const OPTIONAL = ["aperitif", "accompagnement", "fromage"];
@@ -28,34 +47,34 @@
     main.setAttribute("aria-busy", "false");
 
     function draw() {
-      const have = new Set(S.rungs.map((r) => r.k)), more = OPTIONAL.filter((k) => !have.has(k));
-      main.innerHTML = `<p><a class="btn lien" href="/recettes/?type=menus">← Le carnet</a></p>
+      const have = new Set(S.rungs.map((r) => r.k)), more = OPTIONAL.filter((k) => k === "accompagnement" || !have.has(k));
+      main.innerHTML = `<p><a class="btn lien" href="${esc(back)}">← ${fromWeek ? "La semaine" : "Le carnet"}</a></p>
         <h1 class="chapitre">Composer un menu</h1><span class="filet" aria-hidden="true"></span>
         <form id="cp-form" class="champs" novalidate>
-          ${editable.length > 1 ? `<label for="cp-book">Carnet<select id="cp-book">${editable.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join("")}</select></label>` : ""}
+          ${!fromWeek && editable.length > 1 ? `<label for="cp-book">Carnet<select id="cp-book">${editable.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join("")}</select></label>` : ""}
           <label for="cp-titre">Nom du menu<input id="cp-titre" maxlength="200" autocomplete="off" value="${esc(S.title)}"></label>
           ${slot ? `<p class="libelle or" style="margin:0">Pour ${esc(AR.dayLabel(slot.day))} · ${slot.slot === "midi" ? "midi" : "soir"}</p>` : ""}
           <div id="cp-rangs">${S.rungs.map(rungHtml).join("")}</div>
-          ${more.length ? `<div class="cp-ajout" role="group" aria-label="Ajouter un rang">${more.map((k) => `<button type="button" class="btn sec petit" data-add="${k}">+ ${esc(lab(k))}</button>`).join("")}</div>` : ""}
-          <div class="rangee"><button type="submit" class="btn" id="cp-save">Enregistrer le menu</button><a class="btn sec" href="/recettes/?type=menus">Annuler</a></div>
+          <div class="cp-ajout" role="group" aria-label="Ajouter un rang">${more.map((k) => `<button type="button" class="btn sec petit" data-add="${k}">${k === "accompagnement" ? "Ajouter un accompagnement" : `+ ${esc(lab(k))}`}</button>`).join("")}</div>
+          <div class="rangee"><button type="submit" class="btn" id="cp-save">${fromWeek ? "Planifier le menu" : "Enregistrer le menu"}</button><a class="btn sec" href="${esc(back)}">Annuler</a></div>
           <p class="msg" id="cp-msg" role="status" aria-live="polite"></p></form>`;
       const sel = $("#cp-book"); if (sel) sel.value = S.book;
     }
     function rungHtml(r) {
-      return `<section class="cp-rang" data-k="${r.k}" aria-label="${esc(lab(r.k))}"><div class="cp-tete"><h2 class="menu-rub">${esc(lab(r.k))}</h2><button type="button" class="btn lien" data-rm="${r.k}" aria-label="Retirer le rang ${esc(lab(r.k))}">Retirer ce rang</button></div>
+      return `<section class="cp-rang" data-rang="${r.id}" aria-label="${esc(lab(r.k))}"><div class="cp-tete"><h2 class="menu-rub">${esc(lab(r.k))}</h2><button type="button" class="btn lien" data-rm aria-label="Retirer le rang ${esc(lab(r.k))}">Retirer ce rang</button></div>
         ${r.rid ? `<p class="cp-choix"><a href="/recettes/fiche.html?id=${encodeURIComponent(r.rid)}">${esc(r.title)}</a></p>
-          <div class="rangee"><button type="button" class="btn sec petit" data-pick="${r.k}" data-tab="carnet">Changer</button><button type="button" class="btn lien" data-clear="${r.k}" aria-label="Retirer le choix : ${esc(r.title)}">Retirer le choix</button></div>`
-        : `<div class="rangee"><button type="button" class="btn sec" data-pick="${r.k}" data-tab="carnet">Choisir</button><button type="button" class="btn sec" data-pick="${r.k}" data-tab="idees">Suggérer</button></div>`}</section>`;
+          <div class="rangee"><button type="button" class="btn sec petit" data-pick data-tab="carnet">Changer</button><button type="button" class="btn lien" data-clear aria-label="Retirer le choix : ${esc(r.title)}">Retirer le choix</button></div>`
+        : `<div class="rangee"><button type="button" class="btn sec" data-pick data-tab="carnet">Choisir</button><button type="button" class="btn sec" data-pick data-tab="idees">Suggérer</button></div>`}</section>`;
     }
-    const redrawRung = (k, focus) => {
-      const r = S.rungs.find((x) => x.k === k), el = $(`.cp-rang[data-k="${k}"]`); if (!r || !el) return;
-      el.outerHTML = rungHtml(r);
-      if (focus) { const b = $(`.cp-rang[data-k="${k}"] [data-pick], .cp-rang[data-k="${k}"] [data-clear]`); if (b) b.focus(); }
-    };
+    const rungElement = (r) => $(`.cp-rang[data-rang="${r.id}"]`);
+    function redrawRung(r) {
+      rungElement(r).outerHTML = rungHtml(r);
+      $("[data-pick]", rungElement(r)).focus();
+    }
 
     // ---- feuille de choix d'une recette pour un rang
     let sheet = null, opener = null, recipes = null;
-    const used = (k) => new Set(S.rungs.filter((r) => r.rid && r.k !== k).map((r) => r.rid));
+    const used = (rung) => new Set(S.rungs.filter((r) => r.rid && r !== rung).map((r) => r.rid));
     const onEsc = (e) => { if (e.key === "Escape" && sheet) closeSheet(); };
     function closeSheet() { if (!sheet) return; document.removeEventListener("keydown", onEsc); sheet.remove(); sheet = null; document.body.classList.remove("se-ouvert"); if (opener && document.contains(opener)) opener.focus(); opener = null; }
     async function loadRecipes() {
@@ -66,8 +85,9 @@
       recipes = { book: S.book, rows: r.data || [] };
       return recipes.rows;
     }
-    function openSheet(k, tab, from) {
+    function openSheet(rung, tab, from) {
       closeSheet(); opener = from;
+      const { k } = rung;
       const wide = COURSES_OF[k] ? OPTIONAL.includes(k) : true, my = { shown: new Set(), cards: new Map(), all: wide, seq: 0 };
       sheet = document.createElement("div");
       sheet.className = "se-fond";
@@ -75,14 +95,18 @@
         <div class="onglets" role="group" aria-label="Origine du choix"><button type="button" class="onglet" data-t="carnet" aria-pressed="${tab === "carnet"}">Dans le carnet</button><button type="button" class="onglet" data-t="idees" aria-pressed="${tab === "idees"}">Idées</button></div><div id="cp-pick" class="panneau"></div></section>`;
       document.body.append(sheet); document.body.classList.add("se-ouvert"); document.addEventListener("keydown", onEsc);
       const zone = $("#cp-pick", sheet);
-      const choose = (id, title, course) => { const r = S.rungs.find((x) => x.k === k); r.rid = id; r.title = title; r.course = course || null; closeSheet(); redrawRung(k, true); };
+      const choose = (id, title, course) => {
+        Object.assign(rung, { rid: id, title, course: course || null });
+        closeSheet(); redrawRung(rung);
+      };
       async function tabCarnet() {
+        const id = ++my.seq;
         zone.innerHTML = `<label for="cp-rech" class="sr-only">Chercher dans le carnet</label><input id="cp-rech" type="search" placeholder="Chercher dans le carnet…" autocomplete="off">
           <label class="case pf-case"><input type="checkbox" id="cp-tout"${my.all ? " checked" : ""}> Toutes les recettes du carnet</label><div id="cp-res" class="se-res"><p class="chargement">Chargement…</p></div>`;
         let rows;
-        try { rows = await loadRecipes(); } catch (e) { if ($("#cp-res", sheet)) $("#cp-res", sheet).innerHTML = `<p class="msg erreur" role="alert">${esc(AR.errMsg(e, "Impossible de lire le carnet."))}</p>`; return; }
-        if (!sheet || !$("#cp-rech", sheet)) return;
-        const want = COURSES_OF[k] || [], u = used(k);
+        try { rows = await loadRecipes(); } catch (e) { if (zone.isConnected && id === my.seq) $("#cp-res", zone).innerHTML = `<p class="msg erreur" role="alert">${esc(AR.errMsg(e, "Impossible de lire le carnet."))}</p>`; return; }
+        if (!zone.isConnected || id !== my.seq) return;
+        const want = COURSES_OF[k] || [], u = used(rung);
         const show = () => {
           const n = AR.norm($("#cp-rech", sheet).value), all = $("#cp-tout", sheet).checked; my.all = all;
           const f = rows.filter((r) => !u.has(r.id) && (all || want.includes(r.course) || (r.courses_alt || []).some((c) => want.includes(c))) && (!n || AR.norm(r.title).includes(n))).slice(0, 80);
@@ -94,18 +118,18 @@
         const id = ++my.seq;
         zone.innerHTML = `<p class="chargement">Recherche d'idées…</p>`;
         try {
-          const u = used(k);
+          const u = used(rung);
           if (!more) my.shown = new Set();
           const data = await AR.suggestCourses({ p_book_ids: [S.book], p_for_users: null, p_month: +(jour || AR.todayIso()).slice(5, 7), p_limit: my.shown.size + u.size + 3 }, COURSES_OF[k] || ["plat"]);
           const fresh = (data || []).filter((x) => !my.shown.has(x.recipe_id) && !u.has(x.recipe_id));
           const cards = await AR.fetchCards(fresh.map((x) => x.recipe_id));
-          if (!sheet || id !== my.seq) return;
+          if (!zone.isConnected || id !== my.seq) return;
           const rows = AR.dedupeVersions(fresh.filter((x) => cards.has(x.recipe_id)), (x) => cards.get(x.recipe_id).version_group).slice(0, 3);
           rows.forEach((x) => { my.shown.add(x.recipe_id); my.cards.set(x.recipe_id, cards.get(x.recipe_id)); });
           const pied = `<div class="rangee se-prop-b">${my.shown.size ? `<button type="button" class="btn sec" data-more>Autres idées</button>` : ""}</div>`;
           zone.innerHTML = rows.length ? `<ul class="se-choix">${rows.map((x) => { const c = cards.get(x.recipe_id); return `<li class="se-sug"><button type="button" class="se-choix-b" data-rid="${esc(c.id)}"><span class="se-ch-t">${esc(c.title)}</span></button><ul class="sa-raisons">${(x.raisons || []).map((t) => `<li>${esc(t)}</li>`).join("")}</ul></li>`; }).join("")}</ul>${pied}`
             : `<p class="muted italique">${more ? "Plus d'idées pour l'instant." : "Aucune idée pour ce rang."}</p>${pied}`;
-        } catch (e) { if (sheet) zone.innerHTML = `<p class="msg erreur" role="alert">${esc(AR.errMsg(e, "Impossible de calculer les suggestions."))}</p>`; }
+        } catch (e) { if (zone.isConnected && id === my.seq) zone.innerHTML = `<p class="msg erreur" role="alert">${esc(AR.errMsg(e, "Impossible de calculer les suggestions."))}</p>`; }
       }
       sheet.addEventListener("click", (e) => {
         if (e.target === sheet || e.target.closest("[data-close]")) return closeSheet();
@@ -151,7 +175,8 @@
         try {
           const ex = await sb.from("recipe_meal_plan").select("*").eq("book_id", S.book).eq("day", slot.day).eq("slot", slot.slot).maybeSingle();
           if (ex.error) throw ex.error;
-          if (ex.data && (ex.data.recipe_id || ex.data.menu_id) && !confirm("Ce repas a déjà une recette ou un menu. Le remplacer ?")) { location.assign(go); return; }
+          const keepsRecipe = initialRecipeId && ex.data?.recipe_id === initialRecipeId && chosen.some((r) => r.rid === initialRecipeId);
+          if (ex.data && (ex.data.menu_id || (ex.data.recipe_id && !keepsRecipe)) && !confirm("Ce repas a déjà une recette ou un menu. Le remplacer ?")) { location.assign(go); return; }
           const patch = { menu_id: id, recipe_id: null, state: ex.data && ex.data.state === "invites" ? "invites" : "prevu" };
           const res = ex.data ? await sb.from("recipe_meal_plan").update(patch).eq("id", ex.data.id) : await sb.from("recipe_meal_plan").insert({ id: AR.uuid(), book_id: S.book, day: slot.day, slot: slot.slot, created_by: me, ...patch });
           if (res.error) throw res.error;
@@ -162,17 +187,33 @@
           return;
         }
       }
-      location.assign(go);
+      location.assign(fromWeek ? back : go);
     }
 
     main.addEventListener("input", (e) => { if (e.target.id === "cp-titre") S.title = e.target.value; });
     main.addEventListener("change", (e) => { if (e.target.id === "cp-book") { S.book = e.target.value; recipes = null; S.rungs.forEach((r) => { r.rid = null; r.title = ""; }); draw(); } });
     main.addEventListener("submit", (e) => { if (e.target.id === "cp-form") { e.preventDefault(); save(); } });
     main.addEventListener("click", (e) => {
-      const p = e.target.closest("[data-pick]"); if (p) return void openSheet(p.dataset.pick, p.dataset.tab, p);
-      const c = e.target.closest("[data-clear]"); if (c) { const r = S.rungs.find((x) => x.k === c.dataset.clear); r.rid = null; r.title = ""; return void redrawRung(r.k, true); }
-      const rm = e.target.closest("[data-rm]"); if (rm) { S.rungs = S.rungs.filter((x) => x.k !== rm.dataset.rm); draw(); const f = $("[data-pick]"); if (f) f.focus(); return; }
-      const a = e.target.closest("[data-add]"); if (a) { S.rungs.push({ k: a.dataset.add, rid: null, title: "", course: null }); S.rungs.sort((x, y) => order(x.k) - order(y.k)); draw(); const f = $(`.cp-rang[data-k="${a.dataset.add}"] [data-pick]`); if (f) f.focus(); }
+      const button = e.target.closest("[data-pick], [data-clear], [data-rm], [data-add]");
+      if (!button) return;
+      if (button.dataset.add) {
+        const rung = createRung(button.dataset.add);
+        S.rungs.push(rung);
+        S.rungs.sort((x, y) => order(x.k) - order(y.k));
+        draw();
+        $("[data-pick]", rungElement(rung)).focus();
+        return;
+      }
+      const rung = S.rungs.find((r) => r.id === Number(button.closest("[data-rang]").dataset.rang));
+      if (button.hasAttribute("data-pick")) return void openSheet(rung, button.dataset.tab, button);
+      if (button.hasAttribute("data-clear")) {
+        Object.assign(rung, { rid: null, title: "", course: null });
+        return void redrawRung(rung);
+      }
+      S.rungs = S.rungs.filter((r) => r !== rung);
+      draw();
+      const next = $("[data-pick], [data-add]");
+      if (next) next.focus();
     });
     draw();
   }
