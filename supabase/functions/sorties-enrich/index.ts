@@ -846,6 +846,10 @@ Deno.serve(async (req) => {
     if (error || !existing?.idee_id) return reply(origin, { message: "Import inaccessible." }, 404);
     fiche = existing.idee_id;
   } else {
+    const establishment = payload.type_etablissement;
+    if (establishment != null && establishment !== "restaurant" && establishment !== "hotel") {
+      return reply(origin, { message: "Type d’établissement invalide." }, 400);
+    }
     const photos = payload.photos;
     const contenu = type === "lien" ? https(payload.contenu) : text(payload.contenu, 8000);
     if (!["lien", "texte", "photo"].includes(type) || !Array.isArray(photos) || photos.length > 5
@@ -857,6 +861,11 @@ Deno.serve(async (req) => {
     });
     if (error || !data) return reply(origin, { message: "La fiche n’a pas pu être créée." }, error?.code === "42501" ? 403 : 400);
     fiche = data;
+    if (establishment) {
+      const { error: classificationError } = await admin.from("sorties_idees")
+        .update({ type_etablissement: establishment }).eq("id", fiche).eq("espace_id", espace);
+      if (classificationError) return reply(origin, { message: "Impossible de classer cette adresse pour le moment." }, 503);
+    }
   }
   const attempt = crypto.randomUUID();
   const now = new Date().toISOString();

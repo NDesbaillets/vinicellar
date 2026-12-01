@@ -110,3 +110,11 @@ Le premier créneau libre est calculé à partir des horaires de la fiche, de la
 Si Claude répond avec une liste JSON dans le texte, la recherche d’idées peut la récupérer et appliquer les mêmes contrôles de dates et de sources. Une réponse inexploitable est signalée dans les journaux par son état et ses types de blocs. Redéployer `sorties-enrich` pour activer ce correctif.
 
 Dans « Ajouter une idée », les suggestions acceptent aussi une ville ou région saisie et « Près de moi ». La géolocalisation se lance sur demande. Le navigateur transmet des coordonnées arrondies à Photon pour retrouver la commune, puis seuls le nom de la commune et le pays servent à la recherche. Une zone ponctuelle ne modifie pas les lieux de départ enregistrés. Redéployer `sorties-enrich` pour activer la recherche par zone.
+
+## Restaurants et hôtels par destination
+
+Les deux sections utilisent les fiches et l’import existants. Le type de restaurant, les cuisines et les notes Michelin, Gault & Millau et Google sont saisis dans l’éditeur. Le recueil affiche ces distinctions dans la liste, sur la carte et sur la fiche. La carte utilise Leaflet et OpenStreetMap, avec géocodage des établissements non localisés quand une correspondance fiable existe.
+
+Les week-ends donnent accès aux adresses du recueil dans la ville concernée. Les restaurants utilisent le lien de réservation enregistré, notamment Zenchef ou aleno. Booking.com reçoit les dates connues et deux adultes. La disponibilité est vérifiée sur le site de réservation. Aucune API partenaire de réservation n’est configurée.
+
+Appliquer `supabase/eureka-etape-17.sql` puis redéployer `sorties-enrich`. Le SQL ajoute les champs des établissements et leurs droits de colonne. La RLS existante continue à s’appliquer.

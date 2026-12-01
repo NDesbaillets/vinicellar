@@ -33,6 +33,16 @@
     ["notes", "Notes", { type: "textarea", wide: true }]
   ];
 
+  const addresses = window.EurekaAddresses;
+  const restaurantFields = [
+    ["type_restaurant", "Type de restaurant", { options: addresses.types }],
+    ["styles_cuisine", "Styles de cuisine (séparés par des virgules)"],
+    ["etoiles_michelin", "Étoiles Michelin", { type: "number", min: 1, max: 3 }],
+    ["bib_gourmand", "Bib Gourmand", { options: { oui: "Oui" } }],
+    ["note_gault_millau", "Gault & Millau sur 20", { type: "number", min: 0, max: 20, step: "0.1" }],
+    ["note_google", "Note Google sur 5", { type: "number", min: 1, max: 5, step: "0.1" }]
+  ];
+
   function discoveryDraft() {
     if (!location.hash.startsWith("#decouverte=")) return {};
     try {
@@ -167,6 +177,16 @@
     $("#cancel").href = back;
     $("#idea-fields").append(...fields.map((definition) => field(definition, idea[definition[0]])),
       period(idea.meilleure_periode || []));
+    const kindField = field(["type_etablissement", "Section du recueil", { options: addresses.kinds }],
+      addresses.kind(idea) || (Object.hasOwn(addresses.kinds, params.get("etablissement")) ? params.get("etablissement") : ""));
+    const restaurant = el("fieldset", null, "wide fields");
+    restaurant.append(el("legend", "Restaurant et distinctions"),
+      ...restaurantFields.map((definition) => field(definition, definition[0] === "bib_gourmand"
+        ? (idea.bib_gourmand ? "oui" : "") : idea[definition[0]])));
+    form.elements.categorie.closest("label").after(kindField, restaurant);
+    const toggleRestaurant = () => { restaurant.hidden = restaurant.disabled = form.elements.type_etablissement.value !== "restaurant"; };
+    form.elements.type_etablissement.addEventListener("change", toggleRestaurant);
+    toggleRestaurant();
     const slots = window.EurekaSlots;
     let slotIdea = idea;
     let origin = settings.places.find((place) => place.id === idea.lieu_depart_id)
@@ -208,6 +228,15 @@
     description.closest("label").after(descriptionPreview(description));
     E.bind(form, $("#form-status"), async (values) => {
       const body = payload(values, slotIdea);
+      const kind = values.get("type_etablissement");
+      if (kind || idea.type_etablissement) body.type_etablissement = kind || null;
+      if (kind === "restaurant") {
+        for (const [name, , config = {}] of restaurantFields) {
+          const value = values.get(name)?.trim();
+          body[name] = name === "styles_cuisine" ? (value || "").split(",").map((style) => style.trim()).filter(Boolean)
+            : name === "bib_gourmand" ? value === "oui" : value ? (config.type === "number" ? Number(value) : value) : null;
+        }
+      }
       if (origin) body.lieu_depart_id = origin.id;
       const table = sb.from("sorties_idees");
       const request = id
