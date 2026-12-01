@@ -373,3 +373,16 @@ section h2 { margin-bottom: 12px; }
 .address-card .actions { margin-top: 8px; }
 .address-awards { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .address-awards li { padding: 4px 8px; border: 1px solid var(--filet); background: var(--papier); color: var(--terre); font-weight: 600; }
+
+.map-filters { margin-top: 12px; }
+.map-marker { display: grid; place-items: center; }
+.map-marker::before {
+  content: ""; width: 20px; height: 20px; border: 2px solid white; border-radius: 50%;
+  box-shadow: 0 1px 5px #211c1980; background: #39736d;
+}
+.map-marker.restaurant::before { background: #9a4a2b; }
+.map-marker.hotel::before { background: #465789; }
+#map-legend { gap: 6px 14px; }
+#map-legend span { color: #39736d; }
+#map-legend span:nth-child(2) { color: #9a4a2b; }
+#map-legend span:nth-child(3) { color: #465789; }

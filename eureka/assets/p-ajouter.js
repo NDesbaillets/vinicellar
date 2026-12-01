@@ -88,6 +88,8 @@
     const scope = { espace: ctx.space.id };
     const key = "eureka.depart." + ctx.user.id + "." + scope.espace;
     const cache = new Map();
+    const resultLink = $("#add-suggestions-map");
+    resultLink.href = E.url("adresses.html", { ...scope, type: "carte", genre: "restaurant" });
     const other = $("#add-suggestions-other"), input = $("#add-suggestions-city");
     const locationStatus = $("#add-suggestions-location");
     let nearby = null;
@@ -114,6 +116,7 @@
       locationStatus.hidden = picker.value !== "nearby";
       button.disabled = !ready || !!result?.loading;
       button.hidden = !!result?.items?.length;
+      resultLink.hidden = establishment !== "restaurant" || !result?.items?.length;
       E.message(output, result?.loading ? "Recherche sur les sites de référence…"
         : result?.error || (result?.items?.length === 0 ? "Aucune nouvelle idée trouvée pour ce lieu." : ""), !!result?.error);
       list.replaceChildren(...(result?.items || []).map((item) => discoveries.card(item, scope, departure, false, establishment)));
@@ -171,6 +174,10 @@
           ...(establishment ? { type_etablissement: establishment } : {}),
           sources: discoveries.searchSources(key, queryPlace, establishment) });
         cache.set(cacheKey, { items: items.slice(0, 10) });
+        if (establishment === "restaurant" && items.length) {
+          try { sessionStorage.setItem("eureka.suggestions.carte." + ctx.user.id + "." + scope.espace,
+            JSON.stringify(items.slice(0, 10))); } catch { /* Session facultative. */ }
+        }
       } catch (error) {
         const response = await error.context?.json?.().catch(() => null);
         cache.set(cacheKey, { error: response?.message || "Impossible de rechercher des idées pour le moment." });

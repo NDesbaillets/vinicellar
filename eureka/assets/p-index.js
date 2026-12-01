@@ -75,6 +75,7 @@
     if (ctx.editor) E.cleanDeletedPhotos(ctx).then((clean) => {
       if (clean && status === "photos") E.message(notice, messages.supprimee);
     }).catch(() => {});
+    $("#map-section").href = E.url("adresses.html", { espace: space.id, type: "carte" });
     for (const type of ["restaurant", "hotel"]) {
       $("#" + type + "-section").href = E.url("adresses.html", { espace: space.id, type });
     }

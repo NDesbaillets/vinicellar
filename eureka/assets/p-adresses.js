@@ -7,7 +7,10 @@
   const departure = /^\d{4}-\d{2}-\d{2}$/.test(params.get("depart") || "") && params.get("depart") > arrival
     ? params.get("depart") : null;
   const hotel = params.get("type") === "hotel";
-  const type = hotel ? "hotel" : "restaurant";
+  const mapMode = params.get("type") === "carte";
+  const type = mapMode ? "carte" : hotel ? "hotel" : "restaurant";
+  const kindPicker = $("#map-kind"), categoryPicker = $("#map-category");
+  const kinds = { activite: "Activités", ...A.kinds };
   const cityPicker = $("#address-city");
   const search = $("#address-search");
   const mapHost = $("#address-map");
@@ -36,14 +39,25 @@
 
   E.boot("adresses", async (ctx) => {
     const scope = { espace: ctx.space.id };
-    $("#addresses-title").textContent = A.kinds[type];
+    $("#addresses-title").textContent = mapMode ? "Carte du recueil" : A.kinds[type];
     $("#address-back").href = E.url("", scope);
     $("#address-add").href = E.url("ajouter.html", { ...scope, etablissement: type });
-    $("#address-add").hidden = !ctx.editor;
+    $("#address-add").hidden = !ctx.editor || mapMode;
     const ideas = (await pages(() => sb.from("sorties_idees")
-      .select("id,titre,accroche,categorie,type_etablissement,type_restaurant,styles_cuisine,etoiles_michelin,bib_gourmand,note_gault_millau,note_google,ville,adresse,lat,lng,image_path,site_reservation,telephone")
+      .select("id,titre,accroche,source_url,categorie,type_etablissement,type_restaurant,styles_cuisine,etoiles_michelin,bib_gourmand,note_gault_millau,note_google,tags,format,ville,adresse,lat,lng,image_path,site_reservation,telephone")
       .eq("espace_id", scope.espace).neq("statut", "archivee").is("fusionnee_dans", null).order("titre").order("id")))
-      .filter((idea) => A.kind(idea) === type);
+      .filter((idea) => mapMode || A.kind(idea) === type);
+    if (mapMode) {
+      try {
+        const stored = JSON.parse(sessionStorage.getItem("eureka.suggestions.carte." + ctx.user.id + "." + scope.espace) || "[]");
+        const saved = new Set(ideas.flatMap((idea) => [A.normal(idea.titre) + "|" + A.normal(idea.ville), idea.source_url]));
+        if (Array.isArray(stored)) ideas.push(...stored.slice(0, 10).filter((item) => E.safeUrl(item?.source) &&
+          typeof item.titre === "string" && typeof item.ville === "string" && !saved.has(item.source)
+          && !saved.has(A.normal(item.titre) + "|" + A.normal(item.ville)))
+          .map((item) => ({ ...item, id: "suggestion:" + item.source, type_etablissement: "restaurant",
+            categorie: "Suggestion de restaurant", accroche: item.description, suggestion: true })));
+      } catch { /* Session facultative. */ }
+    }
     const cities = [...new Set(ideas.map((idea) => idea.ville).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
     E.options(cityPicker, Object.fromEntries(cities.map((city) => [city, city])), "Toutes les destinations");
     const requested = cities.find((city) => A.normal(city) === A.normal(params.get("ville")));
@@ -54,6 +68,27 @@
       cityPicker.append(option);
       cityPicker.value = option.value;
     }
+    if (mapMode) {
+      E.options(kindPicker, kinds, "Tous les types");
+      const categories = [...new Set(ideas.flatMap((idea) =>
+        [idea.categorie, A.types[idea.type_restaurant], ...(idea.styles_cuisine || []), ...(idea.tags || [])]).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, "fr"));
+      E.options(categoryPicker, Object.fromEntries(categories.map((category) => [category, category])), "Toutes les catégories");
+      $("#map-kind-label").hidden = false;
+      $("#map-category-label").hidden = false;
+      $("#address-search").placeholder = "Nom, ville, catégorie ou cuisine";
+      kindPicker.value = Object.hasOwn(kinds, params.get("genre")) ? params.get("genre") : "";
+      categoryPicker.value = categories.includes(params.get("categorie")) ? params.get("categorie") : "";
+      search.value = params.get("q") || "";
+    }
+
+    function filters() {
+      return { ville: cityPicker.value, genre: kindPicker.value, categorie: categoryPicker.value, q: search.value.trim() };
+    }
+
+    const categoriesFor = (idea) => [idea.categorie, A.types[idea.type_restaurant],
+      ...(idea.styles_cuisine || []), ...(idea.tags || [])].filter(Boolean);
+
     const booking = $("#address-booking");
     if (arrival) {
       booking.hidden = false;
@@ -72,10 +107,13 @@
         node.append(image);
       }
       const heading = el("h3");
-      heading.append(E.link(idea.titre, E.url("fiche.html", { ...scope, id: idea.id, adresses: type,
-        ville: cityPicker.value, arrivee: arrival, depart: departure })));
+      const href = E.url("fiche.html", { ...scope, id: idea.id, adresses: type,
+        ...filters(), arrivee: arrival, depart: departure });
+      if (mapMode) heading.textContent = idea.titre;
+      else heading.append(E.link(idea.titre, href));
       node.append(heading);
-      const details = [A.types[idea.type_restaurant], ...(idea.styles_cuisine || []), idea.adresse].filter(Boolean);
+      const details = [mapMode && kinds[A.kind(idea) || "activite"], idea.suggestion && "Suggestion", idea.ville, A.types[idea.type_restaurant],
+        ...(idea.styles_cuisine || []), idea.adresse].filter(Boolean);
       if (details.length) node.append(el("p", details.join(" · ")));
       if (idea.accroche) node.append(el("p", idea.accroche));
       const badges = A.distinctions(idea);
@@ -83,13 +121,22 @@
       const reservation = A.reservation(idea, arrival, departure);
       const phone = (idea.telephone || "").replace(/[^\d+]/g, "");
       const actions = el("div", null, "actions");
-      if (reservation) {
+      if (idea.suggestion) {
+        actions.append(E.link("Voir la source", E.safeUrl(idea.source), "button"));
+        if (ctx.editor) {
+          const draft = E.url("editer.html", { ...scope, etablissement: "restaurant" })
+            + "#decouverte=" + encodeURIComponent(JSON.stringify({ titre: idea.titre, ville: idea.ville,
+              description: idea.description, date: idea.date, source: idea.source }));
+          actions.append(E.link("Créer la fiche", draft, "button"));
+        }
+      } else if (mapMode) actions.append(E.link("Ouvrir la fiche", href, "button"));
+      if (!mapMode && reservation) {
         const link = E.link(hotel ? "Voir les chambres" : "Voir les tables", reservation, "button");
         link.target = "_blank";
         link.rel = "noopener noreferrer";
         actions.append(link);
       }
-      if (/^\+?\d+$/.test(phone)) actions.append(E.link("Appeler", "tel:" + phone, "button"));
+      if (!mapMode && /^\+?\d+$/.test(phone)) actions.append(E.link("Appeler", "tel:" + phone, "button"));
       if (actions.childElementCount) node.append(actions);
       if (arrival) node.append(el("small", "Disponibilité à vérifier auprès de l’établissement."));
       return node;
@@ -97,10 +144,14 @@
 
     async function render() {
       const request = ++generation;
-      const city = cityPicker.value;
-      const tokens = A.normal(search.value).split(/\s+/).filter(Boolean);
-      const visible = ideas.filter((idea) => (!city || A.normal(idea.ville) === A.normal(city)) &&
-        tokens.every((token) => A.normal([idea.titre, idea.ville, A.types[idea.type_restaurant], ...(idea.styles_cuisine || [])].join(" ")).includes(token)));
+      const { ville: city, q, genre, categorie } = filters();
+      if (mapMode) history.replaceState(null, "", E.url("adresses.html", { ...scope, type, ...filters() }));
+      const tokens = A.normal(q).split(/\s+/).filter(Boolean);
+      const visible = ideas.filter((idea) => (!city || A.normal(idea.ville) === A.normal(city))
+        && (!genre || genre === (A.kind(idea) || "activite"))
+        && (!categorie || categoriesFor(idea).includes(categorie))
+        && tokens.every((token) => A.normal([idea.titre, idea.ville, idea.adresse, idea.accroche,
+          kinds[A.kind(idea) || "activite"], ...categoriesFor(idea)].join(" ")).includes(token)));
       const results = $("#address-results");
       results.replaceChildren();
       const groups = new Map();
@@ -121,40 +172,85 @@
       mapHost.hidden = true;
       layer?.clearLayers();
       E.message(mapStatus, "");
-      if (!city || !visible.length) return;
+      $("#map-legend").hidden = true;
+      if ((!city && !mapMode) || !visible.length) return;
       if (!window.L) return E.message(mapStatus, "La carte est indisponible. Les adresses restent affichées.");
       E.message(mapStatus, "Recherche des adresses sur la carte…");
-      const points = [];
-      for (let i = 0; i < visible.length && request === generation; i += 4) {
-        points.push(...await Promise.all(visible.slice(i, i + 4).map(async (idea) => ({ idea, point: await coordinates(idea) }))));
+      const known = visible.filter((idea) => idea.lat != null && idea.lng != null);
+      const missing = visible.filter((idea) => idea.lat == null || idea.lng == null);
+      const points = known.map((idea) => ({ idea, point: [Number(idea.lat), Number(idea.lng)] }));
+      let fitted = false;
+      const locations = new Map();
+
+      function showPoints(batch) {
+        if (!batch.length) return;
+        mapHost.hidden = false;
+        $("#map-legend").hidden = !mapMode;
+        if (!map) {
+          map = L.map(mapHost, { scrollWheelZoom: false });
+          L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          }).addTo(map);
+          layer = L.layerGroup().addTo(map);
+        }
+        map.invalidateSize();
+        for (const { idea, point } of batch) {
+          const icon = mapMode ? L.divIcon({ className: "map-marker " + (A.kind(idea) || "activite"),
+            iconSize: [44, 44], iconAnchor: [22, 22], popupAnchor: [0, -16] }) : undefined;
+          const key = point.join(",");
+          if (locations.has(key)) {
+            const atPoint = locations.get(key);
+            atPoint.ideas.push(idea);
+            atPoint.marker.setPopupContent(atPoint.popup());
+            continue;
+          }
+          const marker = L.marker(point, { title: idea.titre, alt: idea.titre, ...(icon ? { icon } : {}) }).addTo(layer);
+          const samePlace = [idea];
+          function popup(signed = new Map()) {
+            const content = el("div");
+            content.append(...samePlace.map((entry) => card(entry, signed.get(entry.image_path) || E.safeUrl(entry.image_path))));
+            return content;
+          }
+          locations.set(key, { marker, ideas: samePlace, popup });
+          const labelMarker = () => marker.getElement()?.setAttribute("aria-label", idea.titre);
+          marker.on("add", labelMarker);
+          labelMarker();
+          marker.bindPopup(popup(), { maxHeight: 380 });
+          marker.on("popupopen", async () => {
+            if (!samePlace.some((entry) => entry.image_path)) return;
+            const photos = await E.signedPhotos(samePlace.map((entry) => entry.image_path)).catch(() => new Map());
+            if (marker.isPopupOpen()) marker.setPopupContent(popup(photos));
+          });
+        }
+        if (!fitted) {
+          fitted = true;
+          map.fitBounds(points.map(({ point }) => point), { padding: [24, 24], maxZoom: 15 });
+        }
+      }
+
+      showPoints(points);
+      for (let i = 0; i < missing.length && request === generation; i += 4) {
+        const batch = await Promise.all(missing.slice(i, i + 4).map(async (idea) => ({ idea, point: await coordinates(idea) })));
+        if (request !== generation) return;
+        const located = batch.filter(({ point }) => point);
+        points.push(...located);
+        showPoints(located);
       }
       if (request !== generation) return;
-      const located = points.filter(({ point }) => point);
-      E.message(mapStatus, located.length < visible.length ? "Les adresses sans position fiable restent disponibles dans la liste." : "");
-      if (!located.length) return;
-      mapHost.hidden = false;
-      if (!map) {
-        map = L.map(mapHost, { scrollWheelZoom: false });
-        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        }).addTo(map);
-        layer = L.layerGroup().addTo(map);
+      if (points.length && !layer.getLayers().some((marker) => marker.isPopupOpen())) {
+        map.fitBounds(points.map(({ point }) => point), { padding: [24, 24], maxZoom: 15 });
       }
-      map.invalidateSize();
-      for (const { idea, point } of located) {
-        const marker = L.marker(point, { title: idea.titre, alt: idea.titre }).addTo(layer);
-        marker.bindPopup(card(idea));
-        marker.on("popupopen", async () => {
-          if (!idea.image_path) return;
-          const photos = await E.signedPhotos([idea.image_path]).catch(() => new Map());
-          if (marker.isPopupOpen()) marker.setPopupContent(card(idea, photos.get(idea.image_path) || E.safeUrl(idea.image_path)));
-        });
-      }
-      map.fitBounds(located.map(({ point }) => point), { padding: [24, 24], maxZoom: 15 });
+      E.message(mapStatus, points.length < visible.length ? "Les fiches sans position fiable restent disponibles dans la liste." : "");
     }
 
     cityPicker.addEventListener("change", render);
-    search.addEventListener("input", render);
+    kindPicker.addEventListener("change", render);
+    categoryPicker.addEventListener("change", render);
+    let searchTimer;
+    search.addEventListener("input", () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(render, 180);
+    });
     $("#addresses").hidden = false;
     await render();
   });

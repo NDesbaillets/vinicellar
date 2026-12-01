@@ -284,11 +284,13 @@
     const { places, principal } = await E.departureSettings(ctx).catch(() => ({ places: [] }));
     const addresses = window.EurekaAddresses;
     const addressType = E.params.get("adresses");
+    const fromMap = addressType === "carte";
     const back = $(".back");
-    back.href = Object.hasOwn(addresses.kinds, addressType)
-      ? E.url("adresses.html", { ...scope, type: addressType, ville: E.params.get("ville"), arrivee: E.params.get("arrivee"), depart: E.params.get("depart") })
+    back.href = fromMap || Object.hasOwn(addresses.kinds, addressType)
+      ? E.url("adresses.html", { ...scope, type: addressType, ville: E.params.get("ville"), q: E.params.get("q"), genre: E.params.get("genre"), categorie: E.params.get("categorie"), arrivee: E.params.get("arrivee"), depart: E.params.get("depart") })
       : E.url("", scope);
-    if (Object.hasOwn(addresses.kinds, addressType)) {
+    if (fromMap) back.textContent = "← Carte";
+    if (fromMap || Object.hasOwn(addresses.kinds, addressType)) {
       let start;
       window.addEventListener("touchstart", (event) => {
         const point = event.touches[0];
