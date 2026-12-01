@@ -17,29 +17,93 @@
   const mapStatus = $("#address-map-status");
   let map, mapsLoading, googleRejected = false, generation = 0;
 
-  function coordinates(idea) {
-    if (idea.lat != null && idea.lng != null) return Promise.resolve([Number(idea.lat), Number(idea.lng)]);
-    if (!idea.ville) return Promise.resolve(null);
-    if (!locationCache.has(idea.id)) {
-      const query = new URLSearchParams({ q: [idea.titre, idea.adresse, idea.ville].filter(Boolean).join(", "), limit: "5" });
-      const result = fetch("https://photon.komoot.io/api/?" + query, { signal: AbortSignal.timeout(4000) })
+  function normalized(value) {
+    return A.normal(value).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  }
+
+  function searchLocation(query) {
+    if (!query) return Promise.resolve([]);
+    if (!locationCache.has(query)) {
+      const params = new URLSearchParams({ q: query, limit: "6" });
+      const task = fetch("https://photon.komoot.io/api/?" + params, { signal: AbortSignal.timeout(4000) })
         .then(async (response) => {
-          if (!response.ok) return null;
+          if (!response.ok) throw new Error();
           const { features } = await response.json();
-          const match = features?.find(({ properties }) => {
-            const city = properties?.city || properties?.town || properties?.village || properties?.municipality;
-            if (A.normal(city) !== A.normal(idea.ville)) return false;
-            const street = A.normal(properties?.street);
-            const house = String(properties?.housenumber || "");
-            return A.normal(properties?.name) === A.normal(idea.titre) || (street && house &&
-              (A.normal(idea.adresse).includes(street + " " + house) || A.normal(idea.adresse).startsWith(house + " " + street)));
-          });
-          const [lng, lat] = match?.geometry?.coordinates || [];
-          return [lat, lng].every(Number.isFinite) ? [lat, lng] : null;
-        }).catch(() => null);
-      locationCache.set(idea.id, result);
+          return Array.isArray(features) ? features : [];
+        }).catch(() => { locationCache.delete(query); return []; });
+      locationCache.set(query, task);
     }
-    return locationCache.get(idea.id);
+    return locationCache.get(query);
+  }
+
+  function point(feature) {
+    const [lng, lat] = feature?.geometry?.coordinates || [];
+    return [lat, lng].every(Number.isFinite) ? [lat, lng] : null;
+  }
+
+  function locality(properties) {
+    return properties?.city || properties?.town || properties?.village || properties?.municipality || properties?.locality;
+  }
+
+  async function placeCenter(city, country) {
+    const features = await searchLocation([city, country].filter(Boolean).join(", "));
+    const match = features.find(({ properties }) =>
+      normalized(properties?.name) === normalized(city) &&
+      ["city", "town", "village", "municipality", "locality", "district", "hamlet", "suburb"].includes(properties?.type));
+    return point(match);
+  }
+
+  async function coordinates(idea, origin) {
+    if (idea.lat != null && idea.lng != null) return { point: [Number(idea.lat), Number(idea.lng)] };
+    const city = normalized(idea.ville);
+    const address = normalized(idea.adresse);
+    const precision = ({ properties }) => {
+      const sameCity = city && normalized(locality(properties)) === city;
+      const postal = properties?.postcode;
+      const samePostal = postal && address.split(" ").includes(String(postal));
+      if (city && !sameCity && !samePostal) return false;
+      const street = normalized(properties?.street);
+      const house = String(properties?.housenumber || "");
+      const name = normalized(properties?.name);
+      return (name && [idea.titre, idea.station].some((value) => normalized(value) === name)) ||
+        (street && house && (" " + address + " ").includes(" " + street + " " + house + " ")) ||
+        (street && house && address.startsWith(house + " " + street));
+    };
+    const parts = idea.adresse?.split(",").map((part) => part.trim()).filter(Boolean) || [];
+    const street = parts.find((part) => /\b\d+[a-z]?\s*$/i.test(part));
+    const queries = [...new Set([
+      street ? [street, idea.ville].filter(Boolean).join(", ") : idea.adresse,
+      idea.adresse || [idea.station || idea.titre, idea.ville].filter(Boolean).join(", ")
+    ].filter(Boolean))];
+    for (const query of queries) {
+      const features = await searchLocation(query);
+      const exact = point(features.find(precision));
+      if (exact) return { point: exact };
+    }
+    if (idea.ville) {
+      const center = await placeCenter(idea.ville, idea.pays);
+      if (center) return { point: center, approximate: "Commune · " + idea.ville };
+    }
+    if (origin?.ville) {
+      const center = await placeCenter(origin.ville, origin.pays);
+      if (center) return { point: center, approximate: "Lieu de départ · " + origin.nom };
+    }
+    return null;
+  }
+
+  function stationPins(idea) {
+    const options = idea.sorties_options?.filter((option) => option.lieu || (option.lat != null && option.lng != null)) || [];
+    if (!options.length) return [idea];
+    return options.map((option) => {
+      const parts = (option.lieu || "").split(",").map((part) => part.trim()).filter(Boolean);
+      const last = parts.at(-1);
+      const country = parts.length > 2 || /^(suisse|switzerland|schweiz|france|italie|italia|allemagne|deutschland|autriche)$/i.test(last || "")
+        ? last : null;
+      const city = (country ? parts.at(-2) : parts.length > 1 ? last : null) || option.nom;
+      const position = option.lat != null && option.lng != null ? option : option.trajet_google;
+      return { ...idea, station: option.nom, stationId: option.id, adresse: option.lieu, ville: city, pays: country,
+        lat: position?.lat, lng: position?.lng };
+    });
   }
 
   async function openStreetMap() {
@@ -92,7 +156,7 @@
     $("#address-add").href = E.url("ajouter.html", { ...scope, etablissement: type });
     $("#address-add").hidden = !ctx.editor || mapMode;
     const ideas = (await pages(() => sb.from("sorties_idees")
-      .select("id,titre,accroche,source_url,categorie,type_etablissement,type_restaurant,styles_cuisine,etoiles_michelin,bib_gourmand,note_gault_millau,note_google,tags,format,ville,adresse,lat,lng,image_path,site_reservation,telephone")
+      .select("id,titre,accroche,source_url,categorie,type_etablissement,type_restaurant,styles_cuisine,etoiles_michelin,bib_gourmand,note_gault_millau,note_google,tags,format,ville,adresse,lat,lng,image_path,site_reservation,telephone,lieu_depart_id,sorties_options(id,nom,lieu,lat,lng,trajet_google)")
       .eq("espace_id", scope.espace).neq("statut", "archivee").is("fusionnee_dans", null).order("titre").order("id")))
       .filter((idea) => mapMode || A.kind(idea) === type);
     if (mapMode) {
@@ -106,7 +170,10 @@
             categorie: "Suggestion de restaurant", accroche: item.description, suggestion: true })));
       } catch { /* Session facultative. */ }
     }
-    const cities = [...new Set(ideas.map((idea) => idea.ville).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
+    const { places, defaultPlace } = await E.departureSettings(ctx).catch(() => ({ places: [] }));
+    const origins = new Map(places.map((place) => [place.id, place]));
+    const pins = mapMode ? ideas.flatMap(stationPins) : ideas;
+    const cities = [...new Set(pins.map((idea) => idea.ville).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
     E.options(cityPicker, Object.fromEntries(cities.map((city) => [city, city])), "Toutes les destinations");
     const requested = cities.find((city) => A.normal(city) === A.normal(params.get("ville")));
     if (requested) cityPicker.value = requested;
@@ -145,7 +212,7 @@
         : "Sortie du " + E.date(arrival) + " · 2 personnes");
     }
 
-    function card(idea, signed) {
+    function card(idea, signed, approximate) {
       const node = el("article", null, "address-card");
       if (signed) {
         const image = el("img");
@@ -163,6 +230,8 @@
       const details = [mapMode && kinds[A.kind(idea) || "activite"], idea.suggestion && "Suggestion", idea.ville, A.types[idea.type_restaurant],
         ...(idea.styles_cuisine || []), idea.adresse].filter(Boolean);
       if (details.length) node.append(el("p", details.join(" · ")));
+      if (idea.station) node.append(el("p", "Station · " + idea.station));
+      if (approximate) node.append(el("small", "Repère indicatif · " + approximate));
       if (idea.accroche) node.append(el("p", idea.accroche));
       const badges = A.distinctions(idea);
       if (badges.childElementCount) node.append(badges);
@@ -195,10 +264,10 @@
       const { ville: city, q, genre, categorie } = filters();
       if (mapMode) history.replaceState(null, "", E.url("adresses.html", { ...scope, type, ...filters() }));
       const tokens = A.normal(q).split(/\s+/).filter(Boolean);
-      const visible = ideas.filter((idea) => (!city || A.normal(idea.ville) === A.normal(city))
+      const visible = pins.filter((idea) => (!city || A.normal(idea.ville) === A.normal(city))
         && (!genre || genre === (A.kind(idea) || "activite"))
         && (!categorie || categoriesFor(idea).includes(categorie))
-        && tokens.every((token) => A.normal([idea.titre, idea.ville, idea.adresse, idea.accroche,
+        && tokens.every((token) => A.normal([idea.titre, idea.station, idea.ville, idea.adresse, idea.accroche,
           kinds[A.kind(idea) || "activite"], ...categoriesFor(idea)].join(" ")).includes(token)));
       const results = $("#address-results");
       results.replaceChildren();
@@ -256,22 +325,22 @@
         const engine = await loadMap();
         if (request !== generation) return;
         $("#map-legend").hidden = !mapMode;
-        for (const { idea, point } of batch) {
-          const key = point.join(",");
+        for (const { idea, point, approximate } of batch) {
+          const key = point.join(",") + (idea.station ? "/" + idea.stationId : "");
           if (locations.has(key)) {
             const atPoint = locations.get(key);
-            atPoint.ideas.push(idea);
+            atPoint.ideas.push({ idea, approximate });
             atPoint.update();
             continue;
           }
-          const samePlace = [idea];
+          const samePlace = [{ idea, approximate }];
           function popup(signed = new Map()) {
             const content = el("div");
-            content.append(...samePlace.map((entry) => card(entry, signed.get(entry.image_path) || E.safeUrl(entry.image_path))));
+            content.append(...samePlace.map(({ idea: entry, approximate }) => card(entry, signed.get(entry.image_path) || E.safeUrl(entry.image_path), approximate)));
             return content;
           }
-          const update = engine.add(point, idea.titre, A.kind(idea) || "activite", popup, async () => {
-            const photos = await E.signedPhotos(samePlace.map((entry) => entry.image_path)).catch(() => new Map());
+          const update = engine.add(point, idea.station || idea.titre, A.kind(idea) || "activite", popup, async () => {
+            const photos = await E.signedPhotos(samePlace.map((entry) => entry.idea.image_path)).catch(() => new Map());
             return popup(photos);
           });
           locations.set(key, { ideas: samePlace, update });
@@ -284,8 +353,11 @@
 
       try {
         await showPoints(points);
-        for (let i = 0; i < missing.length && request === generation; i += 4) {
-          const batch = await Promise.all(missing.slice(i, i + 4).map(async (idea) => ({ idea, point: await coordinates(idea) })));
+        for (let i = 0; i < missing.length && request === generation; i += 6) {
+          const batch = await Promise.all(missing.slice(i, i + 6).map(async (idea) => {
+            const location = await coordinates(idea, idea.station ? null : origins.get(idea.lieu_depart_id) || defaultPlace);
+            return { idea, ...location };
+          }));
           if (request !== generation) return;
           const located = batch.filter(({ point }) => point);
           points.push(...located);
@@ -295,7 +367,7 @@
         if (points.length && !map.hasPopup()) map.fit(points.map(({ point }) => point));
         E.message(mapStatus, [
           googleRejected && points.length ? "Google Maps indisponible · Carte OpenStreetMap affichée." : "",
-          points.length < visible.length ? "Les fiches sans position fiable restent disponibles dans la liste." : "",
+          points.length < visible.length ? "Certaines positions n’ont pas pu être trouvées. Les fiches restent dans la liste." : "",
         ].filter(Boolean).join(" "));
       } catch {
         if (request !== generation) return;
