@@ -12,11 +12,11 @@
   <link rel="stylesheet" href="/eureka/assets/eureka.css?v=42">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
   <script defer src="/assets/js/config.js"></script>
-  <script defer src="/eureka/assets/eureka.js?v=37"></script>
+  <script defer src="/eureka/assets/eureka.js?v=43"></script>
   <script defer src="/eureka/assets/creneaux.js?v=37"></script>
   <script defer src="/eureka/assets/meteo.js?v=38"></script>
   <script defer src="/eureka/assets/adresses.js?v=42"></script>
-  <script defer src="/eureka/assets/p-fiche.js?v=42"></script>
+  <script defer src="/eureka/assets/p-fiche.js?v=43"></script>
 </head>
 <body>
   <main id="main" class="fiche">
@@ -39,6 +39,9 @@
     <section id="gallery-section" hidden>
       <h2>Illustrations</h2>
       <div id="gallery" class="gallery"></div>
+      <button id="find-illustrations" type="button" hidden>Chercher des illustrations</button>
+      <p id="illustration-status" role="status"></p>
+      <ul id="illustration-choices" class="list gallery"></ul>
       <form id="illustration-form" class="photo-form actions" hidden>
         <label class="grow">Photo de couverture <input name="photos" type="file" accept="image/jpeg,image/png,image/webp"></label>
         <button type="button" class="paste-photo">Coller une illustration</button>
@@ -48,6 +51,11 @@
     </section>
     <section><h2>Envie</h2><div id="scores" class="scores"></div></section>
     <div id="restaurant-profile" hidden></div>
+    <section id="restaurant-media" hidden>
+      <h2>La carte et les plats</h2>
+      <div id="restaurant-menu"></div>
+      <div id="restaurant-dishes" class="gallery"></div>
+    </section>
     <section id="weekend-addresses" hidden><h2>Adresses pour ce week-end</h2><div class="actions"></div></section>
     <section id="description-section" hidden><h2>Ce qui vous attend</h2><p id="description" class="prose"></p></section>
     <section><h2>Organiser</h2><div id="map" hidden></div><dl id="details" class="rows"></dl></section>

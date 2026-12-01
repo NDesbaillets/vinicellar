@@ -308,6 +308,24 @@
     $("#edit").href = E.url("editer.html", { ...scope, id });
     $("#complete-idea").href = $("#edit").href + "#completer-ia";
     let photoEditing = false;
+    function restaurantMedia() {
+      const section = $("#restaurant-media");
+      const menu = E.safeUrl(idea.restaurant_media?.menu?.url);
+      const gallery = $("#restaurant-dishes");
+      const dishes = Array.isArray(idea.restaurant_media?.dishes) ? idea.restaurant_media.dishes
+        .filter((item) => E.safeUrl(item?.url)).slice(0, 3) : [];
+      $("#restaurant-menu").replaceChildren(...(menu ? [external("Voir la carte · " + (idea.restaurant_media.menu.label || "Menu officiel"), menu)] : []));
+      gallery.replaceChildren(...dishes.map((item) => {
+        const figure = el("div");
+        const visual = E.visual(item.url);
+        if (item.label) visual.querySelector("img").alt = item.label;
+        figure.append(visual);
+        if (E.safeUrl(item.source)) figure.append(external("Source officielle", item.source));
+        return figure;
+      }));
+      section.hidden = addresses.kind(idea) !== "restaurant" || (!menu && !dishes.length);
+    }
+
     async function showIdea() {
       const query = (columns) => pages(() => sb.from("sorties_photos")
         .select(columns).eq("idee_id", id).order("position").order("chemin"));
@@ -316,7 +334,8 @@
         return rows;
       }).catch(() => query("chemin,position").catch(() => []));
       const signed = await E.signedPhotos([idea.image_path, ...photos.map((row) => row.chemin)]).catch(() => new Map());
-      const cover = E.visual(signed.get(idea.image_path) || idea.image_path);
+      const cover = E.visual(signed.get(idea.image_path) || idea.image_path,
+        Array.isArray(idea.illustrations_sources) ? idea.illustrations_sources.map((item) => item?.url) : []);
       const old = $("#hero > .visual");
       if (old) old.replaceWith(cover);
       else $("#hero").prepend(cover);
@@ -345,9 +364,61 @@
       const labels = [addresses.types[idea.type_restaurant], ...(idea.styles_cuisine || [])].filter(Boolean);
       profile.replaceChildren(el("p", labels.join(" · ")), badges);
       profile.hidden = addresses.kind(idea) !== "restaurant" || (!labels.length && !badges.childElementCount);
+      restaurantMedia();
       map(idea);
     }
     await showIdea();
+
+    const findIllustrations = $("#find-illustrations");
+    findIllustrations.hidden = !ctx.editor;
+    if (ctx.editor) {
+      const feedback = $("#illustration-status");
+      const choices = $("#illustration-choices");
+      findIllustrations.addEventListener("click", async () => {
+        findIllustrations.disabled = true;
+        choices.replaceChildren();
+        E.message(feedback, "Recherche sur les pages sources…");
+        try {
+          const { covers, dishes, menu } = await data(sb.functions.invoke("sorties-enrich", {
+            body: { action: "illustrer_fiche", id, espace: ctx.space.id }
+          }));
+          if (menu || dishes.length) {
+            const previous = idea.restaurant_media || {};
+            await changeIdea({ restaurant_media: { menu: menu || previous.menu || null,
+              dishes: dishes.length ? dishes : previous.dishes || [] } });
+            restaurantMedia();
+          }
+          for (const item of covers) {
+            if (!E.safeUrl(item.url)) continue;
+            const row = el("li");
+            const choose = el("button", "Choisir comme couverture");
+            choose.type = "button";
+            row.append(E.visual(item.url), choose);
+            if (E.safeUrl(item.source)) row.append(external("Voir la source", item.source));
+            choose.addEventListener("click", async () => {
+              for (const button of choices.querySelectorAll("button")) button.disabled = true;
+              try {
+                await changeIdea({ image_path: item.url, illustrations_sources: covers });
+                await showIdea();
+                choices.replaceChildren();
+                E.message(feedback, "Couverture mise à jour.");
+              } catch {
+                E.message(feedback, "Impossible d’enregistrer la couverture.", true);
+              } finally {
+                for (const button of choices.querySelectorAll("button")) button.disabled = false;
+              }
+            });
+            choices.append(row);
+          }
+          E.message(feedback, choices.childElementCount ? "Choisis une couverture dans les résultats."
+            : (menu || dishes.length) ? "Menu ou photos de plats mis à jour." : "Aucune illustration exploitable sur les pages sources.");
+        } catch {
+          E.message(feedback, "Impossible de rechercher des illustrations pour le moment.", true);
+        } finally {
+          findIllustrations.disabled = false;
+        }
+      });
+    }
 
     if (photoEditing) {
       const extensions = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };

@@ -5,6 +5,7 @@ import { PNG } from "npm:pngjs@7.0.0";
 import { Buffer } from "node:buffer";
 import { exactDate, localEvents, importedSlot, https, MAX_PHOTO, normalize, reel, text, today, UUID } from "./extraction.ts";
 
+import { findIllustrations } from "./illustrations.ts";
 import { searchTavily } from "./tavily.ts";
 import { googleCarDestination, googleCarTrip } from "./route.ts";
 import { transcribeVideo } from "./video.ts";
@@ -539,10 +540,12 @@ async function processJob(job: Job) {
       : null;
     const reference = today();
     let lieu_depart = null;
+    let restaurant = false;
     if (job.espace_id && job.idee_id) {
-      const { data: idea } = await admin.from("sorties_idees").select("lieu_depart_id")
+      const { data: idea } = await admin.from("sorties_idees").select("lieu_depart_id,type_etablissement")
         .eq("espace_id", job.espace_id).eq("id", job.idee_id).maybeSingle();
       lieu_depart = await departureFor(job.espace_id, idea?.lieu_depart_id);
+      restaurant = idea?.type_etablissement === "restaurant";
     }
     const body = { type: job.type, contenu: job.contenu, lieu_depart, legende_reel: scraped?.caption,
       commentaires_auteur: scraped?.comments || undefined, qr: image?.qr };
@@ -631,9 +634,19 @@ async function processJob(job: Job) {
     const keyGoogle = Deno.env.get("GOOGLE_MAPS_ROUTES_API_KEY") || "";
     const destination = [result.adresse, result.ville].filter(Boolean).join(", ");
     const departure = lieu_depart ? [lieu_depart.ville, lieu_depart.pays].join(", ") : "Nyon, Suisse";
-    const trip = await googleCarTrip(departure, destination, keyGoogle);
+    const [trip, media] = await Promise.all([
+      googleCarTrip(departure, destination, keyGoogle),
+      deadline - Date.now() > 3_000
+        ? findIllustrations([result.site_reservation, job.type === "lien" ? https(job.contenu) : null],
+          [scraped?.thumbnail ?? null, result.image_url], restaurant || /^restaurants?$/i.test(result.categorie || ""),
+          Math.min(10_000, deadline - Date.now() - 1000)).catch(() => null)
+        : null,
+    ]);
     const schedule = importedSlot(result, trip);
-    const { error } = await finish({ ...result, parametres_creneau: trip ? schedule : null,
+    const { error } = await finish({ ...result, image_url: media?.covers[0]?.url ?? result.image_url,
+      illustrations_sources: media?.covers.length ? media.covers : null,
+      restaurant_media: media && (media.menu || media.dishes.length) ? { menu: media.menu, dishes: media.dishes } : null,
+      parametres_creneau: trip ? schedule : null,
       brouillon_creneau: schedule, proposition_creneau: schedule || result.proposition_creneau }, null);
     if (error) throw error;
   } catch (error) {
@@ -779,6 +792,18 @@ async function discoverIdeas(origin: string, espace: string, userId: string, pay
   }
 }
 
+async function illustrateIdea(origin: string, id: string, espace: string, userId: string) {
+  const { data: membership } = await admin.from("sorties_espace_membres").select("role")
+    .eq("espace_id", espace).eq("user_id", userId).in("role", ["owner", "membre"]).maybeSingle();
+  if (!membership) return reply(origin, { message: "Espace inaccessible." }, 403);
+  const { data: idea } = await admin.from("sorties_idees").select("source_url,site_reservation,image_path,type_etablissement,categorie")
+    .eq("espace_id", espace).eq("id", id).maybeSingle();
+  if (!idea) return reply(origin, { message: "Fiche inaccessible." }, 404);
+  const restaurant = idea.type_etablissement === "restaurant" || /^restaurants?$/i.test(idea.categorie || "");
+  const media = await findIllustrations([idea.site_reservation, idea.source_url], [https(idea.image_path)], restaurant).catch(() => null);
+  return media ? reply(origin, media) : reply(origin, { message: "Recherche d’illustrations indisponible." }, 422);
+}
+
 async function destinationTrip(origin: string, espace: string, ideaId: string, optionId: string, userId: string) {
   const { data: membership } = await admin.from("sorties_espace_membres").select("role")
     .eq("espace_id", espace).eq("user_id", userId).in("role", ["owner", "membre"]).maybeSingle();
@@ -828,6 +853,7 @@ Deno.serve(async (req) => {
   if (typeof id !== "string" || typeof espace !== "string" || !UUID.test(id) || !UUID.test(espace)) {
     return reply(origin, { message: "Import invalide." }, 400);
   }
+  if (payload.action === "illustrer_fiche") return illustrateIdea(origin, id, espace, user.id);
   if (payload.action === "recommander_creneau") return recommendSlot(origin, espace, user.id, id, payload.creneaux);
   if (payload.action === "destination_trajet") {
     const optionId = payload.option_id;
@@ -856,16 +882,12 @@ Deno.serve(async (req) => {
       || !photos.every((item) => typeof item === "string" && item.length <= 126) || (!contenu && type !== "photo")) {
       return reply(origin, { message: "Vérifiez le texte, le lien HTTPS ou la photo." }, 400);
     }
-    const { data, error } = await admin.rpc("sorties_creer_import", {
-      p_id: id, p_espace: espace, p_user: user.id, p_type: type, p_contenu: contenu, p_photos: photos,
+    const { data, error } = await admin.rpc(establishment ? "sorties_creer_import_etablissement" : "sorties_creer_import", {
+      p_id: id, p_espace: espace, p_user: user.id, p_type: type, p_contenu: contenu, p_photos: photos, ...(establishment ? { p_etablissement: establishment } : {}),
     });
     if (error || !data) return reply(origin, { message: "La fiche n’a pas pu être créée." }, error?.code === "42501" ? 403 : 400);
     fiche = data;
-    if (establishment) {
-      const { error: classificationError } = await admin.from("sorties_idees")
-        .update({ type_etablissement: establishment }).eq("id", fiche).eq("espace_id", espace);
-      if (classificationError) return reply(origin, { message: "Impossible de classer cette adresse pour le moment." }, 503);
-    }
+
   }
   const attempt = crypto.randomUUID();
   const now = new Date().toISOString();

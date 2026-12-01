@@ -176,16 +176,20 @@
     }
   }
 
-  function visual(path) {
+  function visual(path, alternatives = []) {
     const box = el("div", null, "visual");
-    const src = safeUrl(path);
-    if (src) {
+    const urls = [...new Set([path, ...alternatives].map(safeUrl).filter(Boolean))];
+    if (urls.length) {
       const img = el("img");
-      img.src = src;
       img.alt = "";
       img.loading = "lazy";
       img.referrerPolicy = "no-referrer";
-      img.addEventListener("error", () => img.remove(), { once: true });
+      img.addEventListener("error", () => {
+        const next = urls.shift();
+        if (next) img.src = next;
+        else img.remove();
+      });
+      img.src = urls.shift();
       box.append(img);
     }
     return box;
