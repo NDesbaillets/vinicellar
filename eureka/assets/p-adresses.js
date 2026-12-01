@@ -15,7 +15,7 @@
   const search = $("#address-search");
   const mapHost = $("#address-map");
   const mapStatus = $("#address-map-status");
-  let map, layer, generation = 0;
+  let map, mapsLoading, googleRejected = false, generation = 0;
 
   function coordinates(idea) {
     if (idea.lat != null && idea.lng != null) return Promise.resolve([Number(idea.lat), Number(idea.lng)]);
@@ -26,15 +26,63 @@
         .then(async (response) => {
           if (!response.ok) return null;
           const { features } = await response.json();
-          const match = features?.find(({ properties }) =>
-            A.normal(properties?.name) === A.normal(idea.titre)
-            && A.normal(properties?.city || properties?.town || properties?.village) === A.normal(idea.ville));
+          const match = features?.find(({ properties }) => {
+            const city = properties?.city || properties?.town || properties?.village || properties?.municipality;
+            if (A.normal(city) !== A.normal(idea.ville)) return false;
+            const street = A.normal(properties?.street);
+            const house = String(properties?.housenumber || "");
+            return A.normal(properties?.name) === A.normal(idea.titre) || (street && house &&
+              (A.normal(idea.adresse).includes(street + " " + house) || A.normal(idea.adresse).startsWith(house + " " + street)));
+          });
           const [lng, lat] = match?.geometry?.coordinates || [];
           return [lat, lng].every(Number.isFinite) ? [lat, lng] : null;
         }).catch(() => null);
       locationCache.set(idea.id, result);
     }
     return locationCache.get(idea.id);
+  }
+
+  async function openStreetMap() {
+    if (!window.L) await new Promise((resolve, reject) => {
+      const base = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/";
+      const styles = el("link");
+      styles.rel = "stylesheet";
+      styles.href = base + "leaflet.css";
+      document.head.append(styles);
+      const script = el("script");
+      const timer = setTimeout(() => reject(new Error("Carte de secours indisponible.")), 7000);
+      script.src = base + "leaflet.js";
+      script.onload = () => { clearTimeout(timer); resolve(); };
+      script.onerror = () => { clearTimeout(timer); reject(new Error("Carte de secours indisponible.")); };
+      document.head.append(script);
+    });
+    const map = L.map(mapHost, { scrollWheelZoom: false });
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    }).addTo(map);
+    const layer = L.layerGroup().addTo(map);
+    return {
+      clear: () => layer.clearLayers(),
+      add(point, title, kind, popup, refresh) {
+        const icon = mapMode ? L.divIcon({ className: "map-marker " + kind,
+          iconSize: [44, 44], iconAnchor: [22, 22], popupAnchor: [0, -16] }) : undefined;
+        const marker = L.marker(point, { title, alt: title, ...(icon ? { icon } : {}) }).addTo(layer);
+        const labelMarker = () => marker.getElement()?.setAttribute("aria-label", title);
+        marker.on("add", labelMarker);
+        labelMarker();
+        marker.bindPopup(popup(), { maxHeight: 380 });
+        marker.on("popupopen", async () => {
+          const content = await refresh();
+          if (marker.isPopupOpen()) marker.setPopupContent(content);
+        });
+        return () => marker.setPopupContent(popup());
+      },
+      fit(points) {
+        map.invalidateSize();
+        map.fitBounds(points, { padding: [24, 24], maxZoom: 15 });
+      },
+      hasPopup: () => layer.getLayers().some((marker) => marker.isPopupOpen()),
+    };
   }
 
   E.boot("adresses", async (ctx) => {
@@ -170,11 +218,10 @@
       }
       if (!visible.length) results.append(el("p", "Aucune adresse pour cette recherche."));
       mapHost.hidden = true;
-      layer?.clearLayers();
+      map?.clear();
       E.message(mapStatus, "");
       $("#map-legend").hidden = true;
       if ((!city && !mapMode) || !visible.length) return;
-      if (!window.L) return E.message(mapStatus, "La carte est indisponible. Les adresses restent affichées.");
       E.message(mapStatus, "Recherche des adresses sur la carte…");
       const known = visible.filter((idea) => idea.lat != null && idea.lng != null);
       const missing = visible.filter((idea) => idea.lat == null || idea.lng == null);
@@ -182,65 +229,79 @@
       let fitted = false;
       const locations = new Map();
 
-      function showPoints(batch) {
-        if (!batch.length) return;
+      async function loadMap() {
+        if (map) return map;
+        mapsLoading ||= (async () => {
+          if (!googleRejected && window.EurekaGoogleMap) {
+            try {
+              return await window.EurekaGoogleMap(mapHost, () => {
+                googleRejected = true;
+                map = mapsLoading = null;
+                mapHost.replaceChildren();
+                render();
+              });
+            } catch {
+              googleRejected = true;
+              mapHost.replaceChildren();
+            }
+          }
+          return openStreetMap();
+        })();
+        return map = await mapsLoading;
+      }
+
+      async function showPoints(batch) {
+        if (!batch.length || request !== generation) return;
         mapHost.hidden = false;
+        const engine = await loadMap();
+        if (request !== generation) return;
         $("#map-legend").hidden = !mapMode;
-        if (!map) {
-          map = L.map(mapHost, { scrollWheelZoom: false });
-          L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-            maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-          }).addTo(map);
-          layer = L.layerGroup().addTo(map);
-        }
-        map.invalidateSize();
         for (const { idea, point } of batch) {
-          const icon = mapMode ? L.divIcon({ className: "map-marker " + (A.kind(idea) || "activite"),
-            iconSize: [44, 44], iconAnchor: [22, 22], popupAnchor: [0, -16] }) : undefined;
           const key = point.join(",");
           if (locations.has(key)) {
             const atPoint = locations.get(key);
             atPoint.ideas.push(idea);
-            atPoint.marker.setPopupContent(atPoint.popup());
+            atPoint.update();
             continue;
           }
-          const marker = L.marker(point, { title: idea.titre, alt: idea.titre, ...(icon ? { icon } : {}) }).addTo(layer);
           const samePlace = [idea];
           function popup(signed = new Map()) {
             const content = el("div");
             content.append(...samePlace.map((entry) => card(entry, signed.get(entry.image_path) || E.safeUrl(entry.image_path))));
             return content;
           }
-          locations.set(key, { marker, ideas: samePlace, popup });
-          const labelMarker = () => marker.getElement()?.setAttribute("aria-label", idea.titre);
-          marker.on("add", labelMarker);
-          labelMarker();
-          marker.bindPopup(popup(), { maxHeight: 380 });
-          marker.on("popupopen", async () => {
-            if (!samePlace.some((entry) => entry.image_path)) return;
+          const update = engine.add(point, idea.titre, A.kind(idea) || "activite", popup, async () => {
             const photos = await E.signedPhotos(samePlace.map((entry) => entry.image_path)).catch(() => new Map());
-            if (marker.isPopupOpen()) marker.setPopupContent(popup(photos));
+            return popup(photos);
           });
+          locations.set(key, { ideas: samePlace, update });
         }
         if (!fitted) {
           fitted = true;
-          map.fitBounds(points.map(({ point }) => point), { padding: [24, 24], maxZoom: 15 });
+          engine.fit(points.map(({ point }) => point));
         }
       }
 
-      showPoints(points);
-      for (let i = 0; i < missing.length && request === generation; i += 4) {
-        const batch = await Promise.all(missing.slice(i, i + 4).map(async (idea) => ({ idea, point: await coordinates(idea) })));
+      try {
+        await showPoints(points);
+        for (let i = 0; i < missing.length && request === generation; i += 4) {
+          const batch = await Promise.all(missing.slice(i, i + 4).map(async (idea) => ({ idea, point: await coordinates(idea) })));
+          if (request !== generation) return;
+          const located = batch.filter(({ point }) => point);
+          points.push(...located);
+          await showPoints(located);
+        }
         if (request !== generation) return;
-        const located = batch.filter(({ point }) => point);
-        points.push(...located);
-        showPoints(located);
+        if (points.length && !map.hasPopup()) map.fit(points.map(({ point }) => point));
+        E.message(mapStatus, [
+          googleRejected && points.length ? "Google Maps indisponible · Carte OpenStreetMap affichée." : "",
+          points.length < visible.length ? "Les fiches sans position fiable restent disponibles dans la liste." : "",
+        ].filter(Boolean).join(" "));
+      } catch {
+        if (request !== generation) return;
+        mapHost.hidden = true;
+        E.message(mapStatus, "La carte est indisponible. Les fiches restent accessibles dans la liste.", true);
       }
-      if (request !== generation) return;
-      if (points.length && !layer.getLayers().some((marker) => marker.isPopupOpen())) {
-        map.fitBounds(points.map(({ point }) => point), { padding: [24, 24], maxZoom: 15 });
-      }
-      E.message(mapStatus, points.length < visible.length ? "Les fiches sans position fiable restent disponibles dans la liste." : "");
     }
 
     cityPicker.addEventListener("change", render);

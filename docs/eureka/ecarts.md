@@ -124,3 +124,9 @@ Appliquer `supabase/eureka-etape-17.sql` puis redéployer `sorties-enrich`. Le S
 L’import examine les métadonnées et images des pages d’origine et de réservation, puis les miniatures déjà obtenues. Les candidats retenus sont liés à leur source. Une couverture existante garde la priorité. Les fiches peuvent aussi lancer « Chercher des illustrations » et choisir une couverture. La recherche ajoute le lien vers le menu officiel et jusqu’à trois images identifiées comme plats lorsque la page le permet. Les images distantes restent des liens. Les fichiers que l’utilisateur peut réutiliser peuvent être ajoutés via l’import de photos existant.
 
 Appliquer `supabase/eureka-etape-18.sql`, puis redéployer `sorties-enrich` avant publication. La migration enregistre les sources et réunit la création et le classement des imports restaurant/hôtel dans une même transaction.
+
+## Carte interactive Google Maps
+
+La carte du recueil essaie Google Maps JavaScript avec la clé navigateur `GOOGLE_MAPS_JS_API_KEY`, ou avec la clé Embed existante si elle est aussi autorisée pour Maps JavaScript API. Configurer dans Google Cloud les restrictions de référent `https://vinicellar.ch/*` et `https://www.vinicellar.ch/*`, ainsi que Maps JavaScript API. La clé Routes demeure côté serveur. Si Google Maps refuse le chargement, la carte utilise OpenStreetMap. La liste reste accessible si aucun fond de carte ne répond.
+
+Redéployer `sorties-enrich` pour exposer la clé navigateur dédiée. Aucun SQL supplémentaire.
