@@ -541,14 +541,14 @@ async function processJob(job: Job) {
       : null;
     const reference = today();
     let lieu_depart = null;
-    let restaurant = false;
+    let establishment: string | null = null;
     if (job.espace_id && job.idee_id) {
       const { data: idea } = await admin.from("sorties_idees").select("lieu_depart_id,type_etablissement")
         .eq("espace_id", job.espace_id).eq("id", job.idee_id).maybeSingle();
       lieu_depart = await departureFor(job.espace_id, idea?.lieu_depart_id);
-      restaurant = idea?.type_etablissement === "restaurant";
+      establishment = idea?.type_etablissement || null;
     }
-    const body = { type: job.type, contenu: job.contenu, lieu_depart, legende_reel: scraped?.caption,
+    const body = { type: job.type, contenu: job.contenu, type_etablissement: establishment, lieu_depart, legende_reel: scraped?.caption,
       commentaires_auteur: scraped?.comments || undefined, qr: image?.qr };
     const extract = (source: unknown, mode: Mode = "fiche",
       timeout = instagram ? 28_000 : 55_000, evidence: Awaited<ReturnType<typeof webEvidence>> = []) => paid(job, "claude", claudeMax, () => {
@@ -635,20 +635,21 @@ async function processJob(job: Job) {
     const keyGoogle = Deno.env.get("GOOGLE_MAPS_ROUTES_API_KEY") || "";
     const destination = [result.adresse, result.ville].filter(Boolean).join(", ");
     const departure = lieu_depart ? [lieu_depart.ville, lieu_depart.pays].join(", ") : "Nyon, Suisse";
+    const isAddress = establishment === "hotel" || establishment === "restaurant";
     const [trip, media] = await Promise.all([
-      googleCarTrip(departure, destination, keyGoogle),
+      isAddress ? null : googleCarTrip(departure, destination, keyGoogle),
       deadline - Date.now() > 3_000
         ? findIllustrations([result.site_reservation, job.type === "lien" ? https(job.contenu) : null],
-          [scraped?.thumbnail ?? null, result.image_url], restaurant || /^restaurants?$/i.test(result.categorie || ""),
+          [scraped?.thumbnail ?? null, result.image_url], establishment === "restaurant" || (!establishment && /^restaurants?$/i.test(result.categorie || "")),
           Math.min(10_000, deadline - Date.now() - 1000)).catch(() => null)
         : null,
     ]);
-    const schedule = importedSlot(result, trip);
-    const { error } = await finish({ ...result, image_url: media?.covers[0]?.url ?? result.image_url,
+    const schedule = isAddress ? null : importedSlot(result, trip);
+    const { error } = await finish({ ...result, format: isAddress ? null : result.format, image_url: media?.covers[0]?.url ?? result.image_url,
       illustrations_sources: media?.covers.length ? media.covers : null,
       restaurant_media: media && (media.menu || media.dishes.length) ? { menu: media.menu, dishes: media.dishes } : null,
       parametres_creneau: trip ? schedule : null,
-      brouillon_creneau: schedule, proposition_creneau: schedule || result.proposition_creneau }, null);
+      brouillon_creneau: schedule, proposition_creneau: isAddress ? null : schedule || result.proposition_creneau }, null);
     if (error) throw error;
   } catch (error) {
     const reason = error instanceof ImportError ? error.message : "Enrichissement interrompu. La fiche reste à compléter.";
@@ -879,7 +880,7 @@ Deno.serve(async (req) => {
     fiche = existing.idee_id;
   } else {
     const establishment = payload.type_etablissement;
-    if (establishment != null && establishment !== "restaurant" && establishment !== "hotel") {
+    if (establishment != null && establishment !== "restaurant" && establishment !== "hotel" && establishment !== "activite") {
       return reply(origin, { message: "Type d’établissement invalide." }, 400);
     }
     const photos = payload.photos;

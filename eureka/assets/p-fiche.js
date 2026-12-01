@@ -691,7 +691,7 @@
     const planningAvailable = idea.parametres_creneau && typeof slots?.slot === "function"
       && (!destinationOptions.length || typeof slots.destinationPicker === "function");
     if (!planningAvailable) {
-      planForm.before(el("p", idea.parametres_creneau ? "Rouvre Eurêka pour actualiser la planification."
+      if (!addresses.kind(idea)) planForm.before(el("p", idea.parametres_creneau ? "Rouvre Eurêka pour actualiser la planification."
         : "Complète le créneau dans la modification de la fiche avant de planifier."));
       planForm.hidden = true;
     }

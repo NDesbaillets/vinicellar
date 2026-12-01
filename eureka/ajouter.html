@@ -14,7 +14,7 @@
   <script defer src="/assets/js/config.js"></script>
   <script defer src="/eureka/assets/eureka.js?v=28"></script>
   <script defer src="/eureka/assets/decouvertes.js?v=45"></script>
-  <script defer src="/eureka/assets/p-ajouter.js?v=46"></script>
+  <script defer src="/eureka/assets/p-ajouter.js?v=49"></script>
 </head>
 <body>
   <main id="main" class="editer">
@@ -24,6 +24,13 @@
     <h1>Ajouter une idée</h1>
   </header>
   <form id="quick-form" hidden>
+    <label>Que veux-tu ajouter ?
+      <select name="etablissement" required>
+        <option value="activite">Activité ou idée de sortie</option>
+        <option value="restaurant">Restaurant</option>
+        <option value="hotel">Hébergement ou hôtel</option>
+      </select>
+    </label>
     <label>Texte ou lien HTTPS <textarea name="source" maxlength="8000"></textarea></label>
     <p class="upload">Photos (JPEG, PNG ou WebP)</p>
     <input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
