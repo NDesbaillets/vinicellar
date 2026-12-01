@@ -118,3 +118,9 @@ Les deux sections utilisent les fiches et l’import existants. Le type de resta
 Les week-ends donnent accès aux adresses du recueil dans la ville concernée. Les restaurants utilisent le lien de réservation enregistré, notamment Zenchef ou aleno. Booking.com reçoit les dates connues et deux adultes. La disponibilité est vérifiée sur le site de réservation. Aucune API partenaire de réservation n’est configurée.
 
 Appliquer `supabase/eureka-etape-17.sql` puis redéployer `sorties-enrich`. Le SQL ajoute les champs des établissements et leurs droits de colonne. La RLS existante continue à s’appliquer.
+
+## Illustrations et menus
+
+L’import examine les métadonnées et images des pages d’origine et de réservation, puis les miniatures déjà obtenues. Les candidats retenus sont liés à leur source. Une couverture existante garde la priorité. Les fiches peuvent aussi lancer « Chercher des illustrations » et choisir une couverture. La recherche ajoute le lien vers le menu officiel et jusqu’à trois images identifiées comme plats lorsque la page le permet. Les images distantes restent des liens. Les fichiers que l’utilisateur peut réutiliser peuvent être ajoutés via l’import de photos existant.
+
+Appliquer `supabase/eureka-etape-18.sql`, puis redéployer `sorties-enrich` avant publication. La migration enregistre les sources et réunit la création et le classement des imports restaurant/hôtel dans une même transaction.

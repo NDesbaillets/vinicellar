@@ -27,7 +27,8 @@
     const target = E.url("fiche.html", { id: idea.id, espace: space });
     const article = E.link(null, target, "card");
     const image = el("div", null, "card-image");
-    image.append(E.visual(signed.get(idea.image_path) || idea.image_path));
+    image.append(E.visual(signed.get(idea.image_path) || idea.image_path,
+      Array.isArray(idea.illustrations_sources) ? idea.illustrations_sources.map((item) => item?.url) : []));
     if (idea.urgence >= 4) image.append(el("span", "Urgent", "badge"));
     const content = el("div");
     const metrics = el("p", null, "metrics");
@@ -77,7 +78,7 @@
     for (const type of ["restaurant", "hotel"]) {
       $("#" + type + "-section").href = E.url("adresses.html", { espace: space.id, type });
     }
-    const entries = (fields = "id,titre,accroche,categorie,type_etablissement,format,type_lieu,ville,distance_nyon_km,image_path,urgence,statut,meilleure_periode,saison_activite,modalite") =>
+    const entries = (fields = "id,titre,accroche,categorie,type_etablissement,format,type_lieu,ville,distance_nyon_km,image_path,illustrations_sources,urgence,statut,meilleure_periode,saison_activite,modalite") =>
       sb.from("sorties_idees").select(fields).eq("espace_id", space.id).is("fusionnee_dans", null).order("id");
     const [rows, scores] = await Promise.all([
       pages(entries),
