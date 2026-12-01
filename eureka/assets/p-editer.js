@@ -177,8 +177,10 @@
     $("#cancel").href = back;
     $("#idea-fields").append(...fields.map((definition) => field(definition, idea[definition[0]])),
       period(idea.meilleure_periode || []));
-    const kindField = field(["type_etablissement", "Section du recueil", { options: addresses.kinds }],
-      addresses.kind(idea) || (Object.hasOwn(addresses.kinds, params.get("etablissement")) ? params.get("etablissement") : ""));
+    const sections = { activite: "Activité ou idée de sortie", restaurant: "Restaurant", hotel: "Hébergement ou hôtel" };
+    const requestedSection = params.get("etablissement");
+    const kindField = field(["type_etablissement", "Section du recueil", { options: sections, default: "activite" }],
+      idea.type_etablissement || addresses.kind(idea) || (Object.hasOwn(sections, requestedSection) ? requestedSection : "activite"));
     const restaurant = el("fieldset", null, "wide fields");
     restaurant.append(el("legend", "Restaurant et distinctions"),
       ...restaurantFields.map((definition) => field(definition, definition[0] === "bib_gourmand"

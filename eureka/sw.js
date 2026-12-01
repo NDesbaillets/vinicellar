@@ -1,4 +1,4 @@
-const CACHE = "eureka-static-v48";
+const CACHE = "eureka-static-v49";
 const SCOPE = "/eureka/";
 const FILES = [
   "/eureka/", "/eureka/fiche.html", "/eureka/editer.html", "/eureka/ajouter.html", "/eureka/adresses.html", "/eureka/rappels.html", "/eureka/agendas.html", "/eureka/planification.html", "/eureka/hors-ligne.html",

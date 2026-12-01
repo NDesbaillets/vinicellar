@@ -132,3 +132,9 @@ La carte du recueil essaie Google Maps JavaScript avec la clé navigateur `GOOGL
 Redéployer `sorties-enrich` pour exposer la clé navigateur dédiée. Aucun SQL supplémentaire.
 
 La carte cherche d’abord une correspondance exacte en séparant l’adresse du nom de la fiche. Si elle ne trouve pas les coordonnées, elle affiche un repère indicatif dans la commune ou, pour une fiche sans destination, au lieu de départ. Les options géographiques sont affichées séparément avec leur libellé, notamment les stations de ski.
+
+## Choix de la section lors de l’ajout
+
+L’ajout rapide demande le type de fiche. Les entrées « Ajouter » des sections Restaurants et Hôtels présélectionnent le type et le sélecteur guide aussi les suggestions. Le classement choisi est conservé à l’import. L’import d’un restaurant ou d’un hébergement ne crée pas de format d’activité ou de créneau par défaut.
+
+Appliquer `supabase/eureka-etape-19.sql`, puis redéployer `sorties-enrich` avant de publier l’interface. Cette migration autorise la valeur explicite `activite` sur le champ de classement, sans modifier la RLS.

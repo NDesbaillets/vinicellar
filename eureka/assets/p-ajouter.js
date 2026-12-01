@@ -78,7 +78,8 @@
   });
   form.elements.source.addEventListener("input", () => { pending = null; });
 
-  async function setupSuggestions(ctx, establishment) {
+  async function setupSuggestions(ctx) {
+    const typePicker = form.elements.etablissement;
     const { places, principal } = await E.departureSettings(ctx);
     if (!principal) return;
     const discoveries = window.EurekaDiscoveries;
@@ -109,7 +110,8 @@
 
     function render() {
       const { departure, zone } = selection();
-      const key = zone === "" ? departure.id : departure.id + ":" + zone;
+      const establishment = typePicker.value;
+      const key = JSON.stringify([establishment, departure.id, zone]);
       const ready = zone === "" || !!zone;
       const result = ready && cache.get(key);
       other.hidden = picker.value !== "other";
@@ -155,6 +157,7 @@
       render();
     }
 
+    typePicker.addEventListener("change", render);
     picker.addEventListener("change", () => {
       locateRequest++;
       if (picker.value === "nearby") locate();
@@ -164,14 +167,15 @@
     button.addEventListener("click", async () => {
       const { departure, queryPlace, zone } = selection();
       if (zone !== "" && !zone) return;
-      const cacheKey = zone === "" ? departure.id : departure.id + ":" + zone;
+      const establishment = typePicker.value;
+      const cacheKey = JSON.stringify([establishment, departure.id, zone]);
       if (cache.get(cacheKey)?.loading) return;
       cache.set(cacheKey, { loading: true });
       render();
       try {
         const items = await discoveries.find(scope, { lieu_depart_id: departure.id, inspiration: true,
           ...(zone ? { zone_recherche: zone } : {}),
-          ...(establishment ? { type_etablissement: establishment } : {}),
+          ...(establishment !== "activite" ? { type_etablissement: establishment } : {}),
           sources: discoveries.searchSources(key, queryPlace, establishment) });
         cache.set(cacheKey, { items: items.slice(0, 10) });
         if (establishment === "restaurant" && items.length) {
@@ -191,9 +195,16 @@
     if (!ctx.editor) throw new E.UserError("Cet espace est en lecture seule pour votre compte.");
     const scope = { espace: ctx.space.id };
     $("#cancel-top").href = E.url("", scope);
-    const typeEtablissement = ["restaurant", "hotel"].includes(E.params.get("etablissement")) ? E.params.get("etablissement") : null;
-    $("#manual").href = E.url("editer.html", { ...scope, etablissement: typeEtablissement });
-    if (typeEtablissement) $("h1").textContent = typeEtablissement === "restaurant" ? "Ajouter un restaurant" : "Ajouter un hôtel";
+    const typePicker = form.elements.etablissement;
+    const requested = E.params.get("etablissement");
+    if (["activite", "restaurant", "hotel"].includes(requested)) typePicker.value = requested;
+    const updateType = () => {
+      $("#manual").href = E.url("editer.html", { ...scope, etablissement: typePicker.value });
+      $("h1").textContent = { activite: "Ajouter une idée", restaurant: "Ajouter un restaurant",
+        hotel: "Ajouter un hébergement" }[typePicker.value];
+    };
+    typePicker.addEventListener("change", updateType);
+    updateType();
     E.bind(form, $("#quick-status"), async (fields) => {
       if (busy) return;
       const input = fields.get("source").trim();
@@ -202,7 +213,7 @@
       if (!input && !selected.length) throw new E.UserError("Saisissez un texte, un lien ou ajoutez une photo.");
       busy = true;
       renderPhotos();
-      const controls = [form.elements.source, $("#choose-photos"), $("#camera"), $("#paste")];
+      const controls = [typePicker, form.elements.source, $("#choose-photos"), $("#camera"), $("#paste")];
       controls.forEach((control) => { control.disabled = true; });
       try {
         pending ||= { id: crypto.randomUUID(), paths: [] };
@@ -216,7 +227,7 @@
           pending.paths[i] = key;
         }
         const { idee_id } = await E.data(sb.functions.invoke("sorties-enrich", {
-          body: { id: pending.id, espace: ctx.space.id, type, contenu: url || input, photos: pending.paths, ...(typeEtablissement ? { type_etablissement: typeEtablissement } : {}) },
+          body: { id: pending.id, espace: ctx.space.id, type, contenu: url || input, photos: pending.paths, type_etablissement: fields.get("etablissement") },
         }));
         if (!idee_id) throw new Error();
         try { sessionStorage.removeItem(draftKey); } catch { /* Stockage facultatif. */ }
@@ -229,6 +240,6 @@
       }
     }, "L’ajout est indisponible. Réessayez ou créez l’idée à la main.");
     form.hidden = false;
-    setupSuggestions(ctx, typeEtablissement).catch(() => {});
+    setupSuggestions(ctx).catch(() => {});
   });
 })();

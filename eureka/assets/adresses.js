@@ -5,10 +5,11 @@
   const normal = (value) => (value || "").normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr").trim();
 
   function kind(idea) {
+    if (idea.type_etablissement === "activite") return null;
     if (idea.type_etablissement) return idea.type_etablissement;
     const category = normal(idea.categorie);
     if (/^(restaurants?|cafes?|brunch|street.food|bistronomique|gastronomique)$/.test(category)) return "restaurant";
-    if (/^hotels?$/.test(category)) return "hotel";
+    if (/^(hotels?|hebergements?)$/.test(category)) return "hotel";
     return null;
   }
 
