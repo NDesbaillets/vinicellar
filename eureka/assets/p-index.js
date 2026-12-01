@@ -74,12 +74,16 @@
     if (ctx.editor) E.cleanDeletedPhotos(ctx).then((clean) => {
       if (clean && status === "photos") E.message(notice, messages.supprimee);
     }).catch(() => {});
-    const entries = (fields = "id,titre,accroche,categorie,format,type_lieu,ville,distance_nyon_km,image_path,urgence,statut,meilleure_periode,saison_activite,modalite") =>
+    for (const type of ["restaurant", "hotel"]) {
+      $("#" + type + "-section").href = E.url("adresses.html", { espace: space.id, type });
+    }
+    const entries = (fields = "id,titre,accroche,categorie,type_etablissement,format,type_lieu,ville,distance_nyon_km,image_path,urgence,statut,meilleure_periode,saison_activite,modalite") =>
       sb.from("sorties_idees").select(fields).eq("espace_id", space.id).is("fusionnee_dans", null).order("id");
-    const [ideas, scores] = await Promise.all([
+    const [rows, scores] = await Promise.all([
       pages(entries),
       pages(() => sb.from("sorties_scores_couple").select("idee_id,score").eq("espace_id", space.id).order("idee_id"))
     ]);
+    const ideas = rows.filter((idea) => navStatus === "faite" || !window.EurekaAddresses.kind(idea));
     const byId = new Map(scores.map((row) => [row.idee_id, row.score]));
     const categories = [...new Set(ideas.map((idea) => idea.categorie).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
     E.options(form.elements.format, E.formats, "Tous");

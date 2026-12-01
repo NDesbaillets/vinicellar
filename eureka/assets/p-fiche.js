@@ -282,7 +282,29 @@
     if (!idea) return E.ideaGone(ctx);
     const scope = { espace: ctx.space.id };
     const { places, principal } = await E.departureSettings(ctx).catch(() => ({ places: [] }));
-    $(".back").href = E.url("", scope);
+    const addresses = window.EurekaAddresses;
+    const addressType = E.params.get("adresses");
+    const back = $(".back");
+    back.href = Object.hasOwn(addresses.kinds, addressType)
+      ? E.url("adresses.html", { ...scope, type: addressType, ville: E.params.get("ville"), arrivee: E.params.get("arrivee"), depart: E.params.get("depart") })
+      : E.url("", scope);
+    if (Object.hasOwn(addresses.kinds, addressType)) {
+      let start;
+      window.addEventListener("touchstart", (event) => {
+        const point = event.touches[0];
+        start = event.touches.length === 1 && point.clientX <= 28 ? { x: point.clientX, y: point.clientY } : null;
+      }, { passive: true });
+      window.addEventListener("touchend", (event) => {
+        if (!start) return;
+        const point = event.changedTouches[0];
+        if (point.clientX - start.x > 80 && Math.abs(point.clientY - start.y) < 45) {
+          if (document.referrer.startsWith(location.origin + "/eureka/adresses.html")) window.history.back();
+          else location.assign(back.href);
+        }
+        start = null;
+      }, { passive: true });
+      window.addEventListener("touchcancel", () => { start = null; }, { passive: true });
+    }
     $("#edit").href = E.url("editer.html", { ...scope, id });
     $("#complete-idea").href = $("#edit").href + "#completer-ia";
     let photoEditing = false;
@@ -318,6 +340,11 @@
       document.title = idea.titre + " · Eurêka";
       const departure = places.find((place) => place.id === idea.lieu_depart_id) || places.find((place) => place.par_defaut);
       details(idea, departure?.nom || "Nyon");
+      const profile = $("#restaurant-profile");
+      const badges = addresses.distinctions(idea);
+      const labels = [addresses.types[idea.type_restaurant], ...(idea.styles_cuisine || [])].filter(Boolean);
+      profile.replaceChildren(el("p", labels.join(" · ")), badges);
+      profile.hidden = addresses.kind(idea) !== "restaurant" || (!labels.length && !badges.childElementCount);
       map(idea);
     }
     await showIdea();
@@ -422,6 +449,11 @@
       statusForm.elements.statut.value = idea.statut;
       const departure = places.find((place) => place.id === idea.lieu_depart_id) || places.find((place) => place.par_defaut);
       details(idea, departure?.nom || "Nyon");
+      const profile = $("#restaurant-profile");
+      const badges = addresses.distinctions(idea);
+      const labels = [addresses.types[idea.type_restaurant], ...(idea.styles_cuisine || [])].filter(Boolean);
+      profile.replaceChildren(el("p", labels.join(" · ")), badges);
+      profile.hidden = addresses.kind(idea) !== "restaurant" || (!labels.length && !badges.childElementCount);
     }
 
     async function scores() {
@@ -622,6 +654,11 @@
         ? { ...idea, ville: saved.destination, destination: saved.destination, lat: option?.lat ?? option?.trajet_google?.lat,
           lng: option?.lng ?? option?.trajet_google?.lng } : idea;
       window.EurekaWeather?.(weatherIdea, date || next?.date_cible, principal);
+      const weekend = $("#weekend-addresses");
+      const rangeToUse = date && range ? range : saved?.debut_planifie ? slots.eventSlot(saved) : null;
+      const links = addresses.forWeekend(weatherIdea, ctx.space.id, rangeToUse, date || next?.date_cible);
+      weekend.hidden = !links.length;
+      $(".actions", weekend).replaceChildren(...links);
       plannedRange.textContent = range ? (settings.demi_journee_flexible
         ? "Une demi-journée libre sera recherchée à cette date." : slots.describe(range)) : "";
     }

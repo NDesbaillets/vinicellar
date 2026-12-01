@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#9A4A2B">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co https://photon.komoot.io; img-src 'self' https:; style-src 'self' https://cdn.jsdelivr.net; font-src 'self'; frame-src https://www.openstreetmap.org; base-uri 'none'; form-action 'self'">
+  <title>Adresses · Eurêka</title>
+  <link rel="manifest" href="/eureka/manifest.webmanifest?v=39">
+  <link rel="icon" href="/eureka/assets/monogramme.svg?v=39" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/eureka/assets/apple-touch-icon.png?v=39">
+  <link rel="stylesheet" href="/eureka/assets/eureka.css?v=42">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
+  <script defer src="/assets/js/config.js"></script>
+  <script defer src="/eureka/assets/eureka.js?v=28"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script defer src="/eureka/assets/adresses.js?v=42"></script>
+  <script defer src="/eureka/assets/p-adresses.js?v=42"></script>
+</head>
+<body>
+  <main id="main">
+    <p id="state" role="status">Chargement…</p>
+    <header class="masthead">
+      <a id="address-back" class="button" href="/eureka/">← Recueil</a>
+      <h1 id="addresses-title">Adresses</h1>
+    </header>
+    <section id="addresses" hidden>
+      <div class="actions">
+        <label class="grow">Rechercher <input id="address-search" type="search" placeholder="Nom, ville ou cuisine"></label>
+        <a class="button" id="address-add" hidden>Ajouter</a>
+      </div>
+      <label>Destination <select id="address-city"></select></label>
+      <p id="address-booking" hidden></p>
+      <div id="address-map" class="address-map" hidden aria-label="Carte des établissements"></div>
+      <p id="address-map-status" role="status"></p>
+      <div id="address-results"></div>
+    </section>
+  </main>
+  <nav id="nav" class="nav" aria-label="Eurêka" hidden></nav>
+</body>
+</html>

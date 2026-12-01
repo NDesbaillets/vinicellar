@@ -657,6 +657,12 @@
           actions.append(button);
         }
         row.append(name, el("small", [draft.entry.idea.destination, slots.describe(draft.range)].filter(Boolean).join(" · ")), label, actions);
+        const links = window.EurekaAddresses?.forWeekend(draft.entry.idea, scope.espace, draft.range, draft.day);
+        if (links?.length) {
+          const addresses = el("div", null, "actions");
+          addresses.append(...links);
+          row.append(addresses);
+        }
         return row;
       }));
     }

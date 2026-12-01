@@ -9,11 +9,12 @@
   <link rel="manifest" href="/eureka/manifest.webmanifest?v=39">
   <link rel="icon" href="/eureka/assets/monogramme.svg?v=39" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/eureka/assets/apple-touch-icon.png?v=39">
-  <link rel="stylesheet" href="/eureka/assets/eureka.css?v=40">
+  <link rel="stylesheet" href="/eureka/assets/eureka.css?v=42">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
   <script defer src="/assets/js/config.js"></script>
   <script defer src="/eureka/assets/eureka.js?v=23"></script>
-  <script defer src="/eureka/assets/p-index.js?v=23"></script>
+  <script defer src="/eureka/assets/adresses.js?v=42"></script>
+  <script defer src="/eureka/assets/p-index.js?v=42"></script>
 </head>
 <body>
   <main id="main" class="index">
@@ -22,6 +23,10 @@
     <h1 class="brand"><img src="/eureka/assets/monogramme.svg?v=39" width="54" height="48" alt=""><span>Eurêka&nbsp;!</span></h1>
     <label id="space-picker" hidden>Espace <select id="space"></select></label>
   </header>
+  <div class="actions" id="address-sections">
+    <a class="button" id="restaurant-section" href="/eureka/adresses.html?type=restaurant">Restaurants</a>
+    <a class="button" id="hotel-section" href="/eureka/adresses.html?type=hotel">Hôtels</a>
+  </div>
   <p id="listing-notice" role="status"></p>
   <section id="annual-tasks" hidden>
     <h2>À planifier chaque année</h2>

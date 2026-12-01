@@ -183,7 +183,9 @@
     if (!ctx.editor) throw new E.UserError("Cet espace est en lecture seule pour votre compte.");
     const scope = { espace: ctx.space.id };
     $("#cancel-top").href = E.url("", scope);
-    $("#manual").href = E.url("editer.html", scope);
+    const typeEtablissement = ["restaurant", "hotel"].includes(E.params.get("etablissement")) ? E.params.get("etablissement") : null;
+    $("#manual").href = E.url("editer.html", { ...scope, etablissement: typeEtablissement });
+    if (typeEtablissement) $("h1").textContent = typeEtablissement === "restaurant" ? "Ajouter un restaurant" : "Ajouter un hôtel";
     E.bind(form, $("#quick-status"), async (fields) => {
       if (busy) return;
       const input = fields.get("source").trim();
@@ -206,7 +208,7 @@
           pending.paths[i] = key;
         }
         const { idee_id } = await E.data(sb.functions.invoke("sorties-enrich", {
-          body: { id: pending.id, espace: ctx.space.id, type, contenu: url || input, photos: pending.paths },
+          body: { id: pending.id, espace: ctx.space.id, type, contenu: url || input, photos: pending.paths, ...(typeEtablissement ? { type_etablissement: typeEtablissement } : {}) },
         }));
         if (!idee_id) throw new Error();
         try { sessionStorage.removeItem(draftKey); } catch { /* Stockage facultatif. */ }
