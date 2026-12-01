@@ -9,14 +9,14 @@
   <link rel="manifest" href="/eureka/manifest.webmanifest?v=39">
   <link rel="icon" href="/eureka/assets/monogramme.svg?v=39" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/eureka/assets/apple-touch-icon.png?v=39">
-  <link rel="stylesheet" href="/eureka/assets/eureka.css?v=42">
+  <link rel="stylesheet" href="/eureka/assets/eureka.css?v=46">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
   <script defer src="/assets/js/config.js"></script>
   <script defer src="/eureka/assets/eureka.js?v=28"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
   <script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script defer src="/eureka/assets/adresses.js?v=42"></script>
-  <script defer src="/eureka/assets/p-adresses.js?v=42"></script>
+  <script defer src="/eureka/assets/adresses.js?v=46"></script>
+  <script defer src="/eureka/assets/p-adresses.js?v=46"></script>
 </head>
 <body>
   <main id="main">
@@ -30,9 +30,16 @@
         <label class="grow">Rechercher <input id="address-search" type="search" placeholder="Nom, ville ou cuisine"></label>
         <a class="button" id="address-add" hidden>Ajouter</a>
       </div>
-      <label>Destination <select id="address-city"></select></label>
+      <div class="fields map-filters">
+        <label>Destination <select id="address-city"></select></label>
+        <label id="map-kind-label" hidden>Type <select id="map-kind"></select></label>
+        <label id="map-category-label" hidden>Catégorie <select id="map-category"></select></label>
+      </div>
       <p id="address-booking" hidden></p>
       <div id="address-map" class="address-map" hidden aria-label="Carte des établissements"></div>
+      <div id="map-legend" class="actions" hidden>
+        <span>● Activités</span><span>● Restaurants</span><span>● Hôtels</span>
+      </div>
       <p id="address-map-status" role="status"></p>
       <div id="address-results"></div>
     </section>
