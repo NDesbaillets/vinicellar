@@ -130,3 +130,5 @@ Appliquer `supabase/eureka-etape-18.sql`, puis redéployer `sorties-enrich` avan
 La carte du recueil essaie Google Maps JavaScript avec la clé navigateur `GOOGLE_MAPS_JS_API_KEY`, ou avec la clé Embed existante si elle est aussi autorisée pour Maps JavaScript API. Configurer dans Google Cloud les restrictions de référent `https://vinicellar.ch/*` et `https://www.vinicellar.ch/*`, ainsi que Maps JavaScript API. La clé Routes demeure côté serveur. Si Google Maps refuse le chargement, la carte utilise OpenStreetMap. La liste reste accessible si aucun fond de carte ne répond.
 
 Redéployer `sorties-enrich` pour exposer la clé navigateur dédiée. Aucun SQL supplémentaire.
+
+La carte cherche d’abord une correspondance exacte en séparant l’adresse du nom de la fiche. Si elle ne trouve pas les coordonnées, elle affiche un repère indicatif dans la commune ou, pour une fiche sans destination, au lieu de départ. Les options géographiques sont affichées séparément avec leur libellé, notamment les stations de ski.
