@@ -848,8 +848,9 @@ Deno.serve(async (req) => {
     // Cette clé est publique par conception et limitée à Maps Embed et au référent du site.
     const embedKey = Deno.env.get("GOOGLE_MAPS_EMBED_API_KEY")?.trim() || "";
     const routesKey = Deno.env.get("GOOGLE_MAPS_ROUTES_API_KEY")?.trim();
-    return reply(origin, { google_maps_embed_key: /^AIza[A-Za-z0-9_-]{35}$/.test(embedKey)
-      && embedKey !== routesKey ? embedKey : null });
+    const mapsKey = Deno.env.get("GOOGLE_MAPS_JS_API_KEY")?.trim() || "";
+    const publicBrowserKey = (key: string) => /^AIza[A-Za-z0-9_-]{35}$/.test(key) && key !== routesKey ? key : null;
+    return reply(origin, { google_maps_embed_key: publicBrowserKey(embedKey), google_maps_js_key: publicBrowserKey(mapsKey) });
   }
   const { id, espace, type } = payload || {};
   if (payload?.action === "decouvrir" && typeof espace === "string" && UUID.test(espace)) {
