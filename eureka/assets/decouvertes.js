@@ -37,8 +37,17 @@
     } catch { return []; }
   }
 
-  function searchSources(departureKey, place) {
-    return [...new Set([...recommendedSources(place).map(sourceKey), ...customSources(departureKey, place)])];
+  function searchSources(departureKey, place, establishment) {
+    const city = eventKey({ titre: place.ville }).split("|")[0];
+    const regionalRestaurants = /\b(nyon|geneve|lausanne|morges|rolle|gland|coppet|vevey|montreux|riviera|vaud|suisse romande|lavaux|leman)\b/.test(city);
+    const swiss = /\b(suisse|switzerland|valais|zermatt)\b/.test(eventKey({ titre: [place.ville, place.pays].filter(Boolean).join(" ") }).split("|")[0])
+      || regionalRestaurants;
+    const restaurants = establishment !== "restaurant" ? [] : [
+      swiss ? "https://guide.michelin.com/ch/fr/restaurants" : "https://guide.michelin.com/",
+      swiss ? "https://www.gaultmillau.ch/fr/restaurants" : "https://www.gaultmillau.com/",
+      ...(regionalRestaurants ? ["https://mona-mona.com/"] : [])
+    ];
+    return [...new Set([...restaurants, ...recommendedSources(place), ...customSources(departureKey, place)].map(sourceKey).filter(Boolean))];
   }
 
   async function find(scope, request, earlier = []) {
@@ -60,13 +69,13 @@
     });
   }
 
-  function card(item, scope, departure, official) {
+  function card(item, scope, departure, official, establishment) {
     const row = el("li", null, "discovery-card");
     const host = new URL(item.source).hostname.replace(/^www\./, "");
     const source = E.link((official ? "Source officielle · " : "Source · ") + host, item.source, "button");
     source.target = "_blank";
     source.rel = "noopener noreferrer";
-    const editor = E.url("editer.html", { ...scope, depart: departure.id }) + "#decouverte=" + encodeURIComponent(JSON.stringify(item));
+    const editor = E.url("editer.html", { ...scope, depart: departure.id, etablissement: establishment }) + "#decouverte=" + encodeURIComponent(JSON.stringify(item));
     const actions = el("div", null, "actions");
     actions.append(source, E.link("Ajouter au recueil", editor, "button"));
     row.append(el("h3", item.titre), el("p", [item.date && E.date(item.date), item.ville].filter(Boolean).join(" · ")),

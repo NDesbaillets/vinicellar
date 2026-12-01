@@ -78,7 +78,7 @@
   });
   form.elements.source.addEventListener("input", () => { pending = null; });
 
-  async function setupSuggestions(ctx) {
+  async function setupSuggestions(ctx, establishment) {
     const { places, principal } = await E.departureSettings(ctx);
     if (!principal) return;
     const discoveries = window.EurekaDiscoveries;
@@ -116,7 +116,7 @@
       button.hidden = !!result?.items?.length;
       E.message(output, result?.loading ? "Recherche sur les sites de référence…"
         : result?.error || (result?.items?.length === 0 ? "Aucune nouvelle idée trouvée pour ce lieu." : ""), !!result?.error);
-      list.replaceChildren(...(result?.items || []).map((item) => discoveries.card(item, scope, departure, false)));
+      list.replaceChildren(...(result?.items || []).map((item) => discoveries.card(item, scope, departure, false, establishment)));
     }
 
     async function locate() {
@@ -168,7 +168,8 @@
       try {
         const items = await discoveries.find(scope, { lieu_depart_id: departure.id, inspiration: true,
           ...(zone ? { zone_recherche: zone } : {}),
-          sources: discoveries.searchSources(key, queryPlace) });
+          ...(establishment ? { type_etablissement: establishment } : {}),
+          sources: discoveries.searchSources(key, queryPlace, establishment) });
         cache.set(cacheKey, { items: items.slice(0, 10) });
       } catch (error) {
         const response = await error.context?.json?.().catch(() => null);
@@ -221,6 +222,6 @@
       }
     }, "L’ajout est indisponible. Réessayez ou créez l’idée à la main.");
     form.hidden = false;
-    setupSuggestions(ctx).catch(() => {});
+    setupSuggestions(ctx, typeEtablissement).catch(() => {});
   });
 })();
