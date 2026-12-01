@@ -40,7 +40,13 @@
   function searchSources(departureKey, place, establishment) {
     const city = eventKey({ titre: place.ville }).split("|")[0];
     const regionalRestaurants = /\b(nyon|geneve|lausanne|morges|rolle|gland|coppet|vevey|montreux|riviera|vaud|suisse romande|lavaux|leman)\b/.test(city);
-    const restaurants = establishment === "restaurant" && regionalRestaurants ? ["https://mona-mona.com/"] : [];
+    const swiss = /\b(suisse|switzerland|valais|zermatt)\b/.test(eventKey({ titre: [place.ville, place.pays].filter(Boolean).join(" ") }).split("|")[0])
+      || regionalRestaurants;
+    const restaurants = establishment !== "restaurant" ? [] : [
+      swiss ? "https://guide.michelin.com/ch/fr/restaurants" : "https://guide.michelin.com/",
+      swiss ? "https://www.gaultmillau.ch/fr/restaurants" : "https://www.gaultmillau.com/",
+      ...(regionalRestaurants ? ["https://mona-mona.com/"] : [])
+    ];
     return [...new Set([...restaurants, ...recommendedSources(place), ...customSources(departureKey, place)].map(sourceKey).filter(Boolean))];
   }
 

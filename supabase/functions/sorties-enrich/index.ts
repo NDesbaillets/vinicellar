@@ -270,7 +270,7 @@ Sinon, propose jusqu’à six événements ou visites datées dans la période d
 La demande indique le premier et le dernier jour autorisés et les dates à exclure.
 Cherche dans les agendas municipaux et touristiques ou sur le site de l’organisateur, avec au plus trois recherches.
 Examine d’abord les extraits web fournis. Utilise-les comme pistes, puis contrôle la date et l’organisateur en cas de doute.
-Pour type_etablissement restaurant, propose uniquement des restaurants, cafés ou adresses de restauration. Mona Mona peut inspirer les recherches en Suisse romande quand la source est fournie. Pour type_etablissement hotel, propose uniquement des hébergements.
+Pour type_etablissement restaurant, propose uniquement des restaurants, cafés ou adresses de restauration. Consulte les pages régionales du Guide Michelin et de GaultMillau quand elles figurent parmi les sources. Mona Mona peut inspirer les recherches en Suisse romande quand la source est fournie. Ne déduis aucune distinction du seul fait qu’une adresse est citée par un guide. Pour type_etablissement hotel, propose uniquement des hébergements.
 La demande peut contenir des sources à privilégier. Utilise leur domaine ou leur URL comme indices de recherche, et élargis à d’autres sites officiels si nécessaire.
 Pour un départ à Nyon, La Torpille peut inspirer des idées de loisirs et de visites dans la région lausannoise. En mode planification, utilise le site de l’organisateur pour établir la date et donner le lien final. En mode inspiration, une page descriptive d’un site de référence est également recevable.
 Les URL deja_vus ont déjà été proposées : cherche d’autres événements. Si cette liste est renseignée, varie les requêtes (communes proches et catégories différentes).
@@ -763,7 +763,7 @@ async function discoverIdeas(origin: string, espace: string, userId: string, pay
     }
     const lieu_depart = await departureFor(espace, typeof lieu_depart_id === "string" ? lieu_depart_id : null);
     if (!lieu_depart) return reply(origin, { message: "Lieu de départ inaccessible." }, 404);
-    const sources = sourceList(payload.sources, 7), deja_vus = sourceList(payload.deja_vus, 24);
+    const sources = sourceList(payload.sources, 10), deja_vus = sourceList(payload.deja_vus, 24);
     const zone = text(payload.zone_recherche, 100);
     if (payload.zone_recherche != null && (!zone || !inspiration)) {
       return reply(origin, { message: "Zone de recherche invalide." }, 400);
