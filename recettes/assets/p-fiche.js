@@ -149,7 +149,7 @@
   const BK = "ar.base." + r.id;
   const gramsOf = (l) => (l.unit === "g" || l.unit === "kg") && Number(l.quantity) > 0 ? Number(l.quantity) * (l.unit === "kg" ? 1000 : 1) : 0;
   const base = (() => { try { const b = JSON.parse(localStorage.getItem(BK) || "null"); const l = b && lines.find((x) => x.id === b.id); return l && gramsOf(l) && b.g > 0 ? { id: b.id, g: b.g } : null; } catch (e) { return null; } })();
-  const baseFactor = () => (base ? base.g / gramsOf(lines.find((x) => x.id === base.id)) : null);
+  const baseFactor = () => view.base.g / gramsOf(lines.find((x) => x.id === view.base.id));
   const setBase = (b) => { view.base = b; try { b ? localStorage.setItem(BK, JSON.stringify(b)) : localStorage.removeItem(BK); } catch (e) {} };
   view.base = base;
   const wanted = () => (r.servings != null ? (view.base ? Math.max(1, Math.min(99, Math.round(r.servings * baseFactor()))) : (view.portions || r.servings)) : null);
