@@ -213,9 +213,9 @@
   }
   function portionsHtml() {
     if (r.servings == null) {
-      return editor && !r.deleted_at
+      return baseHtml() + (editor && !r.deleted_at
         ? `<form id="po-form" class="po po-vide" novalidate><label for="po-n">Indiquez le nombre de portions</label><div class="po-saisie"><input id="po-n" name="n" type="number" inputmode="numeric" min="1" max="99" step="1" autocomplete="off"><button class="btn" type="submit">Enregistrer</button></div><p class="aide">Les quantités pourront alors être ajustées au nombre de convives.</p><p class="msg" id="po-msg" role="status" aria-live="polite"></p></form>`
-        : `<p class="muted italique">Nombre de portions non indiqué : les quantités ne peuvent pas être ajustées.</p>`;
+        : view.base ? "" : `<p class="muted italique">Nombre de portions non indiqué : les quantités ne peuvent pas être ajustées.</p>`);
     }
     const w = wanted(), diff = w !== r.servings;
     return `${baseHtml()}<div class="po"><span class="libelle" id="po-lib">Portions</span><div class="po-ctrl" role="group" aria-labelledby="po-lib">
