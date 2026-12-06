@@ -544,7 +544,7 @@
   // Retour en arrière par balayage vers la droite (utile dans l'app installée, sans geste natif).
   function swipeBack(fallback) {
     const standalone = navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
-    let t0 = null, moving = false;
+    let t0 = null, moving = false, pts = [];
     const page = document.querySelector("main") || document.body;
     const reset = () => { page.style.transition = "transform .2s ease, opacity .2s ease"; page.style.transform = ""; page.style.opacity = ""; };
     const blocked = (el) => {
@@ -559,11 +559,12 @@
       // Dans Safari, le bord gauche appartient au geste natif : on le laisse.
       t0 = e.touches.length === 1 && (standalone || t.clientX > 24) && !blocked(e.target) && !document.querySelector("dialog[open]")
         ? { x: t.clientX, y: t.clientY } : null;
-      moving = false;
+      moving = false; pts = [[t.clientX, e.timeStamp]];
     }, { passive: true });
     document.addEventListener("touchmove", (e) => {
       if (!t0) return;
       const t = e.touches[0], dx = t.clientX - t0.x, dy = t.clientY - t0.y;
+      pts.push([t.clientX, e.timeStamp]); if (pts.length > 3) pts.shift();
       if (!moving) {
         if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { t0 = null; return; }
         if (dx > 12 && dx > Math.abs(dy) * 1.5) moving = true; else return;
@@ -574,7 +575,8 @@
     }, { passive: true });
     const end = (e) => {
       if (!t0) return;
-      const dx = e.changedTouches[0].clientX - t0.x, go = moving && dx > 90;
+      const dx = e.changedTouches[0].clientX - t0.x, a = pts[0], b = pts[pts.length - 1];
+      const vx = a && b && b[1] > a[1] ? (b[0] - a[0]) / (b[1] - a[1]) : 0, go = moving && (dx > 90 || (dx > 30 && vx > 0.5));
       t0 = null; moving = false;
       if (!go) { reset(); return; }
       page.style.transition = "transform .15s ease, opacity .15s ease";
