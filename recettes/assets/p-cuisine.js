@@ -27,8 +27,9 @@
   document.title = `${r.title} · Mode cuisine`;
   const pReq = Math.round(Number(qs.get("p")));
   const portions = r.servings != null ? (pReq > 0 && pReq <= 99 ? pReq : r.servings) : null;
-  const factor = portions != null ? AR.portionFactor(portions, r.servings) : 1;
-  const back = `/recettes/fiche.html?id=${encodeURIComponent(r.id)}${portions != null && portions !== r.servings ? "&p=" + portions : ""}`;
+  const fReq = Number(qs.get("f")); // facteur issu d'un poids de départ (fiche) ; la fiche le retrouve en mémoire locale
+  const factor = fReq > 0 ? fReq : portions != null ? AR.portionFactor(portions, r.servings) : 1;
+  const back = `/recettes/fiche.html?id=${encodeURIComponent(r.id)}${!(fReq > 0) && portions != null && portions !== r.servings ? "&p=" + portions : ""}`;
   $("#cu-titre").textContent = r.title;
   $("#cu-quit").href = back; $("#cu-quit").textContent = "← Fiche";
   main.setAttribute("tabindex", "-1"); main.setAttribute("aria-live", "polite");
@@ -133,7 +134,7 @@
       const q = l.quantity != null ? `<span class="qte">${esc(sc.text)}</span>` : `<span class="qte inconnue">${esc(l.precision || "q.b.")}</span>`;
       return `<li class="ing"><span class="nom">${esc(l.label_original)}${l.quantity != null && l.precision ? ` <span class="prec">(${esc(l.precision)})</span>` : ""}${l.optional ? ` <span class="prec">(facultatif)</span>` : ""}</span><span class="guide" aria-hidden="true"></span>${q}</li>`;
     };
-    const head = portions != null ? `<p class="po-note">Quantités pour ${portions} portion${portions > 1 ? "s" : ""}${portions !== r.servings ? ` (recette prévue pour ${r.servings})` : ""}.</p>` : "";
+    const head = fReq > 0 ? `<p class="po-note">Quantités ajustées à votre poids de départ (recette prévue pour ${r.servings != null ? r.servings + " portions" : "la quantité d'origine"}).</p>` : portions != null ? `<p class="po-note">Quantités pour ${portions} portion${portions > 1 ? "s" : ""}${portions !== r.servings ? ` (recette prévue pour ${r.servings})` : ""}.</p>` : "";
     return head + (groups.map((g) => `${g.g ? `<h3 class="groupe">${esc(g.g)}</h3>` : ""}<ul class="ingredients">${g.items.map(item).join("")}</ul>`).join("") || `<p class="muted italique">Aucun ingrédient saisi.</p>`);
   }
   function openIng() {

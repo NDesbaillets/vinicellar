@@ -145,8 +145,15 @@
   if (+qs.get("p") > 0) view.portions = Math.min(99, Math.round(+qs.get("p")));
   const jr = { open: qs.get("journal") === "1", editing: null, rating: null, busy: false };
   const studioBusy = { on: false };
-  const wanted = () => (r.servings != null ? (view.portions || r.servings) : null);
-  const factor = () => (r.servings != null ? AR.portionFactor(wanted(), r.servings) : 1);
+  // Poids de départ (ex. 850 g de foie gras) : fixe le facteur à la place des portions. Mémorisé par recette, sur cet appareil.
+  const BK = "ar.base." + r.id;
+  const gramsOf = (l) => (l.unit === "g" || l.unit === "kg") && Number(l.quantity) > 0 ? Number(l.quantity) * (l.unit === "kg" ? 1000 : 1) : 0;
+  const base = (() => { try { const b = JSON.parse(localStorage.getItem(BK) || "null"); const l = b && lines.find((x) => x.id === b.id); return l && gramsOf(l) && b.g > 0 ? { id: b.id, g: b.g } : null; } catch (e) { return null; } })();
+  const baseFactor = () => (base ? base.g / gramsOf(lines.find((x) => x.id === base.id)) : null);
+  const setBase = (b) => { view.base = b; try { b ? localStorage.setItem(BK, JSON.stringify(b)) : localStorage.removeItem(BK); } catch (e) {} };
+  view.base = base;
+  const wanted = () => (r.servings != null ? (view.base ? Math.max(1, Math.min(99, Math.round(r.servings * baseFactor()))) : (view.portions || r.servings)) : null);
+  const factor = () => (view.base ? baseFactor() : r.servings != null ? AR.portionFactor(wanted(), r.servings) : 1);
 
   const alertText = AR.alertText;
   const alerts = (Array.isArray(r.alerts) ? r.alerts : []).map(alertText).filter(Boolean);
@@ -176,7 +183,7 @@
   }
 
 
-  const cuisineHref = () => `/recettes/cuisine.html?id=${encodeURIComponent(r.id)}${r.servings != null && view.portions ? "&p=" + view.portions : ""}`;
+  const cuisineHref = () => `/recettes/cuisine.html?id=${encodeURIComponent(r.id)}${view.base ? "&f=" + baseFactor().toFixed(4) : r.servings != null && view.portions ? "&p=" + view.portions : ""}`;
   const KIND = { origine: "Origine", perso: "Personnelle", cuisson: "Cuisson", studio: "Studio", illustration: "Illustration", page: "Page" };
   const who = (uid) => (uid === ctx.user.id ? "Vous" : people[uid] || "Un membre");
 
@@ -195,6 +202,15 @@
   const fmtDate_ = (d) => AR.fmtDay(d);
 
   // ---- portions
+  function baseHtml() {
+    const ws = lines.filter(gramsOf);
+    if (!ws.length) return "";
+    if (view.base) {
+      const l = lines.find((x) => x.id === view.base.id);
+      return `<p class="po-note">Calculé pour ${esc(String(view.base.g).replace(".", ","))} g de ${esc(l.label_original)} (recette : ${esc(AR.scaleQty(l.quantity, l.unit, null, 1).text)}), soit environ ${wanted()} portions. <button type="button" class="btn lien" data-base="reset">Revenir aux portions</button></p>`;
+    }
+    return `<form id="base-form" class="po-saisie" novalidate><select name="id" aria-label="Ingrédient de départ">${ws.map((l) => `<option value="${esc(l.id)}">${esc(l.label_original)}</option>`).join("")}</select><input name="g" type="number" inputmode="decimal" min="1" step="any" placeholder="Poids (g)" aria-label="Poids disponible en grammes"><button class="btn" type="submit">Calculer</button></form>`;
+  }
   function portionsHtml() {
     if (r.servings == null) {
       return editor && !r.deleted_at
@@ -202,7 +218,7 @@
         : `<p class="muted italique">Nombre de portions non indiqué : les quantités ne peuvent pas être ajustées.</p>`;
     }
     const w = wanted(), diff = w !== r.servings;
-    return `<div class="po"><span class="libelle" id="po-lib">Portions</span><div class="po-ctrl" role="group" aria-labelledby="po-lib">
+    return `${baseHtml()}<div class="po"><span class="libelle" id="po-lib">Portions</span><div class="po-ctrl" role="group" aria-labelledby="po-lib">
       <button type="button" class="po-b" data-po="-1" aria-label="Une portion de moins"${w <= 1 ? " disabled" : ""}>−</button>
       <output class="po-val" id="po-val" aria-live="polite">${w}</output>
       <button type="button" class="po-b" data-po="1" aria-label="Une portion de plus"${w >= 99 ? " disabled" : ""}>+</button></div>
@@ -645,8 +661,10 @@
         return null;
       });
     }
+    if (e.target.closest("[data-base]")) { setBase(null); return void refreshPortions(); }
     const po = e.target.closest("[data-po]");
     if (po && r.servings != null) {
+      setBase(null);
       const k = po.dataset.po, cur = wanted();
       view.portions = k === "reset" ? null : Math.max(1, Math.min(99, cur + Number(k)));
       return void refreshPortions(k === "reset" ? "1" : k);
@@ -680,6 +698,13 @@
   });
   main.addEventListener("submit", async (e) => {
     if (e.target.id === "cook-form") { e.preventDefault(); return void submitCook(e.target); }
+    if (e.target.id === "base-form") {
+      e.preventDefault();
+      const f = e.target, g = Number(f.g.value);
+      if (!(g > 0)) return void f.g.focus();
+      setBase({ id: f.id.value, g });
+      return void refreshPortions();
+    }
     if (e.target.id === "po-form") {
       e.preventDefault();
       const f = e.target, n = Number(f.n.value), out = $("#po-msg");
