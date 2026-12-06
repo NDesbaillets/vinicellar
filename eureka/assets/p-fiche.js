@@ -290,23 +290,7 @@
       ? E.url("adresses.html", { ...scope, type: addressType, ville: E.params.get("ville"), q: E.params.get("q"), genre: E.params.get("genre"), categorie: E.params.get("categorie"), arrivee: E.params.get("arrivee"), depart: E.params.get("depart") })
       : E.url("", scope);
     if (fromMap) back.textContent = "← Carte";
-    if (fromMap || Object.hasOwn(addresses.kinds, addressType)) {
-      let start;
-      window.addEventListener("touchstart", (event) => {
-        const point = event.touches[0];
-        start = event.touches.length === 1 && point.clientX <= 28 ? { x: point.clientX, y: point.clientY } : null;
-      }, { passive: true });
-      window.addEventListener("touchend", (event) => {
-        if (!start) return;
-        const point = event.changedTouches[0];
-        if (point.clientX - start.x > 80 && Math.abs(point.clientY - start.y) < 45) {
-          if (document.referrer.startsWith(location.origin + "/eureka/adresses.html")) window.history.back();
-          else location.assign(back.href);
-        }
-        start = null;
-      }, { passive: true });
-      window.addEventListener("touchcancel", () => { start = null; }, { passive: true });
-    }
+    E.swipeBack(() => back.href);
     $("#edit").href = E.url("editer.html", { ...scope, id });
     $("#complete-idea").href = $("#edit").href + "#completer-ia";
     let photoEditing = false;

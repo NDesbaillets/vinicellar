@@ -472,9 +472,63 @@
     });
   }
 
+  // Retour par balayage vers la droite (adapté de recettes) : suit le doigt, puis history.back() ou getTarget().
+  function swipeBack(getTarget) {
+    const standalone = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let t0 = null, moving = false, pts = [];
+    const page = document.querySelector("main") || document.body;
+    const reset = () => { page.style.transition = calm ? "none" : "transform .2s ease, opacity .2s ease"; page.style.transform = ""; page.style.opacity = ""; };
+    const blocked = (el) => {
+      for (; el && el !== document.body; el = el.parentElement) {
+        if (el.matches && el.matches("input,textarea,select,[contenteditable],[data-no-swipe],dialog")) return true;
+        if (el.scrollWidth > el.clientWidth + 2 && /(auto|scroll)/.test(getComputedStyle(el).overflowX)) return true;
+      }
+      return false;
+    };
+    document.addEventListener("touchstart", (e) => {
+      const t = e.touches[0];
+      // Hors mode standalone, le bord gauche appartient au geste natif du navigateur.
+      t0 = e.touches.length === 1 && (standalone || t.clientX > 24) && !blocked(e.target) && !document.querySelector("dialog[open]")
+        ? { x: t.clientX, y: t.clientY } : null;
+      moving = false; pts = [[t.clientX, e.timeStamp]];
+    }, { passive: true });
+    document.addEventListener("touchmove", (e) => {
+      if (!t0) return;
+      const t = e.touches[0], dx = t.clientX - t0.x, dy = t.clientY - t0.y;
+      pts.push([t.clientX, e.timeStamp]); if (pts.length > 3) pts.shift();
+      if (!moving) {
+        if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { t0 = null; return; }
+        if (dx > 12 && dx > Math.abs(dy) * 1.5) moving = true; else return;
+      }
+      if (calm) return;
+      page.style.transition = "none";
+      page.style.transform = `translateX(${Math.max(0, dx) * 0.6}px)`;
+      page.style.opacity = String(1 - Math.min(dx, 300) / 900);
+    }, { passive: true });
+    const end = (e) => {
+      if (!t0) return;
+      const dx = e.changedTouches[0].clientX - t0.x, a = pts[0], b = pts[pts.length - 1];
+      const vx = a && b && b[1] > a[1] ? (b[0] - a[0]) / (b[1] - a[1]) : 0, go = moving && (dx > 90 || (dx > 30 && vx > 0.5));
+      t0 = null; moving = false;
+      if (!go) { reset(); return; }
+      const leave = () => {
+        if (document.referrer.startsWith(location.origin + "/eureka/") && history.length > 1) history.back(); else location.assign(getTarget());
+        setTimeout(reset, 400); // si la page reste affichée (bfcache)
+      };
+      if (calm) { leave(); return; }
+      page.style.transition = "transform .15s ease, opacity .15s ease";
+      page.style.transform = "translateX(100%)"; page.style.opacity = "0";
+      setTimeout(leave, 150);
+    };
+    document.addEventListener("touchend", end, { passive: true });
+    document.addEventListener("touchcancel", () => { if (t0) { t0 = null; moving = false; reset(); } }, { passive: true });
+    window.addEventListener("pageshow", reset);
+  }
+
   window.Eureka = {
     sb, $, params, formats, statuts, modalites, mois, number, currency, el, link, url, safeUrl,
     visual, signedPhotos, options, date, meta, data, pages, message, bind, UserError, mustUpdate, boot, ideaById,
-    ideaGone, watchIdea, cleanDeletedPhotos, renderDescription, withoutVerificationLabels, saisons, clipboardPhotos, annualSeasons, seasonOccurrences, seasonLabel, annualPlanningTasks, departurePlaces, departureSettings, swissDay, calendarCoverage, unscheduleButton
+    ideaGone, watchIdea, cleanDeletedPhotos, renderDescription, withoutVerificationLabels, saisons, clipboardPhotos, annualSeasons, seasonOccurrences, seasonLabel, annualPlanningTasks, departurePlaces, departureSettings, swissDay, calendarCoverage, unscheduleButton, swipeBack
   };
 })();

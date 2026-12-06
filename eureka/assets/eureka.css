@@ -29,15 +29,22 @@
   --filet: #D8CFC7;
   --encre: #211C19;
   --doux: #6B5F57;
+  --filet-2: #c9b9ac;
+  --voile: rgb(33 28 25 / 55%);
+  --ombre-marqueur: #211c1980;
+  --marqueur-lieu: #39736d;
+  --marqueur-hotel: #465789;
   --titre: "Cormorant Garamond", Georgia, serif;
   --texte: Jost, system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+html, body { overflow-x: clip; }
 body { margin: 0; background: var(--ivoire); color: var(--encre); font: 15px/1.5 var(--texte); }
 main { max-width: 980px; margin: auto; padding: 0 24px calc(100px + env(safe-area-inset-bottom)); }
 h1, h2, h3, p { margin: 0; }
 h1, h3, .card h2 { font: 400 38px/1.02 var(--titre); overflow-wrap: anywhere; }
+h1, h2, h3, .card h2, .place-map-header h3 { text-wrap: balance; }
 a { color: inherit; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button, .button, summary, input, select, textarea { min-height: 44px; }
@@ -45,7 +52,15 @@ button, .button {
   display: inline-flex; align-items: center; justify-content: center; text-align: center;
   background: var(--papier); border: 1px solid var(--doux); text-decoration: none; padding: 8px 14px; cursor: pointer;
 }
-button:disabled { opacity: .65; cursor: wait; }
+button:disabled { background: var(--ivoire); color: var(--doux); border-color: var(--filet); opacity: .65; cursor: not-allowed; }
+button[aria-busy=true] { cursor: wait; }
+button, .button, a { transition: color .15s, background-color .15s, border-color .15s; }
+@media (prefers-reduced-motion: no-preference) {
+  button:not(:disabled):active, .button:active { transform: scale(.97); transition: transform 100ms ease-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
 :focus-visible { outline: 2px solid var(--terre); outline-offset: 3px; }
 input, select, textarea { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--doux); background: var(--papier); border-radius: 0; }
 textarea { min-height: 96px; resize: vertical; }
@@ -136,8 +151,8 @@ section h2 { margin-bottom: 12px; }
   background: var(--papier);
 }
 .place-map-header {
-  padding: 12px 16px;
-  border-left: 3px solid var(--terre);
+  padding: 12px 16px 12px 18px;
+  border-left: 1px solid var(--terre);
   background: var(--ivoire);
   overflow-wrap: anywhere;
 }
@@ -224,7 +239,7 @@ section h2 { margin-bottom: 12px; }
   background: var(--papier);
   color: var(--encre);
 }
-#delete-idea dialog::backdrop { background: rgb(33 28 25 / 55%); }
+#delete-idea dialog::backdrop { background: var(--voile); }
 #delete-idea form { margin-top: 16px; gap: 12px; }
 .delete-status:not(:empty), #listing-notice:not(:empty) { margin: 10px 0; }
 .photo-form { margin-top: 12px; }
@@ -323,7 +338,7 @@ section h2 { margin-bottom: 12px; }
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
   gap: .5rem;
 }
-.weather-days li { padding: .5rem; border: 1px solid var(--border, #c9b9ac); }
+.weather-days li { padding: .5rem; border: 1px solid var(--border, var(--filet-2)); }
 .weather-summary { display: flex; align-items: center; gap: .5rem; margin-top: .25rem; }
 .weather-summary small { overflow-wrap: anywhere; }
 .weather-icon { flex: none; }
@@ -378,11 +393,11 @@ section h2 { margin-bottom: 12px; }
 .map-marker { display: grid; place-items: center; }
 .map-marker::before {
   content: ""; width: 20px; height: 20px; border: 2px solid white; border-radius: 50%;
-  box-shadow: 0 1px 5px #211c1980; background: #39736d;
+  box-shadow: 0 1px 5px var(--ombre-marqueur); background: var(--marqueur-lieu);
 }
-.map-marker.restaurant::before { background: #9a4a2b; }
-.map-marker.hotel::before { background: #465789; }
+.map-marker.restaurant::before { background: var(--terre); }
+.map-marker.hotel::before { background: var(--marqueur-hotel); }
 #map-legend { gap: 6px 14px; }
-#map-legend span { color: #39736d; }
-#map-legend span:nth-child(2) { color: #9a4a2b; }
-#map-legend span:nth-child(3) { color: #465789; }
+#map-legend span { color: var(--marqueur-lieu); }
+#map-legend span:nth-child(2) { color: var(--terre); }
+#map-legend span:nth-child(3) { color: var(--marqueur-hotel); }
