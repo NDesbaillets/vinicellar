@@ -29,6 +29,7 @@
   const portions = r.servings != null ? (pReq > 0 && pReq <= 99 ? pReq : r.servings) : null;
   const fReq = Number(qs.get("f")); // facteur issu d'un poids de départ (fiche) ; la fiche le retrouve en mémoire locale
   const factor = fReq > 0 ? fReq : portions != null ? AR.portionFactor(portions, r.servings) : 1;
+  const fNote = `<p class="po-note">Quantités ajustées à votre poids de départ (recette prévue pour ${r.servings != null ? r.servings + " portions" : "la quantité d'origine"}).</p>`;
   const back = `/recettes/fiche.html?id=${encodeURIComponent(r.id)}${!(fReq > 0) && portions != null && portions !== r.servings ? "&p=" + portions : ""}`;
   $("#cu-titre").textContent = r.title;
   $("#cu-quit").href = back; $("#cu-quit").textContent = "← Fiche";
@@ -85,7 +86,7 @@
     }
     const st = steps[i], ql = stepLines(st.text || "");
     const run = timers.find((t) => t.step === i);
-    main.innerHTML = `<div class="cu-etape-lib"><span class="cu-num" aria-hidden="true">${i + 1}</span><span class="cu-sur">Étape ${i + 1} sur ${steps.length}</span></div>
+    main.innerHTML = `${fReq > 0 ? fNote : ""}<div class="cu-etape-lib"><span class="cu-num" aria-hidden="true">${i + 1}</span><span class="cu-sur">Étape ${i + 1} sur ${steps.length}</span></div>
       <p class="cu-texte"><span class="sr-only">Étape ${i + 1}. </span>${esc(st.text || "")}</p>
       ${ql.length ? `<ul class="cu-qtes" aria-label="Quantités de cette étape">${ql.map((l) => `<li class="cu-q">${qtyHtml(l)}<span class="cu-q-n">${esc(l.label_original)}${l.optional ? ` <small class="muted">(facultatif)</small>` : ""}</span></li>`).join("")}</ul>` : ""}
       ${st.timer_seconds ? `<button type="button" class="btn cu-minut" data-timer="${i}"${run ? " disabled" : ""}>${run ? "Minuteur lancé" : "Lancer le minuteur : " + esc(fmtDur(st.timer_seconds))}</button>` : ""}`;
@@ -134,7 +135,7 @@
       const q = l.quantity != null ? `<span class="qte">${esc(sc.text)}</span>` : `<span class="qte inconnue">${esc(l.precision || "q.b.")}</span>`;
       return `<li class="ing"><span class="nom">${esc(l.label_original)}${l.quantity != null && l.precision ? ` <span class="prec">(${esc(l.precision)})</span>` : ""}${l.optional ? ` <span class="prec">(facultatif)</span>` : ""}</span><span class="guide" aria-hidden="true"></span>${q}</li>`;
     };
-    const head = fReq > 0 ? `<p class="po-note">Quantités ajustées à votre poids de départ (recette prévue pour ${r.servings != null ? r.servings + " portions" : "la quantité d'origine"}).</p>` : portions != null ? `<p class="po-note">Quantités pour ${portions} portion${portions > 1 ? "s" : ""}${portions !== r.servings ? ` (recette prévue pour ${r.servings})` : ""}.</p>` : "";
+    const head = fReq > 0 ? fNote : portions != null ? `<p class="po-note">Quantités pour ${portions} portion${portions > 1 ? "s" : ""}${portions !== r.servings ? ` (recette prévue pour ${r.servings})` : ""}.</p>` : "";
     return head + (groups.map((g) => `${g.g ? `<h3 class="groupe">${esc(g.g)}</h3>` : ""}<ul class="ingredients">${g.items.map(item).join("")}</ul>`).join("") || `<p class="muted italique">Aucun ingrédient saisi.</p>`);
   }
   function openIng() {
