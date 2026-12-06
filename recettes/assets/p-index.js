@@ -13,7 +13,15 @@
     } catch { /* stockage indisponible */ }
     return "recettes";
   }
-  const st = { statut: "toutes", course: "", cat: "", q: "", book: AR.getBookPref(), mode: "mots", type: initialType() };
+  // Retour arrière depuis une fiche : on retrouve la recherche et la position (sessionStorage, seulement sur retour/avance).
+  const SK = "ar.carnet", TYPES = ["recettes", "bases", "astuces", "menus"];
+  const navEntry = performance.getEntriesByType("navigation")[0];
+  let back = null;
+  if (navEntry && navEntry.type === "back_forward") { try { back = JSON.parse(sessionStorage.getItem(SK) || "null"); } catch { /* ignoré */ } }
+  const st = { statut: "toutes", course: "", cat: "", q: "", book: AR.getBookPref(), mode: "mots", type: back && TYPES.includes(back.type) ? back.type : initialType() };
+  window.addEventListener("pagehide", () => {
+    try { sessionStorage.setItem(SK, JSON.stringify({ q: st.mode === "question" ? "" : st.q, statut: st.statut, course: st.course, cat: st.cat, type: st.type, y: window.scrollY })); } catch { /* stockage indisponible */ }
+  });
   const msg = $("#msg"), liste = $("#liste");
 
   // ---- sélecteurs
@@ -35,6 +43,11 @@
     $("#course-preferences").hidden = st.type !== "recettes" || st.course !== "preferences";
   }
   $("#cat").insertAdjacentHTML("beforeend", Object.entries(AR.TIP_CATS).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join(""));
+  if (back) {
+    st.q = back.q || ""; st.statut = back.statut || "toutes"; st.cat = back.cat || "";
+    if ([...$("#course").options].some((o) => o.value === back.course)) st.course = back.course;
+    $("#course").value = st.course; $("#cat").value = st.cat; $("#q").value = st.q; syncStatut();
+  }
   function fillBooks() {
     if (st.book !== "all" && !books.some((b) => b.id === st.book)) st.book = "all";
     $("#book").innerHTML = `<option value="all">Tous</option>` + books.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join("");
@@ -382,5 +395,5 @@
   AR.ceSoir($("#ce-soir"), { books, user: ctx.user, getBook: () => (st.book === "all" ? AR.getBookPref() : st.book) });
   loadInvites();
   syncType(false);
-  load();
+  load().then(() => { if (back && back.y > 0) window.scrollTo(0, back.y); });
 })();
