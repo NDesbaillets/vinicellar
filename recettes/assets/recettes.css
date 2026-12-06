@@ -277,6 +277,7 @@ input[type=radio]{width:24px;height:24px;min-height:0;padding:0;accent-color:var
 .po-vide{display:block;background:var(--note);border:1px solid var(--filet);padding:16px 18px}
 .po-saisie{display:flex;gap:10px;margin-top:6px}
 .po-saisie input{max-width:120px}
+.po-saisie select{flex:1;min-width:0}
 .po-saisie .btn{flex:none}
 
 .ga-liste{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:22px 16px}

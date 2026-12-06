@@ -209,7 +209,7 @@
       const l = lines.find((x) => x.id === view.base.id);
       return `<p class="po-note">Calculé pour ${esc(String(view.base.g).replace(".", ","))} g de ${esc(l.label_original)} (recette : ${esc(AR.scaleQty(l.quantity, l.unit, null, 1).text)}), soit environ ${wanted()} portions. <button type="button" class="btn lien" data-base="reset">Revenir aux portions</button></p>`;
     }
-    return `<form id="base-form" class="po-saisie" novalidate><select name="id" aria-label="Ingrédient de départ">${ws.map((l) => `<option value="${esc(l.id)}">${esc(l.label_original)}</option>`).join("")}</select><input name="g" type="number" inputmode="decimal" min="1" step="any" placeholder="Poids (g)" aria-label="Poids disponible en grammes"><button class="btn" type="submit">Calculer</button></form>`;
+    return `<form id="base-form" class="po-saisie" novalidate><select name="line" aria-label="Ingrédient de départ">${ws.map((l) => `<option value="${esc(l.id)}">${esc(l.label_original)}</option>`).join("")}</select><input name="g" type="number" inputmode="decimal" min="1" step="any" placeholder="Poids (g)" aria-label="Poids disponible en grammes"><button class="btn" type="submit">Calculer</button></form>`;
   }
   function portionsHtml() {
     if (r.servings == null) {
@@ -222,7 +222,7 @@
       <button type="button" class="po-b" data-po="-1" aria-label="Une portion de moins"${w <= 1 ? " disabled" : ""}>−</button>
       <output class="po-val" id="po-val" aria-live="polite">${w}</output>
       <button type="button" class="po-b" data-po="1" aria-label="Une portion de plus"${w >= 99 ? " disabled" : ""}>+</button></div>
-      ${diff ? `<p class="po-note">Recette prévue pour ${r.servings}. <button type="button" class="btn lien" data-po="reset">Revenir à ${r.servings}</button></p>` : ""}</div>`;
+      ${diff && !view.base ? `<p class="po-note">Recette prévue pour ${r.servings}. <button type="button" class="btn lien" data-po="reset">Revenir à ${r.servings}</button></p>` : ""}</div>`;
   }
   const mountOutils = () => { if (window.ARFicheOutils) window.ARFicheOutils.mount({ ctx, r: () => r, lines: () => lines, wanted, editor, member: !!book }); };
   function refreshPortions(focusKey) {
@@ -702,7 +702,7 @@
       e.preventDefault();
       const f = e.target, g = Number(f.g.value);
       if (!(g > 0)) return void f.g.focus();
-      setBase({ id: f.id.value, g });
+      setBase({ id: f.line.value, g });
       return void refreshPortions();
     }
     if (e.target.id === "po-form") {
