@@ -52,7 +52,7 @@ button, .button {
   display: inline-flex; align-items: center; justify-content: center; text-align: center;
   background: var(--papier); border: 1px solid var(--doux); text-decoration: none; padding: 8px 14px; cursor: pointer;
 }
-button:disabled { background: var(--ivoire); color: var(--doux); border-color: var(--filet); opacity: .65; cursor: not-allowed; }
+button:disabled { background: var(--ivoire); color: var(--doux); border-color: var(--filet); cursor: not-allowed; }
 button[aria-busy=true] { cursor: wait; }
 button, .button, a { transition: color .15s, background-color .15s, border-color .15s; }
 @media (prefers-reduced-motion: no-preference) {
@@ -145,6 +145,7 @@ section h2 { margin-bottom: 12px; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .row dd { margin: 0; text-align: right; }
 .row a, .list a, .occurrence a { display: inline-flex; align-items: center; min-height: 44px; color: var(--terre); }
+#options li a { min-width: 44px; justify-content: center; }
 .place-map {
   margin-top: 22px;
   border: 1px solid var(--filet);

@@ -503,7 +503,7 @@
       }
       if (calm) return;
       page.style.transition = "none";
-      page.style.transform = `translateX(${Math.max(0, dx) * 0.6}px)`;
+      page.style.transform = `translateX(${Math.max(0, dx)}px)`;
       page.style.opacity = String(1 - Math.min(dx, 300) / 900);
     }, { passive: true });
     const end = (e) => {
