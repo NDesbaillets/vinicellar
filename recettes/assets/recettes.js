@@ -33,7 +33,14 @@
     return mk(String(v), small, smallKey);
   }
   // Quantité affichée pour une ligne : { text, num, unit, changed }. `changed` faux = valeur d'origine telle quelle.
-  function scaleQty(quantity, unit, precision, factor) {
+  // Arrondi fin (facteur issu d'un poids de départ) : g au dixième / gramme / 5 g, cl au demi-cl.
+  function fineG(Q) {
+    if (Q < 20) return mk(dec1(Math.round(Q * 10 + EPS) / 10), "g", "g");
+    if (Q < 100) return mk(String(Math.round(Q + EPS)), "g", "g");
+    const v = Math.round(Q / 5 + EPS) * 5;
+    return v >= 1000 ? mk(dec1(v / 1000), "kg", "kg") : mk(String(v), "g", "g");
+  }
+  function scaleQty(quantity, unit, precision, factor, fine) {
     const q = quantity == null || quantity === "" ? null : Number(quantity);
     const f = Number(factor);
     const orig = () => {
@@ -53,6 +60,9 @@
       const h = roundHalfUp(Q * 2) / 2;
       return mk(fmtHalf(h), plural(unit, h), unit);
     }
+    if (fine && unit === "g") return fineG(Q);
+    if (fine && unit === "cl") return Q < 10 ? mk(dec1(Math.round(Q * 2 + EPS) / 2), "cl", "cl") : mk(String(Math.round(Q + EPS)), "cl", "cl");
+    if (fine && unit === "kg" && Q < 1) return fineG(Q * 1000);
     if (unit === "g") return metric(Q, "kg", "g", "g", "kg");
     if (unit === "ml") return metric(Q, "l", "ml", "ml", "l");
     if (unit === "cl") {

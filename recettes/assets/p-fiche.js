@@ -162,11 +162,12 @@
 
   function ingHtml(l) {
     const hasQty = l.quantity != null;
-    const sc = AR.scaleQty(l.quantity, l.unit, l.precision, factor());
+    const sc = AR.scaleQty(l.quantity, l.unit, l.precision, factor(), !!view.base);
+    const longP = !hasQty && (l.precision || "").length > 14;
     const qte = hasQty
       ? `<span class="qte${sc.changed ? " ajustee" : ""}">${esc(sc.text)}</span>`
-      : `<span class="qte inconnue">${esc(l.precision || "q.b.")}</span>`;
-    const prec = hasQty && l.precision ? ` <span class="prec">(${esc(l.precision)})</span>` : "";
+      : `<span class="qte inconnue">${longP ? "q.b." : esc(l.precision || "q.b.")}</span>`;
+    const prec = (hasQty || longP) && l.precision ? ` <span class="prec">(${esc(l.precision)})</span>` : "";
     const opt = l.optional ? ` <span class="prec">(facultatif)</span>` : "";
     return `<li class="ing"><span class="nom">${esc(l.label_original)}${prec}${opt}</span><span class="guide" aria-hidden="true"></span>${qte}</li>`;
   }
@@ -207,9 +208,9 @@
     if (!ws.length) return "";
     if (view.base) {
       const l = lines.find((x) => x.id === view.base.id);
-      return `<p class="po-note">Calculé pour ${esc(String(view.base.g).replace(".", ","))} g de ${esc(l.label_original)} (recette : ${esc(AR.scaleQty(l.quantity, l.unit, null, 1).text)}), soit environ ${wanted()} portions. <button type="button" class="btn lien" data-base="reset">Revenir aux portions</button></p>`;
+      return `<p class="po-note">Calculé pour ${esc(String(view.base.g).replace(".", ","))} g de ${esc(l.label_original)} (recette : ${esc(AR.scaleQty(l.quantity, l.unit, null, 1).text)}). <button type="button" class="btn lien" data-base="reset">Revenir aux portions</button></p>`;
     }
-    return `<form id="base-form" class="po-saisie" novalidate><select name="line" aria-label="Ingrédient de départ">${ws.map((l) => `<option value="${esc(l.id)}">${esc(l.label_original)}</option>`).join("")}</select><input name="g" type="number" inputmode="decimal" min="1" step="any" placeholder="Poids (g)" aria-label="Poids disponible en grammes"><button class="btn" type="submit">Calculer</button></form>`;
+    return `<form id="base-form" class="po-saisie po-base" novalidate><select name="line" aria-label="Ingrédient de départ">${ws.map((l) => `<option value="${esc(l.id)}">${esc(l.label_original)}</option>`).join("")}</select><input name="g" type="number" inputmode="decimal" min="1" step="any" placeholder="Poids (g)" aria-label="Poids disponible en grammes"><button class="btn" type="submit">Calculer</button></form>`;
   }
   function portionsHtml() {
     if (r.servings == null) {
@@ -379,7 +380,7 @@
 
     main.setAttribute("aria-busy", "false");
     main.innerHTML = `${trash}${dupHtml}
-      <p><a href="/recettes/">← Le carnet</a></p>
+      <p><a class="retour-carnet" href="/recettes/">← Le carnet</a></p>
       ${coverHtml()}
       ${meta ? `<p class="libelle or centre" style="margin:0 0 8px">${esc(meta)}</p>` : ""}
       <h1 class="fiche-titre"${orig && safeLang ? ` lang="${esc(safeLang)}"` : ""}>${esc(titre)}</h1>

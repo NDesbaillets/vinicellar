@@ -2,9 +2,9 @@
 const assert = require("assert");
 const { scaleQty, portionFactor, fmtHalf } = require("../assets/recettes.js");
 let n = 0, fails = 0;
-const t = (nom, q, u, f, attendu, prec) => {
+const t = (nom, q, u, f, attendu, prec, fine) => {
   n++;
-  const r = scaleQty(q, u, prec == null ? null : prec, f).text;
+  const r = scaleQty(q, u, prec == null ? null : prec, f, fine).text;
   if (r !== attendu) { fails++; console.log(`ECHEC ${nom} : ${q} ${u} x ${f} -> « ${r} » (attendu « ${attendu} »)`); }
 };
 const F = portionFactor(6, 4); // 4 -> 6 portions
@@ -81,5 +81,13 @@ assert.strictEqual(fmtHalf(0.5), "½");
 assert.strictEqual(scaleQty(250, "g", null, 1.5).text, scaleQty(250, "g", null, 1.5).text);
 assert.strictEqual(scaleQty(3, "piece", null, 1.5).text, "5 pièces");
 assert.strictEqual(scaleQty(3, "piece", null, 1).text, "3 pièces");
+// arrondi fin (facteur issu d'un poids de départ)
+t("fine 12 g", 12, "g", 0.85, "10,2 g", null, true);
+t("fine 3 g", 3, "g", 0.85, "2,6 g", null, true);
+t("fine 5 cl", 5, "cl", 0.85, "4,5 cl", null, true);
+t("fine 1000 g", 1000, "g", 0.85, "850 g", null, true);
+t("fine 600 g", 600, "g", 0.85, "510 g", null, true);
+t("fine 35 g", 35, "g", 0.85, "30 g", null, true);
+t("sans fine 12 g", 12, "g", 0.85, "10 g");
 console.log(`${n} cas, ${fails} échec(s)`);
 process.exit(fails ? 1 : 0);

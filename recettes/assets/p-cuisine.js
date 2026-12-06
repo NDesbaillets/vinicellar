@@ -65,9 +65,10 @@
       return [...c].some((x) => x.length >= 3 && new RegExp(" " + reEsc(x) + "[sx]? ").test(t));
     });
   }
+  const longPrec = (l) => l.quantity == null && (l.precision || "").length > 14;
   const qtyHtml = (l) => {
-    const sc = AR.scaleQty(l.quantity, l.unit, l.precision, factor);
-    return l.quantity != null ? `<span class="cu-q-v">${esc(sc.text)}</span>` : `<span class="cu-q-v inconnue">${esc(l.precision || "q.b.")}</span>`;
+    const sc = AR.scaleQty(l.quantity, l.unit, l.precision, factor, fReq > 0);
+    return l.quantity != null ? `<span class="cu-q-v">${esc(sc.text)}</span>` : `<span class="cu-q-v inconnue">${longPrec(l) ? "q.b." : esc(l.precision || "q.b.")}</span>`;
   };
   const fmtDur = (sec) => {
     sec = Math.max(0, Math.round(sec));
@@ -88,7 +89,7 @@
     const run = timers.find((t) => t.step === i);
     main.innerHTML = `${fReq > 0 ? fNote : ""}<div class="cu-etape-lib"><span class="cu-num" aria-hidden="true">${i + 1}</span><span class="cu-sur">Étape ${i + 1} sur ${steps.length}</span></div>
       <p class="cu-texte"><span class="sr-only">Étape ${i + 1}. </span>${esc(st.text || "")}</p>
-      ${ql.length ? `<ul class="cu-qtes" aria-label="Quantités de cette étape">${ql.map((l) => `<li class="cu-q">${qtyHtml(l)}<span class="cu-q-n">${esc(l.label_original)}${l.optional ? ` <small class="muted">(facultatif)</small>` : ""}</span></li>`).join("")}</ul>` : ""}
+      ${ql.length ? `<ul class="cu-qtes" aria-label="Quantités de cette étape">${ql.map((l) => `<li class="cu-q">${qtyHtml(l)}<span class="cu-q-n">${esc(l.label_original)}${longPrec(l) ? ` <small class="muted">(${esc(l.precision)})</small>` : ""}${l.optional ? ` <small class="muted">(facultatif)</small>` : ""}</span></li>`).join("")}</ul>` : ""}
       ${st.timer_seconds ? `<button type="button" class="btn cu-minut" data-timer="${i}"${run ? " disabled" : ""}>${run ? "Minuteur lancé" : "Lancer le minuteur : " + esc(fmtDur(st.timer_seconds))}</button>` : ""}`;
     main.scrollTop = 0;
     const last = i === steps.length - 1;
@@ -131,9 +132,9 @@
       grp.items.push(l);
     });
     const item = (l) => {
-      const sc = AR.scaleQty(l.quantity, l.unit, l.precision, factor);
-      const q = l.quantity != null ? `<span class="qte">${esc(sc.text)}</span>` : `<span class="qte inconnue">${esc(l.precision || "q.b.")}</span>`;
-      return `<li class="ing"><span class="nom">${esc(l.label_original)}${l.quantity != null && l.precision ? ` <span class="prec">(${esc(l.precision)})</span>` : ""}${l.optional ? ` <span class="prec">(facultatif)</span>` : ""}</span><span class="guide" aria-hidden="true"></span>${q}</li>`;
+      const sc = AR.scaleQty(l.quantity, l.unit, l.precision, factor, fReq > 0);
+      const q = l.quantity != null ? `<span class="qte">${esc(sc.text)}</span>` : `<span class="qte inconnue">${longPrec(l) ? "q.b." : esc(l.precision || "q.b.")}</span>`;
+      return `<li class="ing"><span class="nom">${esc(l.label_original)}${(l.quantity != null || longPrec(l)) && l.precision ? ` <span class="prec">(${esc(l.precision)})</span>` : ""}${l.optional ? ` <span class="prec">(facultatif)</span>` : ""}</span><span class="guide" aria-hidden="true"></span>${q}</li>`;
     };
     const head = fReq > 0 ? fNote : portions != null ? `<p class="po-note">Quantités pour ${portions} portion${portions > 1 ? "s" : ""}${portions !== r.servings ? ` (recette prévue pour ${r.servings})` : ""}.</p>` : "";
     return head + (groups.map((g) => `${g.g ? `<h3 class="groupe">${esc(g.g)}</h3>` : ""}<ul class="ingredients">${g.items.map(item).join("")}</ul>`).join("") || `<p class="muted italique">Aucun ingrédient saisi.</p>`);
