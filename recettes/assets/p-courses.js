@@ -54,7 +54,7 @@
           const q = AR.fmtShop(x.quantity, x.unit);
           const qtxt = q || (x.catalog_id || x.source_recipe_id || x.source_plan_id ? "q.b." : "");
           return `<li class="co-art${x.checked ? " fait" : ""}"><button type="button" class="co-ligne" role="checkbox" aria-checked="${x.checked}" data-id="${esc(x.id)}"${ed ? "" : " disabled"}>
-            <span class="co-boite" aria-hidden="true"></span><span class="co-nom">${esc(x.label)}</span>${qtxt ? `<span class="co-qte${q ? "" : " inconnue"}">${esc(qtxt)}</span>` : ""}</button>${ed && canHome && !x.checked ? `<button type="button" class="co-home" data-home="${esc(x.id)}" aria-label="Déjà à la maison : ${esc(x.label)}">Déjà là</button>` : ""}</li>`;
+            <span class="co-boite" aria-hidden="true"></span><span class="co-nom">${esc(x.label)}</span>${qtxt ? `<span class="co-qte${q ? "" : " inconnue"}">${esc(qtxt)}</span>` : ""}</button>${ed && canHome && !x.checked ? `<button type="button" class="co-home" data-home="${esc(x.id)}" aria-label="Déjà là : ${esc(x.label)}">Déjà là</button>` : ""}</li>`;
         }).join("")}</ul></section>`;
       }).join("") + (home.length ? `<details class="co-maison"><summary>Déjà à la maison (${home.length})</summary><ul class="co-liste">${home.sort((a, b) => a.label.localeCompare(b.label, "fr")).map((x) => `<li class="co-art fait"><span class="co-nom">${esc(x.label)}</span>${ed ? `<button type="button" class="co-home" data-buy="${esc(x.id)}" aria-label="À acheter : ${esc(x.label)}">À acheter</button>` : ""}</li>`).join("")}</ul></details>` : "");
     }

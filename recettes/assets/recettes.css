@@ -800,10 +800,16 @@ input[type=radio]{width:24px;height:24px;min-height:0;accent-color:var(--or-text
 .saison-mois:has(input:focus-visible){outline:2px solid var(--or);outline-offset:2px}
 .co-art{display:flex;align-items:stretch}
 .co-art .co-ligne{flex:1 1 auto;width:auto;min-width:0}
-.co-home{flex:none;min-width:64px;min-height:44px;align-self:center;margin-left:6px;padding:0 10px;background:none;border:1px solid var(--filet);font-family:var(--titre);font-weight:300;font-size:14px;letter-spacing:.06em;color:var(--encre-3);cursor:pointer}
+.co-home{flex:none;min-width:64px;min-height:44px;align-self:center;margin-left:6px;padding:0 10px;background:none;border:1px solid var(--encre-3);font-family:var(--titre);font-weight:300;font-size:14px;letter-spacing:.06em;color:var(--encre-3);cursor:pointer}
 .co-home:hover{border-color:var(--or-texte);color:var(--or-texte)}
 .co-maison{margin-top:28px;border-top:1px solid var(--or)}
 .co-maison summary{font-family:var(--titre);font-weight:300;text-transform:uppercase;letter-spacing:.2em;color:var(--or-texte);font-size:18px;min-height:48px;display:flex;align-items:center;cursor:pointer}
 .co-maison .co-art{min-height:64px;align-items:center;border-bottom:1px solid var(--filet)}
-.co-maison .co-nom{padding:8px 2px}
-.co-vider{margin-top:12px;border-color:var(--filet)}
+.co-maison .co-nom{padding:8px 2px;text-decoration:none}
+.co-maison summary{list-style:none}
+.co-maison summary::-webkit-details-marker{display:none}
+.co-maison summary::after{content:"+";margin-left:auto;padding:0 8px;font-family:var(--titre);font-weight:300;font-size:26px;color:var(--or-texte)}
+.co-maison[open] summary::after{content:"\2212"}
+.co-maison summary:focus-visible{outline:2px solid var(--or-texte);outline-offset:2px}
+@media(max-width:480px){.co-qte{max-width:32%}}
+.co-vider{margin-top:12px}
