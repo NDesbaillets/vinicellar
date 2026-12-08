@@ -3,7 +3,7 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
   buildCatalogIndex, bytesToBase64, dropCatalogAlerts, durationRange, recipeJsonLdImage, stripLeadingQuantity, captionSignals, cleanUrl, convertTemperaturesInText, extractJsonLdRecipe, fahrenheitToCelsius, fence,
   findCatalog, htmlToText, isoDurationToMinutes, isPublicHttpUrl, matchKey, normalizeLine, normalizeUnit, overlapRatio, parseInstagramUrl,
-  stripQualifiers, parseModelJson, parseQuantity, recipeJsonLdToText, sanitizeStructured, cleanNoteText, validNotePhotoPaths, notePhotoTarget, NOTE_TEXT_MAX,
+  stripQualifiers, parseModelJson, parseQuantity, recipeJsonLdToText, sanitizeStructured, sanitizeSeasonMonths, cleanNoteText, validNotePhotoPaths, notePhotoTarget, NOTE_TEXT_MAX,
   chooseOutput, decideRetype, isTarget, normalizeTipCategory, planTipPhotos, sanitizeTip, skipVideoForTarget, sourcePagePaths, TIP_TEXT_MAX,
   defaultRubrique, describePages, extractInstruction, extractPdfTarget, finalStatus, menuItemFor, normalizePages, parseToc, tocEntryAt, validPdfJobPath, TOC_MAX,
 } from "./lib.ts";
@@ -720,4 +720,15 @@ Deno.test("sanitizeStructured : autres_types devient coursesAlt (valides, sans d
   assertEquals(sanitizeStructured({ ...base, type_plat: "plat", autres_types: "entree" }).coursesAlt, []);
   assertEquals(sanitizeStructured({ ...base, type_plat: "plat" }).coursesAlt, []);
   assertEquals(sanitizeStructured({ ...base, autres_types: ["plat"] }).coursesAlt, ["plat"]);
+});
+
+Deno.test("sanitizeSeasonMonths : plage, doublons, tri, 12 mois, types invalides", () => {
+  assertEquals(sanitizeSeasonMonths([12, 1, 2, 2, 0, 13, 1.5, "3", -1]), [1, 2, 12]);
+  assertEquals(sanitizeSeasonMonths([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]), []);
+  assertEquals(sanitizeSeasonMonths([1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12]), []);
+  assertEquals(sanitizeSeasonMonths([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]).length, 11);
+  assertEquals(sanitizeSeasonMonths("6,7"), []);
+  assertEquals(sanitizeSeasonMonths(null), []);
+  assertEquals(sanitizeSeasonMonths(undefined), []);
+  assertEquals(sanitizeSeasonMonths([]), []);
 });

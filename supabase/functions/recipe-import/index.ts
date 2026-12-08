@@ -304,6 +304,7 @@ const SCHEMA = `{
   "type_plat": "entree|plat|dessert|pain|accompagnement|base|boisson|autre|null",
   "autres_types": ["entree|plat|dessert|accompagnement|boisson|autre"],
   "cuisine": "string|null",
+  "saison_mois": [1],
   "portions": {"valeur": "int|null", "estime": "bool"},
   "temps_actif_min": {"valeur": "int|null", "estime": "bool"},
   "temps_total_min": {"valeur": "int|null", "estime": "bool"},
@@ -340,6 +341,7 @@ Un seul objet JSON, du type choisi. Les règles ci-dessous (RÈGLES) valent pour
 RÈGLES
 - « type_plat » : « base » pour une préparation de base destinée à d'autres plats (sauce, fond, jus, pâte brisée ou feuilletée, crème pâtissière, praliné, condiment, marinade) ; « pain » pour une recette de pain à cuire (baguette, focaccia, pain au levain) ; sinon le type du plat servi.
 - « autres_types » : types sous lesquels la recette peut aussi être servie, sans répéter « type_plat » (liste vide par défaut). Une salade, une soupe, une tarte salée ou une quiche peuvent être entrée et plat. Ne remplis que si c'est un usage courant.
+- « saison_mois » : liste d'entiers 1-12, les mois où ce plat est naturellement cuisiné en Suisse romande, d'après la saison du plat et de ses ingrédients clés mais aussi la tradition (fondue, raclette = hiver ; salade de tomates, taboulé = été) ; liste vide si le plat n'a pas de saison marquée (pâtes, riz, plats de tous les jours), jamais les 12 mois.
 - Aucune quantité, durée ou température inventée : ce qui est absent vaut null (« à l'œil » : quantite null, precision « à l'œil »). Ne complète rien de mémoire.
 - Quantités : recopie le nombre et l'unité TELS QU'ILS SONT ÉCRITS, sans rien convertir (cups, oz, lb, sticks, °F restent tels quels : la conversion métrique est faite ensuite par un autre programme). Fractions en décimal (1/2 = 0.5). Fourchette (« 2 à 3 ») : quantite null, precision « 2 à 3 ».
 - « unite_origine » : l'unité écrite dans la source (« cups », « oz », « càs », « tbsp », « boîte »…), ou null. « unite » : l'unité de la liste autorisée si l'unité écrite en est une ou un synonyme direct (tbsp = cas, tsp = cac, clove = gousse…), sinon null. Un ingrédient compté (2 oignons) : unite « piece » ou null.
@@ -812,7 +814,7 @@ async function pipeline(c: Ctx): Promise<Outcome> {
 
   await setStep(c, "Enregistrement de la fiche");
   const notFr = !!s.lang && s.lang !== "fr";
-  const { data: rec, error: re } = await admin.from("recipes").insert({
+  const recipeRow = {
     book_id: row.book_id, title, title_original: notFr ? s.titleOriginal : null, lang_original: notFr ? s.lang : null,
     summary: s.summary, course: s.course, courses_alt: s.coursesAlt, cuisine: s.cuisine,
     servings: s.servings.value, servings_estimated: s.servings.value !== null && s.servings.estimated,
@@ -820,7 +822,11 @@ async function pipeline(c: Ctx): Promise<Outcome> {
     time_total_min: s.timeTotal.value, time_total_estimated: s.timeTotal.value !== null && s.timeTotal.estimated,
     difficulty: s.difficulty, review_state: "a_verifier", source_type: g.sourceType, source_url: g.sourceUrl,
     source_author: g.author, alerts: [...new Set(alerts)], created_by: c.userId,
-  }).select("id").single();
+  };
+  const ins = (row: Record<string, unknown>) => admin.from("recipes").insert(row).select("id").single();
+  let { data: rec, error: re } = await ins({ ...recipeRow, season_months: s.seasonMonths });
+  // Fonction déployée avant la migration : colonne absente (42703 / PGRST204), on réessaie une fois sans.
+  if (re && (re.code === "42703" || re.code === "PGRST204") && /season_months/.test(re.message ?? "")) ({ data: rec, error: re } = await ins(recipeRow));
   if (re || !rec) { console.error("recipe insert", re?.message); throw new Fail("La fiche n'a pas pu être enregistrée."); }
   try {
     if (lineRows.length) {

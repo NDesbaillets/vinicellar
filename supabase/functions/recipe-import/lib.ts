@@ -27,7 +27,7 @@ export type Structured = {
   servings: { value: number | null; estimated: boolean };
   timeActive: { value: number | null; estimated: boolean };
   timeTotal: { value: number | null; estimated: boolean };
-  difficulty: 1 | 2 | 3 | null;
+  difficulty: 1 | 2 | 3 | null; seasonMonths: number[];
   ingredients: RawIngredient[]; steps: RawStep[]; alerts: string[];
   completeness: "complete" | "partielle" | "insuffisante";
 };
@@ -367,6 +367,13 @@ export function parseModelJson(text: string): Record<string, unknown> | null {
 const wrapVal = (v: unknown): { value: unknown; estimated: boolean } =>
   v && typeof v === "object" && !Array.isArray(v) ? { value: (v as Record<string, unknown>).valeur, estimated: bool((v as Record<string, unknown>).estime) } : { value: v, estimated: false };
 
+/** Mois 1-12 uniques triés ; [] si absent, invalide ou >= 12 mois (= toute l'année). Un mois invalide est ignoré, pas fatal. */
+export function sanitizeSeasonMonths(v: unknown): number[] {
+  if (!Array.isArray(v)) return [];
+  const m = [...new Set(v.filter((x): x is number => Number.isInteger(x) && x >= 1 && x <= 12))].sort((a, b) => a - b);
+  return m.length >= 12 ? [] : m;
+}
+
 /** Valide et borne le JSON du §3 du contrat. Ce que le modèle renvoie reste une donnée : types et longueurs vérifiés ici. */
 export function sanitizeStructured(raw: Record<string, unknown>): Structured {
   const ingredients: RawIngredient[] = (Array.isArray(raw.ingredients) ? raw.ingredients : []).slice(0, 150).flatMap((x) => {
@@ -414,7 +421,7 @@ export function sanitizeStructured(raw: Record<string, unknown>): Structured {
     servings: { value: intOrNull(sv.value, 1, 200), estimated: sv.estimated },
     timeActive: { value: intOrNull(ta.value, 0, 43200), estimated: ta.estimated },
     timeTotal: { value: intOrNull(tt.value, 0, 43200), estimated: tt.estimated },
-    difficulty: diff as Structured["difficulty"],
+    difficulty: diff as Structured["difficulty"], seasonMonths: sanitizeSeasonMonths(raw.saison_mois),
     ingredients, steps,
     alerts: (Array.isArray(raw.alertes) ? raw.alertes : []).map((a) => str(a, 400)).filter(Boolean).slice(0, 20) as string[],
     completeness: comp as Structured["completeness"],
