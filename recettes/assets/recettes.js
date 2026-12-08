@@ -79,7 +79,17 @@
     return mk(dec(Q), plural(unit, Q), unit);
   }
   const portionFactor = (wanted, servings) => (Number(servings) > 0 && Number(wanted) > 0 ? Number(wanted) / Number(servings) : 1);
-  const api = { scaleQty, portionFactor, fmtHalf, roundHalfUp };
+  // Saison : plage continue (y compris à cheval sur l'année) « novembre à mars », sinon liste ; vide ou 12 mois : rien.
+  const NOMS_MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+  function fmtSaison(months) {
+    const ms = [...new Set((Array.isArray(months) ? months : []).map(Number).filter((m) => m >= 1 && m <= 12))].sort((a, b) => a - b);
+    if (!ms.length || ms.length === 12) return "";
+    const has = (m) => ms.includes(((m + 11) % 12) + 1);
+    const starts = ms.filter((m) => !has(m - 1));
+    if (starts.length === 1 && ms.length >= 3) return NOMS_MOIS[starts[0] - 1] + " à " + NOMS_MOIS[((starts[0] + ms.length - 2) % 12)];
+    return ms.map((m) => NOMS_MOIS[m - 1]).join(", ");
+  }
+  const api = { scaleQty, portionFactor, fmtHalf, roundHalfUp, fmtSaison };
   root.ARPure = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
@@ -923,7 +933,7 @@
   }
 
   window.AR = { suggestCourses, ceSoir, callPdfJob, MENU_RUBRIQUES, rubriqueReception, menuErr, fmtPages, TIP_CATS, tipErr, relatedTips, tipReason, tipsListHtml, callImport, retype, sb, cfg, $, $$, esc, norm, fmtDate, fmtDay, todayIso, parseDay, fmtQty, fmtUnit, fmtMin, host, safeUrl, errMsg, toast, setMsg, safeNext, getBookPref, setBookPref,
-    signedUrls, pastedImages, compressImage, scaleQty: window.ARPure.scaleQty, portionFactor: window.ARPure.portionFactor, showOffline, clearOfflineData, uuid, extractUrl, alertText, diffLines, fmtLine, lineKey, getUser, loadBooks, boot, registerSW, ROLES, COURSES, courseFilterOptions, DIFFICULTES, UNITES,
+    signedUrls, pastedImages, compressImage, scaleQty: window.ARPure.scaleQty, fmtSaison: window.ARPure.fmtSaison, portionFactor: window.ARPure.portionFactor, showOffline, clearOfflineData, uuid, extractUrl, alertText, diffLines, fmtLine, lineKey, getUser, loadBooks, boot, registerSW, ROLES, COURSES, courseFilterOptions, DIFFICULTES, UNITES,
     VAPID_PUBLIC: AR_VAPID_PUBLIC, ALLERGENES, REGIMES, RAYONS, MOIS, JOURS, cap, addDays, weekdayOf, mondayOf, dayLabel, debounce, fmtShop, fnMessage,
     RUBRIQUES, CRENEAUX, rubriqueDe, prenom, guestPills, loadCatalog, catalogFind, catalogByName, catalogPicker, fetchCards, plancheHtml, dedupeVersions, pickBook, isNetErr, push, swipeBack, sourceFields };
 })();

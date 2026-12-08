@@ -54,6 +54,10 @@
         <label>Temps actif (min)<input name="time_active_min" type="number" inputmode="numeric" min="0" max="9999" value="${esc(v(rec && rec.time_active_min))}"></label>
         <label>Temps total (min)<input name="time_total_min" type="number" inputmode="numeric" min="0" max="99999" value="${esc(v(rec && rec.time_total_min))}"></label>
       </div>
+      <fieldset class="saison-bloc"><legend class="etiquette">Saison</legend>
+        <div class="saison-cases">${AR.MOIS.map((m, i) => `<label class="saison-mois"><input type="checkbox" name="season" value="${i + 1}" aria-label="${esc(m)}"><span aria-hidden="true">${m[0]}</span></label>`).join("")}</div>
+        <p class="aide">Laisser vide si le plat se mange toute l'année.</p>
+      </fieldset>
       <fieldset class="source-bloc">
         <legend class="etiquette">Source</legend>
         <label>Créateur ou auteur<input name="source_author" maxlength="120" placeholder="ex. @chef, Mamie" value="${esc(v(rec && rec.source_author))}"></label>
@@ -78,6 +82,9 @@
   const f = $("#form"), out = $("#msg");
   f.book.value = state.bookId;
   if (rec) { f.course.value = rec.course || ""; f.difficulty.value = rec.difficulty || ""; }
+  const hasSeason = !rec || "season_months" in rec; // colonne absente : migration non appliquée
+  $(".saison-bloc", f).hidden = !hasSeason;
+  if (rec) $$("[name=season]", f).forEach((c) => { c.checked = (rec.season_months || []).includes(Number(c.value)); });
   $("#alt-bloc").hidden = !hasAlt;
   if (rec) $$("[name=alt]", f).forEach((c) => { c.checked = (rec.courses_alt || []).includes(c.value); });
   // Le type principal ne peut pas être aussi un autre type : sa case est désactivée et décochée.
@@ -192,6 +199,7 @@
   }
 
   // ---- enregistrement
+  const colAbsente = (e) => e && (e.code === "42703" || e.code === "PGRST204");
   f.addEventListener("submit", async (e) => {
     e.preventDefault();
     const { err, title, ls, ss } = read();
@@ -207,6 +215,9 @@
       };
       const alts = $$("[name=alt]:checked", f).map((c) => c.value).filter((k) => k !== f.course.value);
       if (hasAlt && (alts.length || (rec && "courses_alt" in rec))) fields.courses_alt = alts;
+      const mois = $$("[name=season]:checked", f).map((c) => Number(c.value)).sort((a, b) => a - b);
+      const saison = mois.length === 12 ? [] : mois;
+      if (hasSeason && (saison.length || (rec && "season_months" in rec))) fields.season_months = saison;
       // Une valeur modifiée à la main n'est plus « estimée ».
       if (rec) {
         if (servings !== state.orig.servings) fields.servings_estimated = false;
@@ -215,12 +226,15 @@
       }
       if (!state.id) {
         state.bookId = f.book.value;
-        const { data, error } = await sb.from("recipes").insert({ ...fields, book_id: state.bookId, created_by: ctx.user.id }).select("id").single();
+        const ins0 = { ...fields, book_id: state.bookId, created_by: ctx.user.id };
+        let { data, error } = await sb.from("recipes").insert(ins0).select("id").single();
+        if (error && colAbsente(error) && "season_months" in ins0) { delete ins0.season_months; ({ data, error } = await sb.from("recipes").insert(ins0).select("id").single()); }
         if (error) throw error;
         state.id = data.id;
         state.orig = { servings, time_active_min: ta, time_total_min: tt };
       } else {
-        const { error } = await sb.from("recipes").update(fields).eq("id", state.id);
+        let { error } = await sb.from("recipes").update(fields).eq("id", state.id);
+        if (error && colAbsente(error) && "season_months" in fields) { delete fields.season_months; ({ error } = await sb.from("recipes").update(fields).eq("id", state.id)); }
         if (error) throw error;
       }
       // Lignes et étapes : on insère les nouvelles avant de retirer les anciennes (aucune perte si l'insertion échoue).

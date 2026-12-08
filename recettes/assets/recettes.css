@@ -790,3 +790,11 @@ input[type=radio]{width:24px;height:24px;min-height:0;accent-color:var(--or-text
   .catalogue-wrap .grille-planches,.catalogue-wrap .grille-planches.trois{grid-template-columns:repeat(5,minmax(0,1fr));gap:32px 26px}
   .planning-wrap #se-grille{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* ---- saison (édition) */
+.saison-bloc{border:0;margin:0;padding:0;min-width:0}
+.saison-cases{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.saison-mois{position:relative;display:flex;align-items:center;justify-content:center;min-height:48px;border:1px solid var(--filet);font-family:var(--titre);font-weight:300;font-size:20px;text-transform:uppercase;color:var(--encre-2);cursor:pointer}
+.saison-mois input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.saison-mois:has(input:checked){border-color:var(--or);color:var(--or-fonce);background:var(--note)}
+.saison-mois:has(input:focus-visible){outline:2px solid var(--or);outline-offset:2px}

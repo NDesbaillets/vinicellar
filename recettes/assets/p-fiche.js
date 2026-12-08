@@ -326,6 +326,7 @@
     if (r.time_active_min != null) chiffres.push(["Préparation", AR.fmtMin(r.time_active_min), r.time_active_estimated]);
     if (r.time_total_min != null) chiffres.push(["Temps total", AR.fmtMin(r.time_total_min), r.time_total_estimated]);
     if (r.difficulty) chiffres.push(["Difficulté", AR.DIFFICULTES[r.difficulty] || "", false]);
+    const saison = AR.fmtSaison(r.season_months);
     const alt = (r.courses_alt || []).filter((k) => AR.COURSES[k] && k !== r.course);
     const meta = [r.course ? AR.COURSES[r.course] : "", alt.length ? "aussi en " + alt.map((k) => AR.COURSES[k].toLowerCase()).join(", ") : "", r.cuisine || ""].filter(Boolean).join(" · ");
     const srcUrl = AR.safeUrl(r.source_url || "");
@@ -383,6 +384,7 @@
       <p><a class="retour-carnet" href="/recettes/">← Le carnet</a></p>
       ${coverHtml()}
       ${meta ? `<p class="libelle or centre" style="margin:0 0 8px">${esc(meta)}</p>` : ""}
+      ${saison ? `<p class="libelle or centre" style="margin:0 0 8px">Saison : ${esc(saison)}</p>` : ""}
       <h1 class="fiche-titre"${orig && safeLang ? ` lang="${esc(safeLang)}"` : ""}>${esc(titre)}</h1>
       ${r.title_original && !orig ? `<p class="fiche-orig">${esc(r.title_original)}</p>` : ""}
       ${source ? `<p class="fiche-source">${source}</p>` : ""}
