@@ -1,0 +1,102 @@
+# Déploie les edge functions Supabase modifiées à chaque push sur main (dossier supabase/functions/).
+# Secret requis : SUPABASE_ACCESS_TOKEN (jeton personnel Supabase : Settings > Secrets and variables > Actions).
+# Les tests Deno des fonctions modifiées (*_test.ts) passent d'abord : un échec bloque le déploiement.
+# Lancement manuel : onglet Actions > « Déployer les edge functions » > Run workflow (une fonction, ou « all »).
+name: Déployer les edge functions
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/**"
+      - "supabase/config.toml"
+  workflow_dispatch:
+    inputs:
+      function:
+        description: "Nom de la fonction à déployer (ex. recipe-import), ou « all »"
+        required: true
+        default: "recipe-import"
+      skip_tests:
+        description: "Ne pas lancer les tests Deno"
+        type: boolean
+        default: false
+
+# Un seul déploiement à la fois ; un second push attend le premier.
+concurrency:
+  group: deploy-functions
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PROJECT_REF: ysdkbkujgbkrpjishttp
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fonctions à déployer
+        id: list
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT: ${{ inputs.function }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          all() { ls -d supabase/functions/*/ | xargs -n1 basename | grep -v '^_'; }
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            if [ "$INPUT" = "all" ]; then list="$(all)"; else
+              [ -f "supabase/functions/$INPUT/index.ts" ] || { echo "::error::Fonction inconnue : $INPUT"; exit 1; }
+              list="$INPUT"
+            fi
+          elif git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            # Une fonction est « modifiée » si un de ses fichiers (ou supabase/config.toml) a changé ; un dossier supprimé est ignoré.
+            list="$(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- supabase/functions | cut -d/ -f3 | sort -u | grep -v '^_' || true)"
+            if git diff --name-only "$BEFORE" "$GITHUB_SHA" -- supabase/config.toml | grep -q .; then list="$(all)"; fi
+            list="$(for f in $list; do [ -f "supabase/functions/$f/index.ts" ] && echo "$f"; done || true)"
+          else
+            list="$(all)"
+          fi
+          echo "À déployer : $(echo $list | tr '\n' ' ')"
+          { echo "names<<EOF"; echo "$list"; echo "EOF"; } >> "$GITHUB_OUTPUT"
+
+      - uses: denoland/setup-deno@v2
+        if: steps.list.outputs.names != '' && !inputs.skip_tests
+        with:
+          deno-version: v2.x
+
+      - name: Tests Deno
+        if: steps.list.outputs.names != '' && !inputs.skip_tests
+        run: |
+          set -euo pipefail
+          for f in ${{ steps.list.outputs.names }}; do
+            if ls supabase/functions/$f/*_test.ts >/dev/null 2>&1; then
+              echo "::group::deno test $f"
+              deno test --no-lock supabase/functions/$f/
+              echo "::endgroup::"
+            fi
+          done
+
+      - uses: supabase/setup-cli@v1
+        if: steps.list.outputs.names != ''
+        with:
+          version: latest
+
+      - name: Déploiement
+        if: steps.list.outputs.names != ''
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+          [ -n "$SUPABASE_ACCESS_TOKEN" ] || { echo "::error::Secret SUPABASE_ACCESS_TOKEN absent (Settings > Secrets and variables > Actions)."; exit 1; }
+          for f in ${{ steps.list.outputs.names }}; do
+            echo "::group::deploy $f"
+            supabase functions deploy "$f" --project-ref "$PROJECT_REF" --use-api
+            echo "::endgroup::"
+          done

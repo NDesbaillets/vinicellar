@@ -1,0 +1,22 @@
+# Réglages lus par le CLI Supabase au déploiement des edge functions (workflow .github/workflows/deploy-functions.yml).
+# Seules les fonctions qui doivent rester publiques (webhooks, accès anonyme par conception) désactivent la vérification du JWT ;
+# toutes les autres gardent la valeur par défaut (JWT exigé). Reprend l'état actuel du projet en production.
+project_id = "vinicellar"
+
+[functions.recipe-public]
+verify_jwt = false
+
+[functions.recipe-notify]
+verify_jwt = false
+
+[functions.sorties-calendrier]
+verify_jwt = false
+
+[functions.sorties-notify]
+verify_jwt = false
+
+[functions.watch]
+verify_jwt = false
+
+[functions.request-access]
+verify_jwt = false
