@@ -717,6 +717,14 @@
   // ---- « Qu'est-ce qu'on mange ce soir ? » et suggestions par type de plat (contrat 10-ce-soir-composer-contrat.md)
   const rpcMissing = (res) => !!res && !!res.error && (res.status === 404 || res.error.code === "PGRST202" || /Could not find the function|schema cache/i.test(String(res.error.message || "")));
   let noSuggestCourses = false; // RPC recipe_suggest_courses absente du serveur : repli sur recipe_suggestions + filtre côté client
+  // Mémorise les recettes montrées (pour en réduire la probabilité les jours suivants) ; tir et oubli, erreurs avalées, abandon si la RPC est absente.
+  let noLogShown = false; const logged = new Set();
+  function logShown(ids) {
+    const nw = ids.filter((id) => !logged.has(id));
+    if (noLogShown || !nw.length) return;
+    nw.forEach((id) => logged.add(id));
+    try { Promise.resolve(sb.rpc("recipe_log_shown", { p_recipe_ids: nw })).then((res) => { if (rpcMissing(res)) noLogShown = true; }, () => {}); } catch (e) { /* ignoré */ }
+  }
   // Suggestions limitées à des types de plats. args : paramètres de recipe_suggestions (p_limit compris) ; courses : types voulus (défaut : plat).
   // Renvoie la liste de lignes { recipe_id, raisons, … }. Lève l'erreur Supabase si ce n'est pas une absence de la fonction.
   async function suggestCourses(args, courses) {
@@ -853,6 +861,7 @@
         if (my !== S.seq || !sheet) return;
         const rows = dedupeVersions(fresh3.filter((x) => cards.has(x.recipe_id)), (x) => cards.get(x.recipe_id).version_group).slice(0, 3);
         rows.forEach((x) => S.shown.add(x.recipe_id));
+        logShown(rows.map((x) => x.recipe_id));
         const tail = `<a class="btn lien" href="${composerHref()}">Composer un menu</a>`;
         if (!rows.length) {
           box.innerHTML = `<div class="vide-etat"><p class="italique">${S.shown.size ? "Plus d'idées pour l'instant : modifiez les personnes ou ouvrez le carnet." : "Aucune suggestion de plat pour ce soir. Élargissez le carnet ou retirez une contrainte."}</p></div>`;
