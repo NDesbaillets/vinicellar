@@ -30,10 +30,13 @@
     <div id="co-bas"></div>`;
   $("#co-book").value = st.book;
 
+  const hasHome = () => items.some((x) => "at_home" in x); // colonne absente tant que la migration n'est pas appliquée
+
   // ---- affichage
   const rayons = AR.RAYONS, known = new Set(rayons.map((r) => r[0]));
   function render() {
-    const left = items.filter((x) => !x.checked).length, done = items.length - left, ed = editor();
+    const act = items.filter((x) => !x.at_home), home = items.filter((x) => x.at_home), ed = editor(), canHome = hasHome();
+    const left = act.filter((x) => !x.checked).length, done = act.length - left;
     const nq = pending();
     $("#co-bandeau").innerHTML = offline
       ? `<div class="hors-ligne co-hl">Hors ligne : liste enregistrée le ${esc(AR.fmtDay(savedAt))} à ${esc(new Date(savedAt).toLocaleTimeString("fr-CH", { hour: "2-digit", minute: "2-digit" }))}.${ed ? (nq ? ` ${nq} changement${nq > 1 ? "s" : ""} en attente d'envoi.` : " Vos coches seront envoyées au retour du réseau.") : " Lecture seule."}</div>`
@@ -42,7 +45,7 @@
     L.setAttribute("aria-busy", "false");
     if (!items.length) L.innerHTML = `<div class="vide-etat"><p class="italique">La liste est vide.</p><p class="aide">Ajoutez des articles ci-dessous, ou depuis une recette ou la semaine.</p></div>`;
     else {
-      const group = (k) => items.filter((x) => (known.has(x.aisle) ? x.aisle : "autre") === k)
+      const group = (k) => act.filter((x) => (known.has(x.aisle) ? x.aisle : "autre") === k)
         .sort((a, b) => Number(a.checked) - Number(b.checked) || a.label.localeCompare(b.label, "fr"));
       L.innerHTML = `<p class="co-resume"><strong>${left}</strong> à acheter${done ? ` · ${done} coché${done > 1 ? "s" : ""}` : ""}</p>` + rayons.map(([k, nom]) => {
         const g = group(k);
@@ -51,16 +54,16 @@
           const q = AR.fmtShop(x.quantity, x.unit);
           const qtxt = q || (x.catalog_id || x.source_recipe_id || x.source_plan_id ? "q.b." : "");
           return `<li class="co-art${x.checked ? " fait" : ""}"><button type="button" class="co-ligne" role="checkbox" aria-checked="${x.checked}" data-id="${esc(x.id)}"${ed ? "" : " disabled"}>
-            <span class="co-boite" aria-hidden="true"></span><span class="co-nom">${esc(x.label)}</span>${qtxt ? `<span class="co-qte${q ? "" : " inconnue"}">${esc(qtxt)}</span>` : ""}</button></li>`;
+            <span class="co-boite" aria-hidden="true"></span><span class="co-nom">${esc(x.label)}</span>${qtxt ? `<span class="co-qte${q ? "" : " inconnue"}">${esc(qtxt)}</span>` : ""}</button>${ed && canHome && !x.checked ? `<button type="button" class="co-home" data-home="${esc(x.id)}" aria-label="Déjà à la maison : ${esc(x.label)}">Déjà là</button>` : ""}</li>`;
         }).join("")}</ul></section>`;
-      }).join("");
+      }).join("") + (home.length ? `<details class="co-maison"><summary>Déjà à la maison (${home.length})</summary><ul class="co-liste">${home.sort((a, b) => a.label.localeCompare(b.label, "fr")).map((x) => `<li class="co-art fait"><span class="co-nom">${esc(x.label)}</span>${ed ? `<button type="button" class="co-home" data-buy="${esc(x.id)}" aria-label="À acheter : ${esc(x.label)}">À acheter</button>` : ""}</li>`).join("")}</ul></details>` : "");
     }
     $("#co-bas").innerHTML = ed
       ? `<form id="co-add" class="co-add champs" novalidate><h2 class="libelle or" style="margin:0">Ajouter un article</h2>
           <label for="co-lab">Article<input id="co-lab" name="label" maxlength="300" autocomplete="off" enterkeyhint="done" placeholder="Pain, 2 kg de pommes…"></label>
           <label for="co-aisle">Rayon<select id="co-aisle" name="aisle">${rayons.map(([k, n]) => `<option value="${k}"${k === "autre" ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
           <div><button class="btn" type="submit">Ajouter</button></div></form>
-        ${done ? `<div class="co-retirer"><button type="button" class="btn danger" id="co-clear">Retirer les articles cochés (${done})</button></div>` : ""}`
+        ${done ? `<div class="co-retirer"><button type="button" class="btn danger" id="co-clear">Retirer les articles cochés (${done})</button>${items.length ? `<button type="button" class="btn danger co-vider" id="co-clear-all">Vider la liste</button>` : ""}</div>` : items.length ? `<div class="co-retirer"><button type="button" class="btn danger co-vider" id="co-clear-all">Vider la liste</button></div>` : ""}`
       : `<p class="muted italique" style="margin-top:28px">Vous consultez cette liste en lecture seule : seuls les membres qui peuvent écrire dans le carnet cochent les articles.</p>`;
   }
 
@@ -68,6 +71,7 @@
   const applyQueue = (list) => {
     queue().filter((o) => o.book === st.book).forEach((o) => {
       if (o.op === "check") list.forEach((x) => { if (x.id === o.id) x.checked = o.checked; });
+      else if (o.op === "home") list.forEach((x) => { if (x.id === o.id) { x.at_home = o.at_home; if (o.at_home) x.checked = false; } });
       else if (o.op === "add" && !list.some((x) => x.id === o.row.id)) list.push({ ...o.row, created_at: o.row.created_at || new Date().toISOString() });
     });
     return list;
@@ -100,6 +104,7 @@
     for (const o of q) {
       let err = null;
       if (o.op === "check") err = (await sb.from("recipe_shopping_items").update({ checked: o.checked }).eq("id", o.id)).error;
+      else if (o.op === "home") err = (await sb.from("recipe_shopping_items").update(homePatch(o.at_home)).eq("id", o.id)).error;
       else if (o.op === "add") { err = (await sb.from("recipe_shopping_items").insert({ id: o.row.id, book_id: o.book, label: o.row.label, aisle: o.row.aisle, checked: !!o.row.checked, added_by: me })).error; if (err && err.code === "23505") err = null; }
       if (err && AR.isNetErr(err)) { rest.push(o); continue; }
       if (err) console.error(err); // refusé par le serveur (droits, article supprimé) : abandonné
@@ -108,6 +113,7 @@
     flushing = false;
     if (q.length !== rest.length) toast("Vos changements ont été envoyés.");
   }
+  const homePatch = (v) => (v ? { at_home: true, checked: false } : { at_home: false });
   function enqueue(o) { saveQueue([...queue(), { ...o, uid: me, book: st.book }]); }
 
   async function toggle(id) {
@@ -123,6 +129,31 @@
       else { it.checked = !next; toast(errMsg(error, "Impossible de modifier cet article."), "erreur"); }
       render(); const f3 = $(`[data-id="${CSS.escape(id)}"]`); if (f3) f3.focus();
     }
+  }
+  async function setHome(id, v) {
+    const it = items.find((x) => x.id === id); if (!it || !editor() || !hasHome()) return;
+    const prev = { at_home: it.at_home, checked: it.checked };
+    Object.assign(it, homePatch(v)); saveCache(); render();
+    const q = queue().filter((o) => !(o.id === id && (o.op === "home" || (v && o.op === "check"))));
+    if (navigator.onLine === false) { saveQueue([...q, { op: "home", id, at_home: v, uid: me, book: st.book }]); offline = true; render(); return; }
+    const { error } = await sb.from("recipe_shopping_items").update(homePatch(v)).eq("id", id);
+    if (error) {
+      if (AR.isNetErr(error)) { enqueue({ op: "home", id, at_home: v }); offline = true; }
+      else {
+        Object.assign(it, prev); saveCache();
+        toast(error.code === "42703" || error.code === "PGRST204" ? "La fonction « Déjà à la maison » n'est pas encore disponible sur ce serveur." : errMsg(error, "Impossible de modifier cet article."), "erreur");
+      }
+      render();
+    }
+  }
+  async function clearAll(btn) {
+    if (navigator.onLine === false) return toast("Impossible hors ligne : videz la liste une fois le réseau revenu.", "erreur");
+    const n = items.length; if (!n) return;
+    if (!confirm(`Vider toute la liste (${n} article${n > 1 ? "s" : ""}) ? Cette action est définitive.`)) return;
+    btn.disabled = true;
+    const { error } = await sb.from("recipe_shopping_items").delete().eq("book_id", st.book);
+    if (error) { btn.disabled = false; return toast(errMsg(error, "Impossible de vider la liste."), "erreur"); }
+    items = []; saveCache(); render(); toast("Liste vidée.");
   }
   async function addFree(f) {
     const label = f.label.value.replace(/\s+/g, " ").trim(), out = $("#co-msg");
@@ -155,8 +186,12 @@
     if (p.eventType === "DELETE") items = items.filter((x) => x.id !== (p.old && p.old.id));
     else if (p.new) {
       const i = items.findIndex((x) => x.id === p.new.id);
-      const mine = queue().find((o) => o.op === "check" && o.id === p.new.id);
-      const row = mine ? { ...p.new, checked: mine.checked } : p.new;
+      let row = p.new;
+      queue().forEach((o) => {
+        if (o.id !== row.id) return;
+        if (o.op === "check") row = { ...row, checked: o.checked };
+        else if (o.op === "home") row = { ...row, at_home: o.at_home, ...(o.at_home ? { checked: false } : {}) };
+      });
       if (i >= 0) items[i] = { ...items[i], ...row }; else items.push(row);
     }
     saveCache(); render();
@@ -174,6 +209,8 @@
 
   zone.addEventListener("click", (e) => {
     const l = e.target.closest(".co-ligne"); if (l) return void toggle(l.dataset.id);
+    const h = e.target.closest("[data-home],[data-buy]"); if (h) return void setHome(h.dataset.home || h.dataset.buy, !!h.dataset.home);
+    const ca = e.target.closest("#co-clear-all"); if (ca) return void clearAll(ca);
     const c = e.target.closest("#co-clear"); if (c) clearChecked(c);
   });
   zone.addEventListener("submit", (e) => { if (e.target.id === "co-add") { e.preventDefault(); addFree(e.target); } });
