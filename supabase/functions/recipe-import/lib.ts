@@ -73,12 +73,39 @@ export function buildCatalogIndex(rows: CatalogRow[]): CatalogIndex {
   for (const r of rows) for (const a of r.aliases ?? []) { const k = matchKey(a); if (k && !byKey.has(k)) byKey.set(k, r); }
   return { byKey };
 }
-/** Premier nom (canonique ou alias) trouvé, insensible à la casse, aux accents et au pluriel. */
+const QUALIFIER_RE = new RegExp(
+  "\\b(?:finement|(?:hache|cisele|emince|rape|coupe|pele)(?:e|s|es)?|frais|fraiches?|mous?|dou(?:x|ce|ces)|non sales?|de bonne qualite|bien murs?|bien mures?)\\b", "g");
+const TRAILING_RE = /\s(?:pour|dans|a temperature|en (?:des|de|lamelles|rondelles|morceaux|tranches|cubes|julienne|petits|quartiers|rubans))\b.*$/;
+const LEADING_QTY_RE = /^(?:(?:gousses?|brins?|branches?|feuilles?) d(?:e|u|es)? |quelques |un peu d(?:e|u)? )/;
+
+/** Libellé sans parenthèses, suite après virgule, « pour/dans/en dés… » final, adjectifs de préparation et quantités de tête. Résultat normalisé (norm). */
+export function stripQualifiers(s: string): string {
+  let t = String(s ?? "").toLowerCase().replace(/\([^)]*\)?/g, " ").split(",")[0];
+  t = norm(t).replace(TRAILING_RE, "");
+  // « crème fraîche » est un nom, pas « crème » + adjectif.
+  t = t.replace(/creme fraiche/g, "creme_fraiche").replace(QUALIFIER_RE, " ").replace(/creme_fraiche/g, "creme fraiche");
+  t = t.replace(/\s+/g, " ").trim();
+  for (let prev = ""; prev !== t;) { prev = t; t = t.replace(LEADING_QTY_RE, "").trim(); }
+  return t;
+}
+
+/** Premier nom (canonique ou alias) trouvé, insensible à la casse, aux accents et au pluriel ; à défaut, avec le libellé nettoyé (jamais par premier mot ni sous-chaîne). */
 export function findCatalog(index: CatalogIndex, ...names: (string | null | undefined)[]): CatalogRow | null {
   for (const n of names) {
     if (!n) continue;
     const hit = index.byKey.get(matchKey(n));
     if (hit) return hit;
+  }
+  for (const n of names) {
+    if (!n) continue;
+    const t = stripQualifiers(n);
+    if (!t) continue;
+    const hit = index.byKey.get(matchKey(t));
+    if (hit) return hit;
+    // « zeste de X », « jus de X », « quartiers de X », « tranches de X » : la cible est X.
+    const m = t.match(/^(?:zestes?|jus|quartiers?|tranches?) (?:d |de |du |des )?(.+)$/);
+    const hit2 = m && index.byKey.get(matchKey(m[1]));
+    if (hit2) return hit2;
   }
   return null;
 }

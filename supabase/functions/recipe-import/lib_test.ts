@@ -3,7 +3,7 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
   buildCatalogIndex, bytesToBase64, dropCatalogAlerts, durationRange, recipeJsonLdImage, stripLeadingQuantity, captionSignals, cleanUrl, convertTemperaturesInText, extractJsonLdRecipe, fahrenheitToCelsius, fence,
   findCatalog, htmlToText, isoDurationToMinutes, isPublicHttpUrl, matchKey, normalizeLine, normalizeUnit, overlapRatio, parseInstagramUrl,
-  parseModelJson, parseQuantity, recipeJsonLdToText, sanitizeStructured, cleanNoteText, validNotePhotoPaths, notePhotoTarget, NOTE_TEXT_MAX,
+  stripQualifiers, parseModelJson, parseQuantity, recipeJsonLdToText, sanitizeStructured, cleanNoteText, validNotePhotoPaths, notePhotoTarget, NOTE_TEXT_MAX,
   chooseOutput, decideRetype, isTarget, normalizeTipCategory, planTipPhotos, sanitizeTip, skipVideoForTarget, sourcePagePaths, TIP_TEXT_MAX,
   defaultRubrique, describePages, extractInstruction, extractPdfTarget, finalStatus, menuItemFor, normalizePages, parseToc, tocEntryAt, validPdfJobPath, TOC_MAX,
 } from "./lib.ts";
@@ -120,6 +120,35 @@ Deno.test("rattachement au catalogue : casse, accents, singulier/pluriel, alias"
   assertEquals(findCatalog(idx, "truffe"), null);
   assertEquals(findCatalog(idx, null, "oignons")?.id, "1");
   assertEquals(matchKey("Tomates cerises"), matchKey("tomate cerise"));
+});
+
+Deno.test("rattachement au catalogue : libellé nettoyé, sans amputation", () => {
+  const rows = [
+    { id: "1", name: "Ciboulette" }, { id: "2", name: "Persil" }, { id: "3", name: "Beurre" }, { id: "4", name: "Cabillaud" },
+    { id: "5", name: "Orange" }, { id: "6", name: "Ail" }, { id: "7", name: "Huile" }, { id: "8", name: "Sauce soja foncée" },
+  ];
+  const idx = buildCatalogIndex(rows);
+  assertEquals(findCatalog(idx, "ciboulette finement ciselée")?.id, "1");
+  assertEquals(findCatalog(idx, "persil frais haché")?.id, "2");
+  assertEquals(findCatalog(idx, "beurre pour la cuisson")?.id, "3");
+  assertEquals(findCatalog(idx, "beurre mou, à température ambiante")?.id, "3");
+  assertEquals(findCatalog(idx, "cabillaud (de bonne qualité)")?.id, "4");
+  assertEquals(findCatalog(idx, "zeste d'orange")?.id, "5");
+  assertEquals(findCatalog(idx, "jus de l'orange")?.id, undefined);
+  assertEquals(findCatalog(idx, "gousse d'ail coupée en lamelles")?.id, "6");
+  assertEquals(findCatalog(idx, "quelques brins de persil")?.id, "2");
+  // jamais par amputation
+  assertEquals(findCatalog(idx, "huile d'olive extra vierge"), null);
+  assertEquals(findCatalog(idx, "sauce soja"), null);
+  assertEquals(findCatalog(idx, "beurre clarifié"), null);
+  // exact d'abord : une cible déjà exacte ne change pas, et le nom canonique exact passe avant le libellé nettoyé
+  const idx2 = buildCatalogIndex([...rows, { id: "9", name: "Beurre clarifié" }, { id: "10", name: "Crème fraîche" }]);
+  assertEquals(findCatalog(idx2, "beurre clarifié (bratbutter)")?.id, "9");
+  assertEquals(findCatalog(idx2, "beurre clarifié")?.id, "9");
+  assertEquals(findCatalog(idx2, "persil haché", "persil")?.id, "2");
+  assertEquals(findCatalog(idx2, "crème fraîche")?.id, "10");
+  assertEquals(findCatalog(idx, "crème fraîche"), null);
+  assertEquals(stripQualifiers("Persil frais haché (1 botte), ciselé"), "persil");
 });
 
 // ---------------------------------------------------------------- JSON-LD
