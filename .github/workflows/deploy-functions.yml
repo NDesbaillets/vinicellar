@@ -9,7 +9,6 @@ on:
     branches: [main]
     paths:
       - "supabase/functions/**"
-      - "supabase/config.toml"
   workflow_dispatch:
     inputs:
       function:
@@ -56,9 +55,8 @@ jobs:
               list="$INPUT"
             fi
           elif git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            # Une fonction est « modifiée » si un de ses fichiers (ou supabase/config.toml) a changé ; un dossier supprimé est ignoré.
+            # Une fonction est « modifiée » si un de ses fichiers a changé (un changement de config.toml se déploie à la main : « all ») ; un dossier supprimé est ignoré.
             list="$(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- supabase/functions | cut -d/ -f3 | sort -u | grep -v '^_' || true)"
-            if git diff --name-only "$BEFORE" "$GITHUB_SHA" -- supabase/config.toml | grep -q .; then list="$(all)"; fi
             list="$(for f in $list; do [ -f "supabase/functions/$f/index.ts" ] && echo "$f"; done || true)"
           else
             list="$(all)"
