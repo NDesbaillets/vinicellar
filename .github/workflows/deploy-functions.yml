@@ -95,6 +95,6 @@ jobs:
           [ -n "$SUPABASE_ACCESS_TOKEN" ] || { echo "::error::Secret SUPABASE_ACCESS_TOKEN absent (Settings > Secrets and variables > Actions)."; exit 1; }
           for f in ${{ steps.list.outputs.names }}; do
             echo "::group::deploy $f"
-            supabase functions deploy "$f" --project-ref "$PROJECT_REF" --use-api
+            supabase functions deploy "$f" --project-ref "$PROJECT_REF" --use-api --yes
             echo "::endgroup::"
           done
