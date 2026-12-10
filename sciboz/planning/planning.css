@@ -47,7 +47,8 @@ body { overflow-x: hidden; }
 .pl-groupe { margin: 22px 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--ts-ardoise); border-bottom: 1px solid var(--ts-acier); padding-bottom: 6px; }
 .pl-sous { margin: 0 0 12px; font-size: 14px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ts-ardoise); }
 .pl-vide { color: var(--ts-ardoise); font-size: 15px; margin: 8px 0; }
-.pl-carte { display: grid; gap: 4px; width: 100%; text-align: left; font: inherit; color: var(--ts-bleu); background: var(--ts-blanc); border: 1px solid var(--ts-acier); border-left: 4px solid var(--ts-bleu); padding: 12px 14px; min-height: 44px; cursor: pointer; transition: background-color .2s, border-color .2s; }
+.pl-carte { display: grid; gap: 4px; width: 100%; text-align: left; font: inherit; color: var(--ts-bleu); background: var(--ts-blanc); border: 1px solid var(--ts-acier); border-left: 4px solid var(--ts-bleu); padding: 12px 14px; min-height: 44px; cursor: pointer; transition: background-color .2s, border-color .2s, transform .25s cubic-bezier(.2, .8, .2, 1); }
+.pl-carte:hover { transform: translateX(3px); }
 .pl-carte:hover { background: var(--ts-glace); }
 .t-entrainement.pl-carte { border-left-color: var(--ts-ardoise); }
 .t-autre.pl-carte { border-left-style: dashed; }
@@ -96,4 +97,5 @@ dialog::backdrop { background: rgba(29, 43, 78, .6); }
 @media (prefers-reduced-motion: reduce) {
   dialog[open] { animation: none; }
   .pl-carte, .pl-progres.cours { transition: none; }
+  .pl-carte:hover { transform: none; }
 }

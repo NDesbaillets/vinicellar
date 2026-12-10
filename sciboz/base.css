@@ -18,15 +18,15 @@ body { margin: 0; font-family: var(--ts-font); font-weight: 400; line-height: 1.
 /* Maison : cercles concentriques, trame de la marque (une seule composition, jamais sous du texte important : trait à 7 %). */
 .app-entete::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: repeating-radial-gradient(circle at 96% -30%, transparent 0 58px, rgba(255, 255, 255, .08) 58px 59px); }
-.app-barre { max-width: 1280px; margin: 0 auto; padding: 18px 24px; display: flex; align-items: center; gap: 16px; }
-.ts-logo-c { position: relative; display: block; height: 46px; aspect-ratio: 2170 / 1006; flex: none; overflow: hidden; }
+.app-barre { max-width: 1280px; margin: 0 auto; padding: 22px 24px; display: flex; align-items: center; gap: 16px; }
+.ts-logo-c { position: relative; display: block; height: 78px; aspect-ratio: 2170 / 1006; flex: none; overflow: hidden; }
 .ts-logo-c img { position: absolute; width: 117.97%; left: -8.99%; top: -21.57%; max-width: none; }
 .app-barre .app-nom { flex: 1 1 auto; font-size: 12px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: var(--ts-blanc); }
 .app-barre a, .app-barre button { color: var(--ts-blanc); }
-.app-hero { max-width: 1280px; margin: 0 auto; padding: 28px 24px 56px; }
+.app-hero { max-width: 1280px; margin: 0 auto; padding: 40px 24px 72px; }
 .app-hero .app-etiq { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; font-size: 12px; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; color: var(--ts-blanc); }
 .app-hero .app-etiq::after { content: ""; width: 56px; height: 1px; background: var(--ts-blanc); }
-.app-hero h1 { margin: 0; font-size: clamp(30px, 5.2vw, 54px); font-weight: 400; line-height: 1.05; letter-spacing: -.01em; }
+.app-hero h1 { margin: 0; font-size: clamp(32px, 6.4vw, 72px); font-weight: 400; line-height: 1.02; letter-spacing: -.02em; }
 .app-hero h1 b { font-weight: 700; }
 .app-hero p { margin: 14px 0 0; max-width: 560px; font-size: 16px; color: var(--ts-blanc); }
 .app-wrap { max-width: 1280px; margin: -28px auto 0; padding: 0 24px 40px; position: relative; }
@@ -84,7 +84,12 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 .btn:active:not(:disabled) { transform: scale(.96); transition-duration: .08s; }
 .app-cadre.ts-entree { animation: ts-entree .45s cubic-bezier(.2, .8, .2, 1); }
 @keyframes ts-entree { from { opacity: 0; transform: translateY(10px); } }
+/* Apparition au défilement (reveal.js) : le contenu reste visible sans JS. */
+html.js .rev { opacity: 0; transform: translateY(18px); transition: opacity .6s cubic-bezier(.2, .8, .2, 1), transform .6s cubic-bezier(.2, .8, .2, 1); }
+html.js .rev.vu { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) {
+  html.js .rev { opacity: 1; transform: none; transition: none; }
+  .app-nav a::after { transition: none; }
   .btn, .app-cadre.ts-entree { transition: none; animation: none; }
   .btn:active:not(:disabled) { transform: none; }
 }
@@ -92,9 +97,9 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 
 /* Navigation des pages membres (<nav id="nav" class="app-nav">, remplie par membre.js). */
 .app-nav { flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: 4px 18px; }
-.app-nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: 12px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--ts-blanc); text-decoration: none; border-bottom: 2px solid transparent; }
-.app-nav a[aria-current="page"] { border-bottom-color: var(--ts-blanc); }
-.app-nav a:hover { text-decoration: underline; }
+.app-nav a { position: relative; display: inline-flex; align-items: center; min-height: 44px; font-size: 12px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--ts-blanc); text-decoration: none; }
+.app-nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 4px; height: 2px; background: var(--ts-blanc); transform: scaleX(0); transform-origin: left; transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
+.app-nav a[aria-current="page"]::after, .app-nav a:hover::after { transform: scaleX(1); }
 .app-nav a:focus-visible { outline-color: var(--ts-blanc); }
 .app-entete > .app-nav { max-width: 1280px; margin: 0 auto; padding: 0 24px; }
 
@@ -118,4 +123,4 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 .nt-vide { padding: 16px; color: var(--ts-ardoise); }
 .nt-pied { padding: 12px 16px; }
 .nt-pied .btn { width: 100%; }
-@media (max-width: 480px) { .app-barre { flex-wrap: wrap; } }
+@media (max-width: 480px) { .app-barre { flex-wrap: wrap; } .ts-logo-c { height: 62px; } }
