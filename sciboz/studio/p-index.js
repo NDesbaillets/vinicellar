@@ -1,11 +1,11 @@
-// TEAM SCIBOZ : page du générateur. Même projet Supabase que Vinicellar (client et clé publique de /assets/js/config.js),
-// mais session isolée (storageKey propre) : se connecter ici ne connecte pas aux autres applications, et inversement.
+// TEAM SCIBOZ : studio (générateur de posts), page membres. Client et session : creerClient() de /sciboz/membre.js (storageKey « sciboz-auth »).
 // ?demo=1 : aperçu hors ligne avec données fictives, sans connexion ni écriture.
 import resultat from './gabarits/resultat.js';
 import portrait from './gabarits/portrait.js';
 import programme from './gabarits/programme.js';
 import partenaire from './gabarits/partenaire.js';
 import { manquants, contientAcompleter } from './gabarits/_commun.js';
+import { exigerMembre, monterNav, creerClient, RACINE } from '/sciboz/membre.js';
 
 const GABARITS = [resultat, portrait, programme, partenaire];
 const MOTIFS = ['maison', 'roue', 'roue+maison'];
@@ -17,12 +17,11 @@ const ASSETS = {
 
 const $ = (s) => document.querySelector(s);
 const demo = new URLSearchParams(location.search).get('demo') === '1';
-const cfg = window.VC_CONFIG || {};
-const sb = window.supabase && cfg.supabaseUrl && cfg.supabaseAnonKey ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { storageKey: 'sciboz-auth', persistSession: true, autoRefreshToken: true } }) : null;
+let sb = demo ? null : creerClient();
 const etat = { gabarit: GABARITS[0], donnees: {}, node: null, session: null, rendu: 0 };
 const cache = new Map();
 
-const montrer = (id) => ['vue-connexion', 'vue-refus', 'vue-base', 'vue-app'].forEach((v) => $('#' + v).classList.toggle('app-cache', v !== id));
+const montrer = (id) => ['vue-refus', 'vue-base', 'vue-app'].forEach((v) => $('#' + v).classList.toggle('app-cache', v !== id));
 const setMsg = (el, t, kind) => { el.textContent = t || ''; el.classList.toggle('erreur', kind === 'erreur'); };
 const msg = (t, k) => setMsg($('#msg'), t, k);
 const baseAbsente = (e) => e && (e.code === 'PGRST205' || e.code === '42P01' || /Could not find the table|does not exist|schema cache/i.test(e.message || ''));
@@ -34,7 +33,7 @@ async function signer(chemin) {
   if (!cache.has(chemin)) {
     cache.set(chemin, (async () => {
       // Logos de partenaires du repo (marques publiques) : chemin relatif « assets/… », lu sur place.
-      if (/^assets\//.test(chemin)) { const r = await fetch(chemin); if (!r.ok) throw new Error('lecture ' + r.status); return blobEnData(await r.blob()); }
+      if (/^assets\//.test(chemin)) { const r = await fetch('/sciboz/' + chemin); if (!r.ok) throw new Error('lecture ' + r.status); return blobEnData(await r.blob()); }
       if (!sb || demo) throw new Error('Stockage indisponible en démonstration');
       const { data, error } = await sb.storage.from('sciboz').createSignedUrl(chemin, 3600);
       if (error) throw error;
@@ -267,30 +266,20 @@ async function demarrer() {
 }
 
 async function init() {
+  monterNav('studio');
   if (demo) { $('#bandeau-demo').classList.remove('app-cache'); return demarrer(); }
   if (!sb) { setMsg($('#etat'), 'Le service n\'est pas disponible pour le moment.', 'erreur'); return; }
   try {
-    const { data } = await sb.auth.getSession();
-    etat.session = data.session;
-    if (!etat.session) { $('#etat').classList.add('app-cache'); return montrer('vue-connexion'); }
-    $('#logout').classList.remove('app-cache');
-    const { data: m, error } = await sb.from('sciboz_members').select('role').eq('user_id', etat.session.user.id).maybeSingle();
+    // Sans session : exigerMembre redirige vers la connexion (avec retour) et renvoie null.
+    const m = await exigerMembre();
     $('#etat').classList.add('app-cache');
-    if (baseAbsente(error)) return montrer('vue-base');
-    if (error && /JWT|expired/i.test(error.message)) return setMsg($('#etat'), 'Votre session a expiré. Reconnectez-vous.', 'erreur');
-    if (error || !m) { $('#etat').classList.add('app-cache'); return montrer('vue-refus'); }
+    if (!m) { if ((await sb.auth.getSession()).data.session) { $('#logout').classList.remove('app-cache'); montrer('vue-refus'); } return; }
+    sb = m.sb;
+    $('#logout').classList.remove('app-cache');
     await demarrer();
   } catch (e) { console.error(e); setMsg($('#etat'), 'Connexion impossible. Vérifiez votre réseau et réessayez.', 'erreur'); }
 }
 
-$('#login-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const f = e.target;
-  if (!sb) return;
-  const { error } = await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.password.value });
-  if (error) { $('#etat').classList.remove('app-cache'); return setMsg($('#etat'), error.status === 429 ? 'Trop de tentatives. Patientez quelques minutes.' : 'Adresse e-mail ou mot de passe incorrect.', 'erreur'); }
-  location.reload();
-});
-$('#logout').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
+$('#logout').addEventListener('click', async () => { if (sb) await sb.auth.signOut(); location.replace(RACINE + 'membres/'); });
 window.sciboz = { exporter, etat }; // accès pour les tests
 init();

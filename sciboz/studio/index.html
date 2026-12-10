@@ -20,8 +20,8 @@
   <header class="app-entete">
     <div class="app-barre">
       <span class="ts-logo-c"><img src="/sciboz/assets/logo-complet-blanc-transparent.png" alt="Team Sciboz · Curling Olympic Mulhouse"></span>
-      <span class="app-nom">Studio de publication</span>
-      <button type="button" class="btn lien app-cache" id="logout">Se déconnecter</button>
+      <nav id="nav" class="app-nav" aria-label="Espace membres"></nav>
+            <button type="button" class="btn lien app-cache" id="logout">Se déconnecter</button>
     </div>
     <div class="app-hero">
       <p class="app-etiq">Road to 2030</p>
@@ -33,15 +33,6 @@
     <p class="app-demo app-cache" id="bandeau-demo"><b>Aperçu de démonstration.</b> Données entièrement fictives, aucune connexion, aucune sauvegarde ni légende automatique.</p>
     <p class="app-msg" id="etat" role="status" aria-live="polite">Chargement…</p>
 
-    <section class="app-carte app-cache" id="vue-connexion">
-      <h2>Connexion</h2>
-      <p class="app-msg">Accès réservé à l'équipe Team Sciboz.</p>
-      <form id="login-form" class="app-champs" novalidate>
-        <label>Adresse e-mail<input type="email" name="email" autocomplete="email" required></label>
-        <label>Mot de passe<input type="password" name="password" autocomplete="current-password" required></label>
-        <button class="btn" type="submit">Se connecter</button>
-      </form>
-    </section>
 
     <section class="app-carte app-cache" id="vue-refus"><h2>Accès réservé à l'équipe</h2></section>
     <section class="app-carte app-cache" id="vue-base"><h2>Base non initialisée</h2><p>Les tables <code>sciboz_*</code> ne sont pas encore déployées sur Supabase. Le script <code>supabase/sciboz.sql</code> doit d'abord être appliqué. En attendant, <a href="?demo=1">l'aperçu de démonstration</a> permet de tester les gabarits.</p></section>
@@ -94,7 +85,7 @@
   <footer class="app-pied"><img src="/sciboz/assets/logo-simple-bleu-transparent.png" alt=""><span>Team Sciboz · Curling Olympic Mulhouse · Road to 2030</span></footer>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
   <script src="/assets/js/config.js"></script>
-  <script src="/sciboz/vendor/html-to-image.js"></script>
-  <script type="module" src="/sciboz/p-index.js"></script>
+  <script src="/sciboz/studio/vendor/html-to-image.js"></script>
+  <script type="module" src="/sciboz/studio/p-index.js"></script>
 </body>
 </html>
