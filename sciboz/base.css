@@ -89,3 +89,11 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
   .btn:active:not(:disabled) { transform: none; }
 }
 .app-wrap > .app-carte { margin-top: 0; }
+
+/* Navigation des pages membres (<nav id="nav" class="app-nav">, remplie par membre.js). */
+.app-nav { flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.app-nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: 12px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--ts-blanc); text-decoration: none; border-bottom: 2px solid transparent; }
+.app-nav a[aria-current="page"] { border-bottom-color: var(--ts-blanc); }
+.app-nav a:hover { text-decoration: underline; }
+.app-nav a:focus-visible { outline-color: var(--ts-blanc); }
+.app-entete > .app-nav { max-width: 1280px; margin: 0 auto; padding: 0 24px; }

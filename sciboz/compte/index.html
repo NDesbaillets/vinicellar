@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co wss://*.supabase.co; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Team Sciboz · Mon compte</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/sciboz/assets/logo-simple-bleu-transparent.png" type="image/png">
+  <meta name="theme-color" content="#1D2B4E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/sciboz/base.css">
+  <link rel="stylesheet" href="/sciboz/compte/compte.css">
+</head>
+<body>
+  <header class="app-entete">
+    <div class="app-barre">
+      <span class="ts-logo-c"><img src="/sciboz/assets/logo-complet-blanc-transparent.png" alt="Team Sciboz · Curling Olympic Mulhouse"></span>
+      <span class="app-nom">Mon compte</span>
+      <button type="button" class="btn lien" id="logout">Se déconnecter</button>
+    </div>
+    <nav id="nav" class="app-nav" aria-label="Espace membres"></nav>
+    <div class="app-hero">
+      <p class="app-etiq">Espace membres</p>
+      <h1>Mon <b>compte.</b></h1>
+    </div>
+  </header>
+  <main class="app-wrap" id="main">
+    <p class="app-demo app-cache" id="bandeau-demo"><b>Aperçu de démonstration.</b> Données entièrement fictives, rien n'est enregistré.</p>
+    <p class="app-msg" id="etat" role="status" aria-live="polite">Chargement…</p>
+
+    <div class="cp-pile app-cache" id="vue-app">
+      <section class="cp-bloc" aria-labelledby="t-profil">
+        <h2 id="t-profil">Profil</h2>
+        <form id="f-profil" class="app-champs" novalidate>
+          <label>Adresse e-mail<input id="email" type="email" readonly autocomplete="email"></label>
+          <label>Prénom<input name="prenom" autocomplete="given-name" maxlength="80"></label>
+          <label>Nom<input name="nom" autocomplete="family-name" maxlength="80"></label>
+          <label>Téléphone<input name="telephone" type="tel" autocomplete="tel" maxlength="40"></label>
+          <label>Langue<select name="langue"><option value="fr">Français</option><option value="en">English</option></select></label>
+          <label>Poste<input id="poste" readonly></label>
+          <div class="app-actions"><button class="btn" type="submit">Enregistrer le profil</button></div>
+          <p class="app-msg" id="m-profil" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section class="cp-bloc" aria-labelledby="t-mdp">
+        <h2 id="t-mdp">Mot de passe</h2>
+        <form id="f-mdp" class="app-champs" novalidate>
+          <label>Nouveau mot de passe<input name="mdp" type="password" autocomplete="new-password" minlength="10"><span class="aide">10 caractères au minimum.</span></label>
+          <label>Confirmation<input name="conf" type="password" autocomplete="new-password"></label>
+          <div class="app-actions"><button class="btn" type="submit">Changer le mot de passe</button></div>
+          <p class="app-msg" id="m-mdp" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section class="cp-bloc" aria-labelledby="t-flux">
+        <h2 id="t-flux">Flux agenda</h2>
+        <p>Ce lien affiche le planning dans l'agenda de votre téléphone ou de votre ordinateur. Il donne accès en lecture au planning : ne le partagez pas.</p>
+        <div class="app-champs">
+          <label for="flux-url">Lien du calendrier</label>
+          <input id="flux-url" type="text" readonly>
+        </div>
+        <div class="app-actions">
+          <button type="button" class="btn sec" id="flux-copier" disabled>Copier</button>
+          <a class="btn" id="flux-webcal" href="#" aria-disabled="true">S'abonner directement</a>
+          <button type="button" class="btn sec" id="flux-renouveler" disabled>Renouveler le lien</button>
+        </div>
+        <div class="cp-confirme app-cache" id="flux-confirme" role="alertdialog" aria-labelledby="flux-avert">
+          <p id="flux-avert"><b>Renouveler le lien ?</b> L'ancien lien cessera aussitôt de fonctionner : les agendas déjà abonnés ne se mettront plus à jour tant que vous n'aurez pas ajouté le nouveau.</p>
+          <div class="app-actions"><button type="button" class="btn" id="flux-oui">Renouveler</button><button type="button" class="btn sec" id="flux-non">Annuler</button></div>
+        </div>
+        <p class="app-msg" id="m-flux" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="cp-bloc" aria-labelledby="t-sortie">
+        <h2 id="t-sortie">Session</h2>
+        <div class="app-actions"><button type="button" class="btn sec" id="logout2">Se déconnecter</button></div>
+      </section>
+    </div>
+  </main>
+  <footer class="app-pied"><img src="/sciboz/assets/logo-simple-bleu-transparent.png" alt=""><span>Team Sciboz · Curling Olympic Mulhouse · Road to 2030</span></footer>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
+  <script src="/assets/js/config.js"></script>
+  <script type="module" src="/sciboz/compte/p-compte.js"></script>
+</body>
+</html>

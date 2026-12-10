@@ -149,7 +149,7 @@ function rendre() {
   $('#pl-titre').textContent = titre;
   $('#prec').setAttribute('aria-label', prec); $('#suiv').setAttribute('aria-label', suiv);
   document.querySelectorAll('[data-vue]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vue === v)));
-  $('#vue').replaceChildren(...[].concat((v === 'mois' ? vueMois : v === 'fenetre' ? vueFenetre : vueSaison)(evs)));
+  $('#vue').replaceChildren(...[].concat((v === 'mois' ? vueMois : v === 'fenetre' ? vueFenetre : vueSaison)(evs)).flat());
 }
 
 function bouger(sens) {

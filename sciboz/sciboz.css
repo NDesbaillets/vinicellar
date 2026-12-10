@@ -81,8 +81,4 @@
 
 /* Navigation des pages membres (studio) : <nav id="nav"> rempli par monterNav(). */
 .app-barre { flex-wrap: wrap; }
-.app-nav { flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: 4px 18px; }
-.app-nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: 12px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--ts-blanc); text-decoration: none; border-bottom: 2px solid transparent; }
-.app-nav a[aria-current="page"] { border-bottom-color: var(--ts-blanc); }
-.app-nav a:hover { text-decoration: underline; }
 .app-barre a:focus-visible, .app-barre button:focus-visible { outline-color: var(--ts-blanc); }
