@@ -21,24 +21,24 @@ body { margin: 0; font-family: var(--ts-font); font-weight: 400; line-height: 1.
 .app-barre { max-width: 1280px; margin: 0 auto; padding: 18px 24px; display: flex; align-items: center; gap: 16px; }
 .ts-logo-c { position: relative; display: block; height: 46px; aspect-ratio: 2170 / 1006; flex: none; overflow: hidden; }
 .ts-logo-c img { position: absolute; width: 117.97%; left: -8.99%; top: -21.57%; max-width: none; }
-.app-barre .app-nom { flex: 1 1 auto; font-size: 12px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: var(--ts-acier); }
+.app-barre .app-nom { flex: 1 1 auto; font-size: 12px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: var(--ts-blanc); }
 .app-barre a, .app-barre button { color: var(--ts-blanc); }
 .app-hero { max-width: 1280px; margin: 0 auto; padding: 28px 24px 56px; }
-.app-hero .app-etiq { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; font-size: 12px; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; color: var(--ts-acier); }
-.app-hero .app-etiq::after { content: ""; width: 56px; height: 1px; background: var(--ts-acier); }
+.app-hero .app-etiq { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; font-size: 12px; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; color: var(--ts-blanc); }
+.app-hero .app-etiq::after { content: ""; width: 56px; height: 1px; background: var(--ts-blanc); }
 .app-hero h1 { margin: 0; font-size: clamp(30px, 5.2vw, 54px); font-weight: 400; line-height: 1.05; letter-spacing: -.01em; }
 .app-hero h1 b { font-weight: 700; }
-.app-hero p { margin: 14px 0 0; max-width: 560px; font-size: 16px; color: #D6DBE4; }
+.app-hero p { margin: 14px 0 0; max-width: 560px; font-size: 16px; color: var(--ts-blanc); }
 .app-wrap { max-width: 1280px; margin: -28px auto 0; padding: 0 24px 40px; position: relative; }
 .app-demo { background: var(--ts-blanc); border-left: 4px solid var(--ts-bleu); padding: 12px 16px; margin: 0 0 16px; font-size: 15px; }
-.app-carte { background: var(--ts-blanc); padding: 28px; max-width: 460px; margin: 24px auto; border: 1px solid #DDE2E9; border-top: 3px solid var(--ts-bleu); box-shadow: 0 18px 40px -24px rgba(29, 43, 78, .35); }
+.app-carte { background: var(--ts-blanc); padding: 28px; max-width: 460px; margin: 24px auto; border: 1px solid var(--ts-acier); border-top: 3px solid var(--ts-bleu); }
 .app-carte h2 { margin: 0 0 8px; font-size: 20px; font-weight: 700; }
 .app-grille { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 900px) { .app-grille { grid-template-columns: 400px minmax(0, 1fr); align-items: start; } .app-droite { position: sticky; top: 16px; } }
-.app-gauche { background: var(--ts-blanc); border: 1px solid #DDE2E9; border-top: 3px solid var(--ts-bleu); padding: 24px; box-shadow: 0 18px 40px -24px rgba(29, 43, 78, .35); }
+.app-gauche { background: var(--ts-blanc); border: 1px solid var(--ts-acier); border-top: 3px solid var(--ts-bleu); padding: 24px; }
 .app-etape { display: flex; align-items: baseline; gap: 12px; margin: 0 0 14px; font-size: 12px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--ts-ardoise); }
 .app-etape b { font-size: 22px; font-weight: 400; letter-spacing: 0; color: var(--ts-bleu); font-variant-numeric: tabular-nums; }
-.app-gauche > .app-etape:not(:first-child) { margin-top: 26px; padding-top: 22px; border-top: 1px solid #E3E7ED; }
+.app-gauche > .app-etape:not(:first-child) { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--ts-acier); }
 .app-champs { display: grid; gap: 14px; }
 .app-champs label, .app-carte label { display: grid; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ts-ardoise); }
 .app-champs .aide { font-weight: 400; color: var(--ts-ardoise); font-size: 13px; letter-spacing: 0; text-transform: none; }
@@ -65,14 +65,14 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 .app-manque { background: var(--ts-blanc); border-left: 4px solid var(--ts-ardoise); padding: 10px 14px; font-size: 14px; margin: 0 0 12px; }
 .app-manque ul { margin: 4px 0 0; padding-left: 20px; }
 .app-legende { margin-top: 0; }
-.app-plus { margin-top: 18px; border-top: 1px solid #E3E7ED; padding-top: 14px; }
+.app-plus { margin-top: 18px; border-top: 1px solid var(--ts-acier); padding-top: 14px; }
 .app-plus > summary { list-style: none; display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--ts-ardoise); min-height: 32px; }
 .app-plus > summary::-webkit-details-marker { display: none; }
 .app-plus > summary::after { content: ""; width: 7px; height: 7px; margin-left: auto; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translate(-2px, -2px); transition: transform .25s; }
 .app-plus[open] > summary::after { transform: rotate(-135deg); }
 .app-plus > .app-champs { margin-top: 14px; }
-.app-scene { background: var(--ts-acier); background: linear-gradient(160deg, #DCE1E8, #CBD2DC); padding: clamp(14px, 3vw, 32px); border: 1px solid #DDE2E9; }
-.app-cadre { position: relative; width: 100%; background: var(--ts-blanc); overflow: hidden; box-shadow: 0 30px 60px -28px rgba(29, 43, 78, .6), 0 2px 6px rgba(29, 43, 78, .18); }
+.app-scene { background: var(--ts-blanc); padding: clamp(14px, 3vw, 32px); border: 1px solid var(--ts-acier); }
+.app-cadre { position: relative; width: 100%; background: var(--ts-blanc); overflow: hidden; border: 1px solid var(--ts-glace); }
 .app-format { margin: 10px 0 0; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--ts-ardoise); text-align: center; }
 .app-echelle { position: absolute; left: 0; top: 0; transform-origin: 0 0; width: 1080px; height: 1350px; }
 .app-pied { max-width: 1280px; margin: 0 auto; padding: 8px 24px 40px; display: flex; align-items: center; gap: 12px; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--ts-ardoise); }

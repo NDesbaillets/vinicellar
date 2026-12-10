@@ -40,3 +40,10 @@ Drapeau, bande ou marqueur bleu-blanc-rouge ; logo sur rouge ou sur photo charg�
 ## Instagram
 
 Post 1080 × 1350, story 1080 × 1920, marges intérieures ≥ 72 px. Légende : 1re ligne = info clé, 2 à 4 lignes, hashtags en fin, 0 à 2 emoji.
+
+## Compléments (fiche « Team Sciboz Assets », 10.12.2026)
+
+- Bleu = Pantone 282 C. Le rouge est le « rouge Mulhouse » (#CE1327), 5 % au plus.
+- Gotham Book 400 et Gotham Bold 700 sont sous licence : fiche privée, jamais dans le dépôt public (Montserrat en remplacement sur le web).
+- Logo de la Ville de Mulhouse : uniquement dans un bloc « avec le soutien de », avec l'accord de la Ville. Pas de logo Ville dans le dépôt tant que cet accord n'est pas confirmé.
+- Variantes carrées 1000 px des logos et fichier `ville-mulhouse-blanc-*.png` : cités par la fiche, absents du dépôt (seule la fiche HTML a été transmise, sans les images).
