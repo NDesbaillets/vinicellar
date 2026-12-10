@@ -1,4 +1,4 @@
-// TEAM SCIBOZ · flux agenda iCalendar (abonnement depuis Apple Calendar, Google Agenda, Outlook). GET ?t=<jeton de 64 caractères hexadécimaux> ; sortie text/calendar.
+// TEAM SCIBOZ · flux agenda iCalendar (abonnement depuis Apple Calendar, Google Agenda, Outlook). GET ?t=<jeton de 64 caractères hexadécimaux>[&vue=moi] (vue=moi : seulement les événements où le porteur du jeton est « présent ») ; sortie text/calendar.
 // Authentification : le jeton (sciboz_feed_tokens.token, un par membre, renouvelable depuis Mon compte) ; pas de JWT (verify_jwt = false).
 // Le jeton doit appartenir à un compte encore présent dans sciboz_members. Lecture avec la clé service role (hors RLS), uniquement :
 // sciboz_events, présences et prénoms des membres. Ne sort jamais d'e-mail, de téléphone ni d'identifiant utilisateur.
@@ -37,10 +37,13 @@ Deno.serve(async (req) => {
     console.error("sciboz-ics: lecture", ev.error?.message ?? pr.error?.message ?? mb.error?.message);
     return plain(500, "Error");
   }
+  const moi = new URL(req.url).searchParams.get("vue") === "moi";
   const prenoms = new Map((mb.data ?? []).map((m) => [m.user_id as string, ((m.prenom as string | null) ?? "").trim() || "Membre"]));
   const presences: Pres[] = (pr.data ?? []).filter((p) => prenoms.has(p.user_id)).map((p) => ({ event_id: p.event_id, statut: p.statut, prenom: prenoms.get(p.user_id)! }));
 
-  return new Response(req.method === "HEAD" ? null : buildIcs((ev.data ?? []) as Ev[], presences), {
+  const mes = new Set((pr.data ?? []).filter((p) => p.user_id === row.user_id && p.statut === "present").map((p) => p.event_id));
+  const evts = ((ev.data ?? []) as Ev[]).filter((e) => !moi || mes.has(e.id));
+  return new Response(req.method === "HEAD" ? null : buildIcs(evts, presences, moi ? "Team Sciboz · mes présences" : "Team Sciboz"), {
     headers: { "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "private, max-age=900", "Content-Disposition": 'inline; filename="team-sciboz.ics"' },
   });
 });

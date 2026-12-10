@@ -17,6 +17,9 @@ function afficherFlux(token) {
   $('#flux-url').value = url;
   $('#flux-copier').disabled = false; $('#flux-renouveler').disabled = false;
   const w = $('#flux-webcal'); w.href = url.replace(/^https:/, 'webcal:'); w.removeAttribute('aria-disabled');
+  const moi = url + '&vue=moi';
+  $('#flux-url-moi').value = moi; $('#flux-copier-moi').disabled = false;
+  const w2 = $('#flux-webcal-moi'); w2.href = moi.replace(/^https:/, 'webcal:'); w2.removeAttribute('aria-disabled');
 }
 
 async function deconnexion() {
@@ -47,6 +50,8 @@ async function init() {
   f.prenom.value = membre.prenom || ''; f.nom.value = membre.nom || ''; f.telephone.value = membre.telephone || ''; f.langue.value = membre.langue === 'en' ? 'en' : 'fr';
   if (jeton) afficherFlux(jeton); else msg('#m-flux', 'Le lien du calendrier est indisponible pour le moment.', true);
   $('#flux-url').addEventListener('focus', (e) => e.target.select());
+  $('#flux-url-moi').addEventListener('focus', (e) => e.target.select());
+  $('#flux-copier-moi').onclick = () => copier($('#flux-url-moi'), '#m-flux');
 
   f.addEventListener('submit', async (e) => {
     e.preventDefault(); msg('#m-profil', '');

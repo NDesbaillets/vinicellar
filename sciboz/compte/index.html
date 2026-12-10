@@ -61,12 +61,16 @@
         <h2 id="t-flux">Flux agenda</h2>
         <p>Ce lien affiche le planning dans l'agenda de votre téléphone ou de votre ordinateur. Il donne accès en lecture au planning : ne le partagez pas.</p>
         <div class="app-champs">
-          <label for="flux-url">Lien du calendrier</label>
+          <label for="flux-url">Toute l'équipe (tous les événements)</label>
           <input id="flux-url" type="text" readonly>
+          <label for="flux-url-moi">Mes présences (uniquement les événements où vous êtes présent)</label>
+          <input id="flux-url-moi" type="text" readonly>
         </div>
         <div class="app-actions">
-          <button type="button" class="btn sec" id="flux-copier" disabled>Copier</button>
-          <a class="btn" id="flux-webcal" href="#" aria-disabled="true">S'abonner directement</a>
+          <button type="button" class="btn sec" id="flux-copier" disabled>Copier (équipe)</button>
+          <a class="btn" id="flux-webcal" href="#" aria-disabled="true">S'abonner : équipe</a>
+          <button type="button" class="btn sec" id="flux-copier-moi" disabled>Copier (mes présences)</button>
+          <a class="btn" id="flux-webcal-moi" href="#" aria-disabled="true">S'abonner : mes présences</a>
           <button type="button" class="btn sec" id="flux-renouveler" disabled>Renouveler le lien</button>
         </div>
         <div class="cp-confirme app-cache" id="flux-confirme" role="alertdialog" aria-labelledby="flux-avert">
