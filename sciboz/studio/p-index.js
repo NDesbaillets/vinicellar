@@ -5,6 +5,7 @@ import portrait from './gabarits/portrait.js';
 import programme from './gabarits/programme.js';
 import partenaire from './gabarits/partenaire.js';
 import { manquants, contientAcompleter } from './gabarits/_commun.js';
+import { monterDictee } from '/sciboz/dictee.js';
 import { exigerMembre, monterNav, monterNotifications, creerClient, RACINE } from '/sciboz/membre.js';
 
 const GABARITS = [resultat, portrait, programme, partenaire];
@@ -174,6 +175,9 @@ async function legende() {
     msg('Légende prête, modifiable ci-dessus.');
   } catch (e) { console.error(e); msg('Le service de légende n\'est pas disponible.', 'erreur'); } finally { $('#btn-legende').disabled = false; }
 }
+monterDictee($('#demande'));
+monterDictee($('#legende'));
+
 // Demande en texte libre : le service choisit le gabarit, remplit les champs et rédige la légende.
 async function generer() {
   const texte = $('#demande').value.trim();

@@ -124,3 +124,4 @@ html.js .rev.vu { opacity: 1; transform: none; }
 .nt-pied { padding: 12px 16px; }
 .nt-pied .btn { width: 100%; }
 @media (max-width: 480px) { .app-barre { flex-wrap: wrap; } .ts-logo-c { height: 62px; } }
+.dictee { margin: 8px 0 0; }
