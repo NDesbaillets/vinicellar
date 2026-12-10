@@ -1,4 +1,4 @@
--- TEAM SCIBOZ · calendrier de la saison 2026-2027 (tableau « Dates curling », corrigé dès février 2027 d'après la ligne « NICO · Curling » du planning d'absences). NON APPLIQUÉ : à jouer après supabase/sciboz-planning.sql.
+-- TEAM SCIBOZ · calendrier de la saison 2026-2027 (tableau « Dates curling », corrigé dès février 2027 d'après la ligne « NICO · Curling » du planning d'absences). APPLIQUÉ le 10.12.2026 (chargé sur le projet vinicellar) : à jouer après supabase/sciboz-planning.sql.
 -- Rejouable : une ligne n'est insérée que si le même titre existe déjà à la même date de début.
 -- Contient seulement des compétitions et entraînements (aucun nom de joueur : les présences se renseignent depuis la page Planning).
 insert into public.sciboz_events (titre, type, debut, fin, lieu)

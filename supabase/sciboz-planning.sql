@@ -1,5 +1,5 @@
 -- TEAM SCIBOZ · planning, présences, profil membre et flux agenda (/sciboz/planning/, /sciboz/compte/, edge function sciboz-ics).
--- NON APPLIQUÉ : à relire, puis à exécuter seulement avec l'accord de Nicolas (éditeur SQL du projet « vinicellar »).
+-- APPLIQUÉ le 10.12.2026 (migration « sciboz_planning »). Testé en transaction annulée puis en réel : droits, notifications, jetons, cascade.
 -- Rejouable (if not exists, create or replace, drop policy if exists). À exécuter après sciboz.sql et sciboz-restriction.sql (déjà appliqués).
 -- Ordre : 1. ce script, en entier et en une seule exécution (les triggers de notification dépendent des tables et des fonctions
 --   définies plus haut ; sciboz.sql fournit is_sciboz_member / is_sciboz_owner) ; 2. déploiement de la fonction :

@@ -7,7 +7,7 @@ const enc = new TextEncoder();
 
 /** Échappe un texte iCalendar (RFC 5545 §3.3.11) : \ ; , et sauts de ligne. */
 export function esc(s: string): string {
-  return s.replace(/\r\n?/g, "\n").replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
+  return s.replace(/\r\n?/g, "\n").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
 }
 
 /** Plie une ligne à 75 octets maximum (continuation = CRLF + espace, l'espace compte), sans couper un caractère UTF-8. */
