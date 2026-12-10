@@ -1,0 +1,12 @@
+/* TEAM SCIBOZ : Mon compte. Charte : bleu, ardoise, acier, glace, blanc ; ni ombre ni dégradé. */
+body { overflow-x: hidden; }
+.cp-pile { max-width: 640px; margin: 0 auto; display: grid; gap: 24px; }
+.cp-bloc { background: var(--ts-blanc); border: 1px solid var(--ts-acier); border-top: 3px solid var(--ts-bleu); padding: 20px; }
+.cp-bloc h2 { margin: 0 0 14px; font-size: 18px; font-weight: 700; }
+.cp-bloc p { margin: 0 0 14px; font-size: 15px; }
+.cp-bloc input[readonly] { color: var(--ts-ardoise); text-overflow: ellipsis; }
+.cp-bloc a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.cp-bloc a.btn[aria-disabled="true"] { opacity: .4; pointer-events: none; }
+.cp-confirme { margin-top: 16px; padding: 14px; background: var(--ts-glace); border-left: 4px solid var(--ts-bleu); }
+.cp-confirme p { margin-bottom: 0; }
+.app-msg:empty { min-height: 0; margin: 0; }

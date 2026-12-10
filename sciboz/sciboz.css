@@ -1,84 +1,4 @@
-/* TEAM SCIBOZ : générateur de posts. Tokens de docs/sciboz/systeme-visuel.md. Rien n'est importé du reste du site. */
-:root {
-  --ts-bleu: #1D2B4E;
-  --ts-blanc: #FFFFFF;
-  --ts-glace: #EEF1F5;
-  --ts-acier: #A9B0BA;
-  --ts-ardoise: #4E5970;
-  --ts-rouge: #CE1327; /* signature uniquement : chiffre clé, segment du logo */
-  --ts-font: Gotham, "Gotham Book", Montserrat, "Helvetica Neue", Arial, sans-serif;
-  --ts-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
-* { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; font-family: var(--ts-font); font-weight: 400; line-height: 1.55; color: var(--ts-bleu); background: var(--ts-glace); }
-
-/* ---------- Page (interface) ---------- */
-.app-entete { background: var(--ts-bleu); color: var(--ts-blanc); position: relative; overflow: hidden; isolation: isolate; }
-/* Maison : cercles concentriques, trame de la marque (une seule composition, jamais sous du texte important : trait à 7 %). */
-.app-entete::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: repeating-radial-gradient(circle at 96% -30%, transparent 0 58px, rgba(255, 255, 255, .08) 58px 59px); }
-.app-barre { max-width: 1280px; margin: 0 auto; padding: 18px 24px; display: flex; align-items: center; gap: 16px; }
-.ts-logo-c { position: relative; display: block; height: 46px; aspect-ratio: 2170 / 1006; flex: none; overflow: hidden; }
-.ts-logo-c img { position: absolute; width: 117.97%; left: -8.99%; top: -21.57%; max-width: none; }
-.app-barre .app-nom { flex: 1 1 auto; font-size: 12px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: var(--ts-blanc); }
-.app-barre a, .app-barre button { color: var(--ts-blanc); }
-.app-hero { max-width: 1280px; margin: 0 auto; padding: 28px 24px 56px; }
-.app-hero .app-etiq { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; font-size: 12px; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; color: var(--ts-blanc); }
-.app-hero .app-etiq::after { content: ""; width: 56px; height: 1px; background: var(--ts-blanc); }
-.app-hero h1 { margin: 0; font-size: clamp(30px, 5.2vw, 54px); font-weight: 400; line-height: 1.05; letter-spacing: -.01em; }
-.app-hero h1 b { font-weight: 700; }
-.app-hero p { margin: 14px 0 0; max-width: 560px; font-size: 16px; color: var(--ts-blanc); }
-.app-wrap { max-width: 1280px; margin: -28px auto 0; padding: 0 24px 40px; position: relative; }
-.app-demo { background: var(--ts-blanc); border-left: 4px solid var(--ts-bleu); padding: 12px 16px; margin: 0 0 16px; font-size: 15px; }
-.app-carte { background: var(--ts-blanc); padding: 28px; max-width: 460px; margin: 24px auto; border: 1px solid var(--ts-acier); border-top: 3px solid var(--ts-bleu); }
-.app-carte h2 { margin: 0 0 8px; font-size: 20px; font-weight: 700; }
-.app-grille { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 900px) { .app-grille { grid-template-columns: 400px minmax(0, 1fr); align-items: start; } .app-droite { position: sticky; top: 16px; } }
-.app-gauche { background: var(--ts-blanc); border: 1px solid var(--ts-acier); border-top: 3px solid var(--ts-bleu); padding: 24px; }
-.app-etape { display: flex; align-items: baseline; gap: 12px; margin: 0 0 14px; font-size: 12px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--ts-ardoise); }
-.app-etape b { font-size: 22px; font-weight: 400; letter-spacing: 0; color: var(--ts-bleu); font-variant-numeric: tabular-nums; }
-.app-gauche > .app-etape:not(:first-child) { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--ts-acier); }
-.app-champs { display: grid; gap: 14px; }
-.app-champs label, .app-carte label { display: grid; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ts-ardoise); }
-.app-champs .aide { font-weight: 400; color: var(--ts-ardoise); font-size: 13px; letter-spacing: 0; text-transform: none; }
-input, select, textarea { font: inherit; font-size: 15px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ts-bleu); background: var(--ts-glace); border: 1px solid transparent; border-bottom-color: var(--ts-acier); border-radius: 0; padding: 11px 12px; min-height: 44px; width: 100%; transition: background-color .2s, border-color .2s; }
-input:hover, select:hover, textarea:hover { border-bottom-color: var(--ts-ardoise); }
-input:focus, select:focus, textarea:focus { background: var(--ts-blanc); border-color: var(--ts-bleu); outline: none; }
-input:focus-visible, select:focus-visible, textarea:focus-visible { box-shadow: 0 0 0 2px var(--ts-bleu); }
-textarea { min-height: 96px; resize: vertical; }
-#demande { min-height: 128px; font-size: 16px; }
-button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--ts-bleu); outline-offset: 2px; }
-.btn { font: inherit; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; font-size: 13px; min-height: 46px; padding: 10px 20px; border: 1px solid var(--ts-bleu); background: var(--ts-bleu); color: var(--ts-blanc); cursor: pointer; }
-.btn:hover:not(:disabled) { background: var(--ts-ardoise); border-color: var(--ts-ardoise); }
-.btn.sec { background: var(--ts-blanc); color: var(--ts-bleu); }
-.btn.sec:hover:not(:disabled) { background: var(--ts-glace); border-color: var(--ts-bleu); color: var(--ts-bleu); }
-.btn.lien { background: none; border: 0; text-decoration: underline; padding: 10px 6px; }
-.btn.lien:hover:not(:disabled) { background: none; }
-.app-entete .btn.lien { color: var(--ts-blanc); }
-.btn.grand { width: 100%; min-height: 52px; font-size: 14px; }
-.btn:disabled { opacity: .4; cursor: not-allowed; }
-.app-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 0; }
-.app-actions .btn { flex: 1 1 auto; }
-.app-msg { min-height: 1.5em; margin: 8px 0; font-size: 15px; color: var(--ts-ardoise); }
-.app-msg.erreur { color: var(--ts-bleu); font-weight: 700; }
-.app-manque { background: var(--ts-blanc); border-left: 4px solid var(--ts-ardoise); padding: 10px 14px; font-size: 14px; margin: 0 0 12px; }
-.app-manque ul { margin: 4px 0 0; padding-left: 20px; }
-.app-legende { margin-top: 0; }
-.app-plus { margin-top: 18px; border-top: 1px solid var(--ts-acier); padding-top: 14px; }
-.app-plus > summary { list-style: none; display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--ts-ardoise); min-height: 44px; }
-.app-plus > summary::-webkit-details-marker { display: none; }
-.app-plus > summary::after { content: ""; width: 7px; height: 7px; margin-left: auto; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translate(-2px, -2px); transition: transform .25s; }
-.app-plus[open] > summary::after { transform: rotate(-135deg); }
-.app-plus > .app-champs { margin-top: 14px; }
-.app-scene { background: var(--ts-blanc); padding: clamp(14px, 3vw, 32px); border: 1px solid var(--ts-acier); }
-.app-cadre { position: relative; width: 100%; background: var(--ts-blanc); overflow: hidden; border: 1px solid var(--ts-glace); }
-.app-format { margin: 10px 0 0; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--ts-ardoise); text-align: center; }
-.app-echelle { position: absolute; left: 0; top: 0; transform-origin: 0 0; width: 1080px; height: 1350px; }
-.app-pied { max-width: 1280px; margin: 0 auto; padding: 8px 24px 40px; display: flex; align-items: center; gap: 12px; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--ts-ardoise); }
-.app-pied img { height: 28px; width: auto; }
-.app-cache { display: none !important; }
-
+/* TEAM SCIBOZ : gabarits des posts (nœuds 1080 × 1350). Chargé après base.css, uniquement par le studio. */
 /* ---------- Gabarits : nœud 1080 × 1350 ---------- */
 .ts-post { position: relative; width: 1080px; height: 1350px; overflow: hidden; flex: none; font-family: var(--ts-font); line-height: 1.5; text-align: left; }
 .ts-post * { box-sizing: border-box; }
@@ -158,13 +78,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 .ts-merci { font-size: 64px; font-weight: 400; margin-top: 64px; text-align: center; line-height: 1.2; }
 .ts-merci-nom { font-weight: 400; }
 
-/* Mouvement : sobre et interruptible (transitions CSS, l'état d'arrivée l'emporte à tout moment). */
-.btn { transition: transform .4s cubic-bezier(.34, 1.56, .64, 1), opacity .2s, background-color .2s, color .2s; }
-.btn:active:not(:disabled) { transform: scale(.96); transition-duration: .08s; }
-.app-cadre.ts-entree { animation: ts-entree .45s cubic-bezier(.2, .8, .2, 1); }
-@keyframes ts-entree { from { opacity: 0; transform: translateY(10px); } }
-@media (prefers-reduced-motion: reduce) {
-  .btn, .app-cadre.ts-entree { transition: none; animation: none; }
-  .btn:active:not(:disabled) { transform: none; }
-}
-.app-wrap > .app-carte { margin-top: 0; }
+
+/* Navigation des pages membres (studio) : <nav id="nav"> rempli par monterNav(). */
+.app-barre { flex-wrap: wrap; }
+.app-barre a:focus-visible, .app-barre button:focus-visible { outline-color: var(--ts-blanc); }

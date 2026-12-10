@@ -26,13 +26,13 @@ En-tête de fichier en français, déploiement et secrets documentés comme dans
 
 ## 3. Front : `sciboz/` (front-dev)
 
-Fichiers : `sciboz/index.html`, `sciboz/sciboz.css`, `sciboz/p-index.js`, `sciboz/gabarits/*.js`, `sciboz/vendor/` (bibliothèque d'export vendue, voir §5). Connexion : même session que Vinicellar (même client supabase-js UMD, même clé publique, même mécanisme que `recettes/`). Page `noindex`. Si l'utilisateur n'est pas dans `sciboz_members` : message « Accès réservé à l'équipe » et rien d'autre.
+Fichiers : `sciboz/studio/index.html`, `sciboz/sciboz.css`, `sciboz/studio/p-index.js`, `sciboz/studio/gabarits/*.js`, `sciboz/studio/vendor/` (bibliothèque d'export vendue, voir §5). Connexion : même session que Vinicellar (même client supabase-js UMD, même clé publique, même mécanisme que `recettes/`). Page `noindex`. Si l'utilisateur n'est pas dans `sciboz_members` : message « Accès réservé à l'équipe » et rien d'autre.
 
 Identité : `docs/sciboz/01-cadrage.md` et `docs/sciboz/systeme-visuel.md` (tokens `--ts-*`). Interdit d'importer `assets/css/app.css`, `core.js` ou quoi que ce soit de `recettes/`.
 
 ### Contrat d'un gabarit
 
-Chaque fichier `sciboz/gabarits/<id>.js` exporte (module ES) :
+Chaque fichier `sciboz/studio/gabarits/<id>.js` exporte (module ES) :
 
 ```js
 export default {
@@ -47,7 +47,7 @@ export default {
 Règles appliquées par le code, pas par l'utilisateur : le gabarit choisit lui-même la version de logo selon son fond ; une seule roue, tronquée (25 à 50 % hors cadre), sans texte dessus ; marges ≥ 72 px ; monogramme TS ~100 px en coin ; rouge réservé au chiffre clé et au segment du logo ; texte à gauche, jamais justifié ; aucun drapeau, aucun marqueur bleu-blanc-rouge.
 
 Champ vide ou `[À COMPLÉTER : …]` : affiché tel quel dans l'aperçu. Le bouton « Exporter » reste désactivé tant qu'un tel champ subsiste.
-Helpers communs dans `sciboz/gabarits/_commun.js` : typographie française (espaces insécables avant `: ; ! ?`, `7–4`, `2026–2027`, guillemets « »), `nomJoueur(prenom, nom)` → `Prénom NOM` (Book + Bold capitales), détection de `[À COMPLÉTER`.
+Helpers communs dans `sciboz/studio/gabarits/_commun.js` : typographie française (espaces insécables avant `: ; ! ?`, `7–4`, `2026–2027`, guillemets « »), `nomJoueur(prenom, nom)` → `Prénom NOM` (Book + Bold capitales), détection de `[À COMPLÉTER`.
 
 ### Gabarits V1
 
@@ -71,6 +71,6 @@ Colonne gauche : choix du gabarit, formulaire généré depuis `champs`, choix d
 
 - CSP déjà en place sur le site : `script-src 'self' https://cdn.jsdelivr.net`, polices via Google Fonts. Pas d'inline script.
 - Polices : Montserrat 400 et 700 (Google Fonts). **Gotham n'est pas dans le repo** (licence). Attendre `document.fonts.ready` avant l'export.
-- Export PNG : `html-to-image` (une dépendance, vendue dans `sciboz/vendor/`, version épinglée, licence notée en tête de fichier). Si le rendu Chromium ou le chargement des polices échoue, le dire et ne pas contourner par une autre bibliothèque sans me consulter.
+- Export PNG : `html-to-image` (une dépendance, vendue dans `sciboz/studio/vendor/`, version épinglée, licence notée en tête de fichier). Si le rendu Chromium ou le chargement des polices échoue, le dire et ne pas contourner par une autre bibliothèque sans me consulter.
 - Photos et logos partenaires : lus depuis le bucket privé `sciboz` par URL signée ; rien de privé dans le repo. Les logos de la marque Team Sciboz sont dans `sciboz/assets/`.
 - Données d'exemple pour les tests : entièrement fictives (pas de vrais noms, scores ou adversaires), marquées comme telles.

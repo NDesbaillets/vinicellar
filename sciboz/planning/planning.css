@@ -1,0 +1,99 @@
+/* TEAM SCIBOZ : planning. Palette limitée (bleu, ardoise, acier, glace) ; types distingués par la forme et l'étiquette ; rouge = marqueur « aujourd'hui » minuscule. */
+body { overflow-x: hidden; }
+
+.pl-bloc { background: var(--ts-blanc); border: 1px solid var(--ts-acier); border-top: 3px solid var(--ts-bleu); padding: 16px; margin: 0 0 24px; }
+.pl-bloc h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.pl-barre { display: grid; gap: 12px; margin: 0 0 16px; }
+.pl-vues { display: flex; }
+.pl-vues .btn { flex: 1 1 0; padding: 10px 4px; letter-spacing: .04em; font-size: 12px; }
+.pl-vues .btn + .btn { margin-left: -1px; }
+.pl-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pl-nav h2 { flex: 1 1 120px; text-align: center; order: 0; }
+.pl-nav #auj { flex: 1 0 100%; order: 3; }
+.pl-fl { width: 48px; padding: 0; font-size: 24px; line-height: 1; }
+.btn.sec[aria-pressed="true"], .btn.sec[aria-pressed="true"]:hover:not(:disabled) { background: var(--ts-bleu); color: var(--ts-blanc); border-color: var(--ts-bleu); }
+@media (min-width: 768px) {
+  .pl-bloc { padding: 24px; }
+  .pl-nav { flex-wrap: nowrap; }
+  .pl-nav h2 { flex: 1 1 auto; min-width: 0; }
+  .pl-vues .btn { padding: 10px 16px; font-size: 13px; }
+  .pl-nav #auj { flex: none; order: 0; }
+}
+@media (min-width: 1000px) { .pl-barre { grid-template-columns: auto 1fr auto; align-items: center; } }
+
+/* Types : forme + étiquette */
+.pl-forme { display: inline-block; width: 10px; height: 10px; flex: none; background: var(--ts-bleu); }
+.t-entrainement .pl-forme { border-radius: 50%; background: var(--ts-ardoise); }
+.t-autre .pl-forme { background: var(--ts-blanc); border: 2px solid var(--ts-bleu); transform: rotate(45deg) scale(.9); }
+.pl-type { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ts-ardoise); }
+
+/* Mois */
+.pl-mois { border-top: 1px solid var(--ts-acier); border-right: 1px solid var(--ts-acier); margin: 0 0 20px; }
+.pl-dow, .pl-sem { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.pl-dow span { padding: 6px 2px; text-align: center; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ts-ardoise); border-left: 1px solid var(--ts-acier); background: var(--ts-glace); }
+.pl-jour { grid-row: 1 / -1; border-left: 1px solid var(--ts-acier); border-top: 1px solid var(--ts-acier); padding: 4px 2px; font-size: 13px; font-variant-numeric: tabular-nums; text-align: center; }
+.pl-jour.hors { background: var(--ts-glace); color: var(--ts-ardoise); }
+.pl-jour.auj b { display: inline-block; min-width: 22px; background: var(--ts-bleu); color: var(--ts-blanc); }
+.pl-jour.auj::after { content: ""; display: block; width: 5px; height: 5px; margin: 2px auto 0; background: var(--ts-rouge); border-radius: 50%; }
+.pl-barre-ev { margin: 0 2px; padding: 0 4px; min-width: 0; height: 22px; line-height: 20px; font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--ts-bleu); color: var(--ts-blanc); border: 1px solid var(--ts-bleu); cursor: pointer; }
+.pl-barre-ev.t-entrainement { background: var(--ts-ardoise); border-color: var(--ts-ardoise); }
+.pl-barre-ev.t-autre { background: var(--ts-blanc); color: var(--ts-bleu); border: 1px dashed var(--ts-bleu); }
+.pl-barre-ev.suite { margin-left: 0; border-left: 0; }
+.pl-barre-ev.suivi { margin-right: 0; border-right: 0; }
+@media (max-width: 599px) { .pl-barre-ev { font-size: 0; padding: 0; } }
+
+/* Listes */
+.pl-liste { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 10px; }
+.pl-groupe { margin: 22px 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--ts-ardoise); border-bottom: 1px solid var(--ts-acier); padding-bottom: 6px; }
+.pl-sous { margin: 0 0 12px; font-size: 14px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ts-ardoise); }
+.pl-vide { color: var(--ts-ardoise); font-size: 15px; margin: 8px 0; }
+.pl-carte { display: grid; gap: 4px; width: 100%; text-align: left; font: inherit; color: var(--ts-bleu); background: var(--ts-blanc); border: 1px solid var(--ts-acier); border-left: 4px solid var(--ts-bleu); padding: 12px 14px; min-height: 44px; cursor: pointer; transition: background-color .2s, border-color .2s; }
+.pl-carte:hover { background: var(--ts-glace); }
+.t-entrainement.pl-carte { border-left-color: var(--ts-ardoise); }
+.t-autre.pl-carte { border-left-style: dashed; }
+.pl-titre { font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
+.pl-meta { font-size: 14px; color: var(--ts-ardoise); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.pl-pastille { font-size: 13px; font-weight: 700; color: var(--ts-bleu); border-left: 3px solid var(--ts-acier); padding-left: 8px; margin-top: 2px; }
+
+/* Détail */
+dialog { padding: 0; border: 1px solid var(--ts-acier); border-top: 3px solid var(--ts-bleu); background: var(--ts-blanc); color: var(--ts-bleu); width: min(600px, calc(100% - 16px)); max-height: calc(100dvh - 16px); overflow-x: hidden; overflow-y: auto; }
+dialog[open] { animation: pl-in .25s cubic-bezier(.2, .8, .2, 1); }
+dialog::backdrop { background: rgba(29, 43, 78, .6); }
+@keyframes pl-in { from { opacity: 0; transform: translateY(8px); } }
+.pl-dlg { padding: 20px; display: grid; gap: 14px; }
+.pl-dlg h2 { margin: 0; font-size: 22px; overflow-wrap: anywhere; }
+.pl-dlg h3 { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--ts-ardoise); }
+.pl-dlg p { margin: 0; overflow-wrap: anywhere; }
+.pl-dlg a { color: var(--ts-bleu); }
+.pl-haut { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.pl-aide { margin: 0 0 16px; font-size: 14px; color: var(--ts-ardoise); }
+.pl-resume { font-size: 16px; font-weight: 700; margin: 0 0 8px; }
+.pl-joueurs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.pl-joueur { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--ts-glace); }
+.pl-jnom { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.pl-jnom small { font-size: 13px; font-weight: 400; color: var(--ts-ardoise); }
+.pl-pres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pl-pres .btn { min-height: 44px; padding: 8px 2px; letter-spacing: .02em; font-size: 12px; }
+.pl-pres .btn + .btn { margin-left: -1px; }
+.pl-qui dl { margin: 0; display: grid; gap: 8px; }
+.pl-qui dt { font-size: 14px; font-weight: 700; }
+.pl-qui dd { margin: 0; font-size: 16px; color: var(--ts-ardoise); overflow-wrap: anywhere; }
+.pl-dlg .app-actions { margin: 4px 0 0; }
+
+/* Suppression annulable */
+.pl-bandeau { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--ts-bleu); color: var(--ts-blanc); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); font-weight: 700; overflow: hidden; }
+.pl-bandeau span:first-child { overflow-wrap: anywhere; font-size: 15px; }
+.pl-bandeau .btn.lien { color: var(--ts-blanc); min-height: 44px; flex: none; }
+.pl-progres { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--ts-acier); transform-origin: 0 0; }
+.pl-progres.cours { transform: scaleX(0); transition: transform 6s linear; }
+
+.pl-abo p { margin: 8px 0 14px; font-size: 15px; }
+.pl-abo label { display: block; margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ts-ardoise); }
+.pl-abo input { font-size: 14px; text-overflow: ellipsis; }
+.pl-abo a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.pl-abo a.btn[aria-disabled="true"] { opacity: .4; pointer-events: none; }
+.app-msg:empty { min-height: 0; margin: 0; }
+@media (prefers-reduced-motion: reduce) {
+  dialog[open] { animation: none; }
+  .pl-carte, .pl-progres.cours { transition: none; }
+}

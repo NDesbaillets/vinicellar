@@ -3,97 +3,92 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <!-- CSP calquée sur /recettes/ ; connect-src ajoute les hôtes Google Fonts : html-to-image y lit les polices pour les embarquer dans le PNG. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'self'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>Team Sciboz · Générateur de posts</title>
-  <meta name="robots" content="noindex, nofollow">
+  <title>Team Sciboz · Road to 2030 · Curling Olympic Mulhouse</title>
+  <meta name="description" content="Team Sciboz, équipe du Curling Olympic Mulhouse : un cycle olympique 2026-2030 avec, pour horizon, les Jeux olympiques dans les Alpes françaises.">
+  <link rel="canonical" href="https://vinicellar.ch/sciboz/">
+  <link rel="alternate" hreflang="fr" href="https://vinicellar.ch/sciboz/">
+  <link rel="alternate" hreflang="en" href="https://vinicellar.ch/sciboz/en/">
+  <link rel="alternate" hreflang="x-default" href="https://vinicellar.ch/sciboz/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Team Sciboz">
+  <meta property="og:title" content="Team Sciboz · Road to 2030 · Curling Olympic Mulhouse">
+  <meta property="og:description" content="Team Sciboz, équipe du Curling Olympic Mulhouse : un cycle olympique 2026-2030 avec, pour horizon, les Jeux olympiques dans les Alpes françaises.">
+  <meta property="og:url" content="https://vinicellar.ch/sciboz/">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:image" content="https://vinicellar.ch/sciboz/assets/logo-complet-bleu.png">
+  <meta property="og:image:alt" content="Team Sciboz, Curling Olympic Mulhouse">
+  <meta name="twitter:card" content="summary">
   <link rel="icon" href="/sciboz/assets/logo-simple-bleu-transparent.png" type="image/png">
   <meta name="theme-color" content="#1D2B4E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap"><!-- crossorigin : html-to-image doit lire les règles @font-face pour embarquer Montserrat dans le PNG -->
-  <link rel="stylesheet" href="/sciboz/sciboz.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/sciboz/base.css">
+  <link rel="stylesheet" href="/sciboz/public.css">
 </head>
 <body>
   <header class="app-entete">
     <div class="app-barre">
-      <span class="ts-logo-c"><img src="/sciboz/assets/logo-complet-blanc-transparent.png" alt="Team Sciboz · Curling Olympic Mulhouse"></span>
-      <span class="app-nom">Studio de publication</span>
-      <button type="button" class="btn lien app-cache" id="logout">Se déconnecter</button>
+      <span class="ts-logo-c"><img src="/sciboz/assets/logo-complet-blanc-transparent.png" alt="Team Sciboz, Curling Olympic Mulhouse"></span>
+      <nav class="pub-nav" aria-label="Navigation principale">
+        <a href="/sciboz/membres/">Espace membres</a>
+        <span class="pub-langue" role="group" aria-label="Langue">
+          <a href="/sciboz/" hreflang="fr" lang="fr" aria-current="true">FR</a>
+          <a href="/sciboz/en/" hreflang="en" lang="en">EN</a>
+        </span>
+      </nav>
     </div>
-    <div class="app-hero">
+    <div class="app-hero pub-hero">
       <p class="app-etiq">Road to 2030</p>
-      <h1>Un post, <b>une phrase.</b></h1>
-      <p>Décrivez ce que vous voulez publier : le studio compose le visuel aux couleurs de l'équipe et rédige la légende.</p>
+      <h1>Vers les Jeux olympiques de&nbsp;2030</h1>
+      <p>Team Sciboz, équipe du Curling Olympic Mulhouse, avance saison après saison vers les Jeux olympiques des Alpes françaises.</p>
     </div>
   </header>
-  <main class="app-wrap" id="main">
-    <p class="app-demo app-cache" id="bandeau-demo"><b>Aperçu de démonstration.</b> Données entièrement fictives, aucune connexion, aucune sauvegarde ni légende automatique.</p>
-    <p class="app-msg" id="etat" role="status" aria-live="polite">Chargement…</p>
-
-    <section class="app-carte app-cache" id="vue-connexion">
-      <h2>Connexion</h2>
-      <p class="app-msg">Accès réservé à l'équipe Team Sciboz.</p>
-      <form id="login-form" class="app-champs" novalidate>
-        <label>Adresse e-mail<input type="email" name="email" autocomplete="email" required></label>
-        <label>Mot de passe<input type="password" name="password" autocomplete="current-password" required></label>
-        <button class="btn" type="submit">Se connecter</button>
-      </form>
-    </section>
-
-    <section class="app-carte app-cache" id="vue-refus"><h2>Accès réservé à l'équipe</h2></section>
-    <section class="app-carte app-cache" id="vue-base"><h2>Base non initialisée</h2><p>Les tables <code>sciboz_*</code> ne sont pas encore déployées sur Supabase. Le script <code>supabase/sciboz.sql</code> doit d'abord être appliqué. En attendant, <a href="?demo=1">l'aperçu de démonstration</a> permet de tester les gabarits.</p></section>
-
-    <div class="app-grille app-cache" id="vue-app">
-      <div class="app-gauche">
-        <p class="app-etape"><b>01</b> Décrire le post</p>
-        <div class="app-champs">
-          <label>Que voulez-vous publier ?<textarea id="demande" rows="5" placeholder="Ex. : Victoire 7-4 contre Genève ce week-end au championnat de France, 2e journée, à Mulhouse."></textarea></label>
-          <label>Photo ou logo (si le post en a besoin)<input type="file" id="fichier-demande" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label>
-        </div>
-        <div class="app-actions"><button type="button" class="btn grand" id="btn-generer">Générer le post</button></div>
-        <details class="app-plus" id="ajuster">
-          <summary>Ajuster les champs</summary>
-          <div class="app-champs">
-            <label>Gabarit<select id="gabarit"></select></label>
-            <label class="app-cache" id="bloc-exemple">Jeu d'exemple (fictif)<select id="exemple"></select></label>
-          </div>
-          <form class="app-champs" id="formulaire" style="margin-top:14px" novalidate></form>
-          <div class="app-champs" style="margin-top:14px">
-            <label>Motif<select id="motif">
-              <option value="maison">Maison (cercles)</option>
-              <option value="roue">Roue</option>
-              <option value="roue+maison">Roue et maison</option>
-              <option value="aucun">Aucun</option>
-            </select></label>
-            <label>Moteur de la légende<select id="moteur"><option value="gemini">Gemini</option><option value="claude">Claude</option></select></label>
-          </div>
-        </details>
-        <p class="app-etape"><b>02</b> Vérifier la légende</p>
-        <div class="app-legende app-champs">
-          <label>Légende<textarea id="legende" rows="6" placeholder="Générez la légende, puis modifiez-la ici."></textarea></label>
-        </div>
-        <p class="app-etape"><b>03</b> Exporter</p>
-        <div class="app-actions">
-          <button type="button" class="btn sec" id="btn-legende">Régénérer la légende</button>
-          <button type="button" class="btn sec" id="btn-copier">Copier la légende</button>
-          <button type="button" class="btn" id="btn-export" disabled>Exporter en PNG</button>
-          <button type="button" class="btn sec" id="btn-save">Enregistrer</button>
-        </div>
-        <p class="app-msg" id="msg" role="status" aria-live="polite"></p>
-      </div>
-      <div class="app-droite">
-        <div class="app-manque app-cache" id="manque" role="status"></div>
-        <div class="app-scene"><div class="app-cadre" id="cadre"><div class="app-echelle" id="echelle"></div></div></div>
-        <p class="app-format">Aperçu · 1080 × 1350 px</p>
-      </div>
-    </div>
+  <main id="main">
+    <section class="pub-section pub-blanc pub-bloc" id="projet"><div>
+      <p class="app-etiq">Le projet</p>
+      <h2>Un cycle olympique, quatre saisons de travail</h2>
+      <p>Le cycle olympique 2026-2030 donne son cadre à Team Sciboz. Chaque saison a un rôle précis&nbsp;: progresser ensemble, gagner en expérience en compétition, puis aborder les qualifications.</p>
+      <p>Notre ambition est de représenter la France aux Jeux olympiques de 2030, dans les Alpes françaises. C'est un objectif, et nous le traitons comme tel&nbsp;: rien n'est acquis, tout se prépare.</p>
+    </div></section>
+    <section class="pub-section pub-glace pub-bloc" id="frise"><div>
+      <p class="app-etiq">2024 → 2030</p>
+      <h2>De 2024 à 2030</h2>
+      <p>Les trois premières étapes sont derrière nous. Les suivantes sont des objectifs.</p>
+      <ol class="frise">
+        <li><span class="annee">2024</span><p class="fait">Premières discussions autour du projet.</p></li>
+        <li><span class="annee">2025</span><p class="fait">Création de l'équipe et premier tournoi disputé ensemble.</p></li>
+        <li><span class="annee">2026</span><p class="fait">Vice-champions de France.</p></li>
+        <li class="objectif"><span class="annee">2027</span><p class="fait">Pré-qualifications aux championnats du monde.</p><span class="statut">Objectif</span></li>
+        <li class="objectif"><span class="annee">2027-2028</span><p class="fait">Qualifications aux championnats du monde.</p><span class="statut">Objectif</span></li>
+        <li class="objectif"><span class="annee">2029</span><p class="fait">Championnats du monde.</p><span class="statut">Objectif</span></li>
+        <li class="objectif"><span class="annee">2030</span><p class="fait">Jeux olympiques, Alpes françaises.</p><span class="statut">Objectif</span></li>
+      </ol>
+    </div></section>
+    <section class="pub-section pub-bleu" id="valeurs"><div>
+      <p class="app-etiq">Nos valeurs</p>
+      <h2>Ce qui nous guide</h2>
+      <ul class="valeurs">
+        <li><b>Patience</b><span>Un projet de quatre ans ne se gagne pas en une saison. Nous acceptons le temps long.</span></li>
+        <li><b>Humilité</b><span>Chaque match nous apprend quelque chose, qu'il soit gagné ou perdu.</span></li>
+        <li><b>Discipline</b><span>Le travail régulier et la rigueur dans le détail priment sur l'élan du moment.</span></li>
+        <li><b>Engagement</b><span>Chacun s'investit pour l'équipe, sur la durée.</span></li>
+      </ul>
+    </div></section>
+    <section class="pub-section pub-blanc pub-bloc" id="club"><div>
+      <p class="app-etiq">Notre ancrage</p>
+      <h2>Curling Olympic Mulhouse</h2>
+      <p>Team Sciboz porte les couleurs du Curling Olympic Mulhouse, à Mulhouse.</p>
+    </div></section>
+    <section class="pub-section pub-bleu" id="membres"><div>
+      <p class="app-etiq">Espace membres</p>
+      <h2>Réservé à l'équipe</h2>
+      <p>Le planning, le studio de publication et le compte personnel sont accessibles aux membres de Team Sciboz.</p>
+      <p><a class="pub-bouton" href="/sciboz/membres/">Accéder à l'espace membres</a></p>
+    </div></section>
   </main>
-  <footer class="app-pied"><img src="/sciboz/assets/logo-simple-bleu-transparent.png" alt=""><span>Team Sciboz · Curling Olympic Mulhouse · Road to 2030</span></footer>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
-  <script src="/assets/js/config.js"></script>
-  <script src="/sciboz/vendor/html-to-image.js"></script>
-  <script type="module" src="/sciboz/p-index.js"></script>
+  <footer class="app-pied pub-pied"><img src="/sciboz/assets/logo-simple-bleu-transparent.png" alt=""><span>Team Sciboz · Curling Olympic Mulhouse · Road to 2030</span></footer>
 </body>
 </html>
