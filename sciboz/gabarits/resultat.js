@@ -22,7 +22,8 @@ export default {
     const taille = Math.min(340, Math.floor(936 / (score.length * 0.74)));
     const p = h('p', 'ts-score');
     const chiffre = h('span', 'ts-chiffre-cle', score); // rouge autorisé : chiffre clé isolé
-    chiffre.dataset.rougeOk = '1'; chiffre.style.fontSize = taille + 'px';
+    chiffre.style.fontSize = taille + 'px';
+    if (d.score && d.score.trim()) chiffre.dataset.rougeOk = '1'; else chiffre.classList.add('ts-chiffre-manque'); // marqueur [À COMPLÉTER] jamais en rouge
     p.append(chiffre);
     corps.append(
       h('p', 'ts-surtitre', texte(d, 'competition', 'compétition')),

@@ -1,0 +1,239 @@
+// TEAM SCIBOZ : page du générateur. Même session Supabase que Vinicellar (client et clé publique de /assets/js/config.js).
+// ?demo=1 : aperçu hors ligne avec données fictives, sans connexion ni écriture.
+import resultat from './gabarits/resultat.js';
+import portrait from './gabarits/portrait.js';
+import programme from './gabarits/programme.js';
+import partenaire from './gabarits/partenaire.js';
+import { manquants, contientAcompleter } from './gabarits/_commun.js';
+
+const GABARITS = [resultat, portrait, programme, partenaire];
+const MOTIFS = ['maison', 'roue', 'roue+maison'];
+const A = '/sciboz/assets/';
+const ASSETS = {
+  'logo-complet-bleu': A + 'logo-complet-bleu.png', 'logo-simple-bleu': A + 'logo-simple-bleu-transparent.png', 'logo-simple-blanc': A + 'logo-simple-blanc-transparent.png',
+  'roue-acier': A + 'roue-acier.png', 'roue-bleu': A + 'roue-bleu.png', 'roue-blanc': A + 'roue-blanc.png',
+};
+
+const $ = (s) => document.querySelector(s);
+const demo = new URLSearchParams(location.search).get('demo') === '1';
+const cfg = window.VC_CONFIG || {};
+const sb = window.supabase && cfg.supabaseUrl && cfg.supabaseAnonKey ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey) : null;
+const etat = { gabarit: GABARITS[0], donnees: {}, node: null, session: null, rendu: 0 };
+const cache = new Map();
+
+const montrer = (id) => ['vue-connexion', 'vue-refus', 'vue-base', 'vue-app'].forEach((v) => $('#' + v).classList.toggle('app-cache', v !== id));
+const setMsg = (el, t, kind) => { el.textContent = t || ''; el.classList.toggle('erreur', kind === 'erreur'); };
+const msg = (t, k) => setMsg($('#msg'), t, k);
+const baseAbsente = (e) => e && (e.code === 'PGRST205' || e.code === '42P01' || /Could not find the table|does not exist|schema cache/i.test(e.message || ''));
+
+// ---- Assets privés : URL signée -> data: URL (évite tout canevas « contaminé » à l'export).
+function blobEnData(b) { return new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(b); }); }
+async function signer(chemin) {
+  if (/^(data|blob):/.test(chemin)) return chemin;
+  if (!cache.has(chemin)) {
+    cache.set(chemin, (async () => {
+      if (!sb || demo) throw new Error('Stockage indisponible en démonstration');
+      const { data, error } = await sb.storage.from('sciboz').createSignedUrl(chemin, 3600);
+      if (error) throw error;
+      const r = await fetch(data.signedUrl);
+      if (!r.ok) throw new Error('lecture ' + r.status);
+      return blobEnData(await r.blob());
+    })());
+    cache.get(chemin).catch(() => cache.delete(chemin));
+  }
+  return cache.get(chemin);
+}
+
+// ---- Formulaire généré depuis les champs du gabarit
+function construireForm() {
+  const g = etat.gabarit, f = $('#formulaire');
+  f.replaceChildren();
+  const d = etat.donnees[g.id] || (etat.donnees[g.id] = {});
+  for (const c of g.champs) {
+    if (d[c.cle] == null && c.defaut != null) d[c.cle] = c.defaut;
+    const lab = document.createElement('label');
+    lab.append(c.libelle + (c.requis ? ' *' : ''));
+    let el;
+    if (c.type === 'choix') {
+      el = document.createElement('select');
+      for (const [v, t] of c.options) el.append(new Option(t, v));
+    } else if (c.type === 'liste' || c.type === 'partenaires') {
+      el = document.createElement('textarea');
+    } else if (c.type === 'photo') {
+      el = document.createElement('input'); el.type = 'file'; el.accept = 'image/png,image/jpeg,image/webp,image/svg+xml';
+    } else {
+      el = document.createElement('input'); el.type = c.type === 'date' ? 'date' : 'text';
+    }
+    el.name = c.cle;
+    if (c.type !== 'photo') el.value = d[c.cle] || '';
+    el.addEventListener(c.type === 'photo' ? 'change' : 'input', async () => {
+      if (c.type === 'photo') {
+        const fichier = el.files[0];
+        const cur = etat.donnees[g.id]; // l'objet peut avoir été remplacé par un jeu d'exemple
+        if (!fichier) { cur[c.cle] = ''; return planifier(); }
+        try { cur[c.cle] = await televerser(fichier, c.cle === 'logo' ? 'partenaires' : 'photos'); } catch (e) { console.error(e); msg('Envoi de l\'image impossible.', 'erreur'); }
+      } else etat.donnees[g.id][c.cle] = el.value;
+      planifier();
+    });
+    lab.append(el);
+    if (c.aide) lab.append(Object.assign(document.createElement('span'), { className: 'aide', textContent: c.aide }));
+    f.append(lab);
+  }
+  const ex = $('#exemple');
+  $('#bloc-exemple').classList.toggle('app-cache', !demo);
+  ex.replaceChildren(new Option('—', ''));
+  for (const k of Object.keys(g.exemples || {})) ex.append(new Option(k, k));
+  if (demo && g.exemples) { ex.value = Object.keys(g.exemples)[0]; appliquerExemple(); }
+}
+function appliquerExemple() {
+  const g = etat.gabarit, ex = g.exemples && g.exemples[$('#exemple').value];
+  if (!ex) return;
+  etat.donnees[g.id] = { ...ex };
+  for (const el of $('#formulaire').elements) if (el.type !== 'file') el.value = ex[el.name] != null ? ex[el.name] : '';
+  planifier();
+}
+// Photo / logo : en démonstration, lecture locale (data: URL) ; sinon envoi dans le bucket privé « sciboz ».
+async function televerser(fichier, dossier) {
+  if (fichier.size > 5 * 1024 * 1024) throw new Error('5 Mo maximum');
+  if (demo) return blobEnData(fichier);
+  const ext = (fichier.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const chemin = `${dossier}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await sb.storage.from('sciboz').upload(chemin, fichier, { contentType: fichier.type });
+  if (error) throw error;
+  return chemin;
+}
+
+// ---- Rendu et aperçu
+let minuteur;
+const planifier = () => { clearTimeout(minuteur); minuteur = setTimeout(rendre, 120); };
+async function rendre() {
+  const n = ++etat.rendu, g = etat.gabarit;
+  const ctx = { format: 'post', motif: $('#motif').value, assets: ASSETS, signer };
+  let node;
+  try { node = g.rendre(etat.donnees[g.id] || {}, ctx); } catch (e) { console.error(e); return msg('Rendu impossible : ' + e.message, 'erreur'); }
+  $('#echelle').replaceChildren(node);
+  etat.node = node;
+  mettreAEchelle();
+  await node.pret;
+  if (n !== etat.rendu) return;
+  const m = manquants(node.textContent);
+  const manque = $('#manque');
+  manque.classList.toggle('app-cache', !m.length);
+  manque.replaceChildren();
+  if (m.length) {
+    manque.append('Export bloqué : champs à compléter.');
+    const ul = document.createElement('ul');
+    for (const x of m) ul.append(Object.assign(document.createElement('li'), { textContent: x }));
+    manque.append(ul);
+  }
+  $('#btn-export').disabled = contientAcompleter(node.textContent);
+}
+function mettreAEchelle() {
+  const cadre = $('#cadre'), s = cadre.clientWidth / 1080;
+  $('#echelle').style.transform = `scale(${s})`;
+  cadre.style.height = 1350 * s + 'px';
+}
+window.addEventListener('resize', mettreAEchelle);
+
+// ---- Export PNG (html-to-image, polices prêtes avant rendu)
+async function exporter() {
+  const node = etat.node;
+  if (!node || contientAcompleter(node.textContent)) return msg('Export bloqué : il reste des champs à compléter.', 'erreur');
+  if (!window.htmlToImage) return msg('Bibliothèque d\'export introuvable.', 'erreur');
+  msg('Génération du PNG…');
+  try {
+    await document.fonts.ready;
+    await node.pret;
+    const opts = { width: 1080, height: 1350, pixelRatio: 1, canvasWidth: 1080, canvasHeight: 1350 };
+    if (/^((?!chrome|android).)*safari/i.test(navigator.userAgent)) await window.htmlToImage.toPng(node, opts); // Safari : 1er rendu à blanc
+    const url = await window.htmlToImage.toPng(node, opts);
+    const a = Object.assign(document.createElement('a'), { href: url, download: `teamsciboz-${etat.gabarit.id}-${new Date().toISOString().slice(0, 10)}.png` });
+    document.body.append(a); a.click(); a.remove();
+    msg('PNG exporté.');
+    return url;
+  } catch (e) {
+    console.error(e);
+    msg('Export impossible : le rendu ou le chargement des polices a échoué. Réessayez, ou signalez-le.', 'erreur');
+  }
+}
+
+// ---- Légende, copie, enregistrement
+async function legende() {
+  const g = etat.gabarit, saisi = Object.fromEntries(Object.entries(etat.donnees[g.id] || {}).filter(([, v]) => v !== '' && v != null && !/^(data|blob):/.test(v)));
+  msg('Génération de la légende…');
+  $('#btn-legende').disabled = true;
+  try {
+    const { data, error } = await sb.functions.invoke('sciboz-caption', { body: { gabarit: g.id, donnees: saisi } });
+    if (error) {
+      const st = error.context && error.context.status;
+      return msg(st === 401 ? 'Session expirée. Reconnectez-vous.' : st === 403 ? 'Accès réservé à l\'équipe.' : st === 429 ? 'Limite quotidienne atteinte.' : st === 404 || !st ? 'Le service de légende n\'est pas encore déployé.' : 'Le modèle n\'a pas répondu. Réessayez.', 'erreur');
+    }
+    $('#legende').value = data.legende || '';
+    msg('Légende prête, modifiable ci-dessus.');
+  } catch (e) { console.error(e); msg('Le service de légende n\'est pas disponible.', 'erreur'); } finally { $('#btn-legende').disabled = false; }
+}
+async function copier() {
+  try { await navigator.clipboard.writeText($('#legende').value); msg('Légende copiée.'); } catch { msg('Copie impossible : sélectionnez le texte à la main.', 'erreur'); }
+}
+async function enregistrer() {
+  const g = etat.gabarit;
+  const donnees = Object.fromEntries(Object.entries(etat.donnees[g.id] || {}).filter(([, v]) => !/^(data|blob):/.test(v)));
+  const { error } = await sb.from('sciboz_posts').insert({ gabarit: g.id, format: 'post', donnees, legende: $('#legende').value || null, motif: $('#motif').value });
+  if (error) return msg(baseAbsente(error) ? 'Base non initialisée.' : /row-level security|42501/i.test(error.message) ? 'Accès réservé à l\'équipe.' : 'Enregistrement impossible. Réessayez.', 'erreur');
+  msg('Enregistré dans l\'historique.');
+}
+
+// ---- Démarrage
+async function demarrer() {
+  const sel = $('#gabarit');
+  for (const g of GABARITS) sel.append(new Option(g.nom, g.id));
+  sel.addEventListener('change', () => { etat.gabarit = GABARITS.find((g) => g.id === sel.value); construireForm(); $('#legende').value = ''; planifier(); });
+  $('#exemple').addEventListener('change', appliquerExemple);
+  $('#motif').addEventListener('change', planifier);
+  $('#btn-export').addEventListener('click', exporter);
+  $('#btn-legende').addEventListener('click', legende);
+  $('#btn-copier').addEventListener('click', copier);
+  $('#btn-save').addEventListener('click', enregistrer);
+  if (demo) for (const id of ['btn-legende', 'btn-save']) $('#' + id).disabled = true;
+  // Motif par défaut : différent du dernier post.
+  let dernier = null;
+  if (!demo) {
+    const { data } = await sb.from('sciboz_posts').select('motif').order('created_at', { ascending: false }).limit(1);
+    dernier = data && data[0] && data[0].motif;
+  }
+  $('#motif').value = MOTIFS[(MOTIFS.indexOf(dernier) + 1) % MOTIFS.length];
+  $('#etat').classList.add('app-cache');
+  montrer('vue-app');
+  construireForm();
+  await rendre();
+  document.fonts.ready.then(planifier);
+}
+
+async function init() {
+  if (demo) { $('#bandeau-demo').classList.remove('app-cache'); return demarrer(); }
+  if (!sb) { setMsg($('#etat'), 'Le service n\'est pas disponible pour le moment.', 'erreur'); return; }
+  try {
+    const { data } = await sb.auth.getSession();
+    etat.session = data.session;
+    if (!etat.session) { $('#etat').classList.add('app-cache'); return montrer('vue-connexion'); }
+    $('#logout').classList.remove('app-cache');
+    const { data: m, error } = await sb.from('sciboz_members').select('role').eq('user_id', etat.session.user.id).maybeSingle();
+    $('#etat').classList.add('app-cache');
+    if (baseAbsente(error)) return montrer('vue-base');
+    if (error && /JWT|expired/i.test(error.message)) return setMsg($('#etat'), 'Votre session a expiré. Reconnectez-vous.', 'erreur');
+    if (error || !m) { $('#etat').classList.add('app-cache'); return montrer('vue-refus'); }
+    await demarrer();
+  } catch (e) { console.error(e); setMsg($('#etat'), 'Connexion impossible. Vérifiez votre réseau et réessayez.', 'erreur'); }
+}
+
+$('#login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  if (!sb) return;
+  const { error } = await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.password.value });
+  if (error) { $('#etat').classList.remove('app-cache'); return setMsg($('#etat'), error.status === 429 ? 'Trop de tentatives. Patientez quelques minutes.' : 'Adresse e-mail ou mot de passe incorrect.', 'erreur'); }
+  location.reload();
+});
+$('#logout').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
+window.sciboz = { exporter, etat }; // accès pour les tests
+init();

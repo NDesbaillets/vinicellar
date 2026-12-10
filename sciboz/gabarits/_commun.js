@@ -10,7 +10,7 @@ export function typo(s) {
     .replace(/[ \u00A0]+([:;!?])/g, NBSP + '$1') // espace existant seulement : « 12:30 » reste intact
     .replace(/([A-Za-zÀ-ÿ])([;!?])/g, '$1' + NBSP + '$2')
     .replace(/\b(\d{1,3})\s?[-–]\s?(\d{1,3})\b/g, '$1–$2') // scores 7-4 -> 7–4
-    .replace(/\b(20\d\d)\s?[-–]\s?(20\d\d)\b/g, '$1–$2')         // 2026-2027 -> 2026–2027
+    .replace(/\b(20\d\d)\s?[-–]\s?(20\d\d)\b/g, '$1\u2060–\u2060$2') // 2026-2027 -> 2026–2027, insécable (U+2060)
     .replace(/"([^"]*)"/g, '«' + NBSP + '$1' + NBSP + '»')
     .replace(/'/g, '’')
     .trim();
