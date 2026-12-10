@@ -48,7 +48,7 @@ async function gemini(key: string, system: string, user: string): Promise<string
   const body = JSON.stringify({
     systemInstruction: { parts: [{ text: system }] },
     contents: [{ role: "user", parts: [{ text: user }] }],
-    generationConfig: { temperature: 0.6, maxOutputTokens: 1000 },
+    generationConfig: { temperature: 0.6, maxOutputTokens: 4000 },
   });
   const plans = [{ model: GEMINI_MODEL, delays: [2000, 5000] }, { model: GEMINI_FALLBACK, delays: [3000] }];
   for (const plan of plans) {
@@ -90,7 +90,7 @@ async function claude(key: string, system: string, user: string): Promise<string
       const res = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
         headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "Content-Type": "application/json" },
-        body: JSON.stringify({ model: CLAUDE_MODEL, max_tokens: 1000, temperature: 0.6, system, messages: [{ role: "user", content: user }] }),
+        body: JSON.stringify({ model: CLAUDE_MODEL, max_tokens: 4000, system, messages: [{ role: "user", content: user }] }),
         signal: AbortSignal.timeout(40_000),
       });
       status = res.status;
@@ -101,7 +101,7 @@ async function claude(key: string, system: string, user: string): Promise<string
         console.error("sciboz-caption: claude réponse vide", data?.stop_reason);
         return null;
       }
-      await res.body?.cancel();
+      console.error("sciboz-caption: claude corps", (await res.text()).slice(0, 300));
     } catch (e) {
       console.error("sciboz-caption: claude fetch", String((e as Error)?.message ?? e).slice(0, 200));
       status = 503;
