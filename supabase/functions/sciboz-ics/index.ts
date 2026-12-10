@@ -1,0 +1,46 @@
+// TEAM SCIBOZ · flux agenda iCalendar (abonnement depuis Apple Calendar, Google Agenda, Outlook). GET ?t=<jeton de 64 caractères hexadécimaux> ; sortie text/calendar.
+// Authentification : le jeton (sciboz_feed_tokens.token, un par membre, renouvelable depuis Mon compte) ; pas de JWT (verify_jwt = false).
+// Le jeton doit appartenir à un compte encore présent dans sciboz_members. Lecture avec la clé service role (hors RLS), uniquement :
+// sciboz_events, présences et prénoms des membres. Ne sort jamais d'e-mail, de téléphone ni d'identifiant utilisateur.
+// Secrets : aucun à ajouter (SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY sont fournis par Supabase).
+// Déploiement : supabase functions deploy sciboz-ics --no-verify-jwt (ou [functions.sciboz-ics] verify_jwt = false dans config.toml).
+// Erreurs : 404 identique (« Not found », text/plain, no-store) pour jeton absent, mal formé ou inconnu ; 405 hors GET/HEAD ; 500 si la base échoue.
+// Réponse : Cache-Control private, max-age=900 (le contenu est protégé par jeton). Générateur : ics.ts, modèle calendar-feed d'Onconic.
+import { buildIcs, type Ev, type Pres } from "./ics.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.57.4";
+
+const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+
+
+const plain = (status: number, body: string, extra: HeadersInit = {}) =>
+  new Response(body, { status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", ...extra } });
+const notFound = () => plain(404, "Not found");
+
+Deno.serve(async (req) => {
+  if (req.method !== "GET" && req.method !== "HEAD") return plain(405, "Method not allowed", { Allow: "GET, HEAD" });
+  const t = new URL(req.url).searchParams.get("t") ?? "";
+  if (!/^[0-9a-f]{64}$/.test(t)) return notFound();
+
+  const { data: row, error: e1 } = await admin.from("sciboz_feed_tokens").select("user_id").eq("token", t).maybeSingle();
+  if (e1) { console.error("sciboz-ics: jeton", e1.message); return plain(500, "Error"); }
+  if (!row) return notFound();
+  const { data: still, error: e2 } = await admin.from("sciboz_members").select("user_id").eq("user_id", row.user_id).maybeSingle();
+  if (e2) { console.error("sciboz-ics: membre", e2.message); return plain(500, "Error"); }
+  if (!still) return notFound();                                     // compte retiré de l'équipe : le jeton ne vaut plus rien
+
+  const [ev, pr, mb] = await Promise.all([
+    admin.from("sciboz_events").select("id, titre, type, debut, fin, lieu, notes, url, updated_at").order("debut"),
+    admin.from("sciboz_presence").select("event_id, user_id, statut"),
+    admin.from("sciboz_members").select("user_id, prenom"),          // seul le prénom est lu pour l'affichage
+  ]);
+  if (ev.error || pr.error || mb.error) {
+    console.error("sciboz-ics: lecture", ev.error?.message ?? pr.error?.message ?? mb.error?.message);
+    return plain(500, "Error");
+  }
+  const prenoms = new Map((mb.data ?? []).map((m) => [m.user_id as string, ((m.prenom as string | null) ?? "").trim() || "Membre"]));
+  const presences: Pres[] = (pr.data ?? []).filter((p) => prenoms.has(p.user_id)).map((p) => ({ event_id: p.event_id, statut: p.statut, prenom: prenoms.get(p.user_id)! }));
+
+  return new Response(req.method === "HEAD" ? null : buildIcs((ev.data ?? []) as Ev[], presences), {
+    headers: { "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "private, max-age=900", "Content-Disposition": 'inline; filename="team-sciboz.ics"' },
+  });
+});

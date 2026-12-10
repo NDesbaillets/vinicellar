@@ -1,0 +1,58 @@
+/* TEAM SCIBOZ : pages publiques et d'accès (accueil FR/EN, connexion, nouveau mot de passe). Chargé après base.css. Tokens --ts-* uniquement : ni dégradé, ni ombre. */
+.pub-pied { max-width: 1280px; margin: 0 auto; padding: 8px 24px 40px; }
+.app-barre .pub-nom { flex: 1 1 auto; }
+.pub-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-left: auto; }
+.pub-nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: 12px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--ts-blanc); text-decoration: none; border-bottom: 2px solid transparent; }
+.pub-nav a:hover, .pub-nav a[aria-current] { border-bottom-color: var(--ts-blanc); }
+.pub-nav .pub-langue { gap: 6px; display: inline-flex; align-items: center; }
+.pub-nav .pub-langue a { min-width: 44px; justify-content: center; letter-spacing: .12em; }
+.app-barre a:focus-visible, .app-barre button:focus-visible, .pub-bloc a:focus-visible, .pub-bouton:focus-visible { outline: 2px solid var(--ts-blanc); outline-offset: 2px; }
+.pub-bloc a:focus-visible { outline-color: var(--ts-bleu); }
+.pub-bleu a:focus-visible { outline-color: var(--ts-blanc); }
+
+/* Accueil */
+.pub-hero { padding-bottom: 72px; }
+.pub-hero h1 { max-width: 14em; }
+.pub-section { max-width: 1280px; margin: 0 auto; padding: 56px 24px; }
+.pub-section h2 { margin: 0 0 18px; font-size: clamp(22px, 3.6vw, 34px); font-weight: 700; line-height: 1.15; letter-spacing: .01em; }
+.pub-section .app-etiq { margin: 0 0 12px; font-size: 12px; font-weight: 400; letter-spacing: .3em; text-transform: uppercase; color: var(--ts-ardoise); }
+.pub-section p { max-width: 62ch; margin: 0 0 14px; font-size: 17px; }
+.pub-glace { background: var(--ts-glace); }
+.pub-blanc { background: var(--ts-blanc); }
+.pub-bleu { background: var(--ts-bleu); color: var(--ts-blanc); }
+.pub-bleu .app-etiq { color: var(--ts-blanc); }
+.pub-bleu a { color: var(--ts-blanc); }
+.pub-bouton { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 24px; background: var(--ts-blanc); color: var(--ts-bleu); border: 1px solid var(--ts-blanc); font-weight: 700; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; text-decoration: none; transition: background-color .2s, color .2s; }
+.pub-bouton:hover { background: var(--ts-glace); }
+.pub-bleu .pub-bouton { color: var(--ts-bleu); }
+
+/* Frise : verticale par défaut (lisible dès 320 px), horizontale en grand écran */
+.frise { list-style: none; margin: 32px 0 0; padding: 0; display: grid; gap: 0; }
+.frise li { position: relative; padding: 0 0 28px 28px; border-left: 1px solid var(--ts-acier); margin-left: 6px; }
+.frise li:last-child { padding-bottom: 0; }
+.frise li::before { content: ""; position: absolute; left: -7px; top: 6px; width: 13px; height: 13px; background: var(--ts-bleu); border-radius: 50%; }
+.frise li.objectif::before { background: var(--ts-blanc); border: 2px solid var(--ts-bleu); }
+.frise .annee { display: block; font-size: 28px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.frise .fait { margin: 4px 0 0; font-size: 16px; max-width: 40ch; }
+.frise .statut { display: block; margin-top: 4px; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--ts-ardoise); }
+@media (min-width: 1100px) {
+  .frise { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0 20px; border-top: 1px solid var(--ts-acier); margin-top: 48px; }
+  .frise li { border-left: 0; margin-left: 0; padding: 28px 0 0; }
+  .frise li::before { left: 0; top: -7px; }
+}
+.valeurs { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
+.valeurs li { border-top: 1px solid var(--ts-blanc); padding-top: 14px; }
+.valeurs b { display: block; margin-bottom: 6px; font-size: 18px; text-transform: uppercase; letter-spacing: .12em; }
+.valeurs span { display: block; font-size: 16px; }
+@media (min-width: 700px) { .valeurs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 32px; } }
+@media (min-width: 1100px) { .valeurs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Connexion et nouveau mot de passe */
+.pub-acces { max-width: 1280px; margin: -28px auto 0; padding: 0 24px 40px; position: relative; }
+.pub-acces .app-carte { margin: 0 auto; }
+.pub-acces .app-carte + .app-carte { margin-top: 24px; }
+.pub-acces .btn { width: 100%; margin-top: 4px; }
+.pub-acces .app-msg.ok { color: var(--ts-bleu); font-weight: 700; }
+.pub-acces a { color: var(--ts-bleu); }
+.pub-acces .btn.lien { width: auto; margin: 10px 0 0; min-height: 44px; color: var(--ts-bleu); }
+@media (prefers-reduced-motion: reduce) { .pub-bouton { transition: none; } }

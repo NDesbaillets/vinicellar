@@ -73,7 +73,7 @@ create trigger sciboz_presence_touch before insert or update on public.sciboz_pr
 -- ---------------------------------------------------------------- jetons du flux agenda
 create table if not exists public.sciboz_feed_tokens (
   user_id uuid primary key references auth.users on delete cascade,
-  token uuid not null unique default gen_random_uuid()
+  token text not null unique default replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '') check (token ~ '^[0-9a-f]{64}$')
 );
 
 -- ---------------------------------------------------------------- RLS (activée dès la création)
@@ -152,10 +152,10 @@ begin
 end
 $$;
 
--- Jeton du flux : celui de l'appelant, créé au besoin.
-create or replace function public.sciboz_flux_token() returns uuid
+-- Jeton du flux (64 caractères hexadécimaux) : celui de l'appelant, créé au besoin.
+create or replace function public.sciboz_flux_token() returns text
 language plpgsql security definer set search_path = public as $$
-declare t uuid;
+declare t text;
 begin
   if not is_sciboz_member() then
     raise exception 'pas membre' using errcode = '42501';
@@ -167,15 +167,15 @@ end
 $$;
 
 -- Renouvellement : nouveau jeton (l'ancien cesse de fonctionner immédiatement).
-create or replace function public.sciboz_flux_token_renouveler() returns uuid
+create or replace function public.sciboz_flux_token_renouveler() returns text
 language plpgsql security definer set search_path = public as $$
-declare t uuid;
+declare t text;
 begin
   if not is_sciboz_member() then
     raise exception 'pas membre' using errcode = '42501';
   end if;
   insert into sciboz_feed_tokens (user_id) values (auth.uid())
-  on conflict (user_id) do update set token = gen_random_uuid()
+  on conflict (user_id) do update set token = replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')
   returning token into t;
   return t;
 end
