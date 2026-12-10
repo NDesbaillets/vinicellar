@@ -160,6 +160,8 @@ function bouger(sens) {
   if (etat.vue === 'mois') etat.mois = new Date(etat.mois.getFullYear(), etat.mois.getMonth() + sens, 1, 12);
   else if (etat.vue === 'fenetre') etat.off += sens; else etat.sOff += sens;
   rendre();
+  // Sens du glissement : suivant arrive par la droite, précédent par la gauche (interruptible, coupé si mouvement réduit).
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) $('#vue').animate([{ opacity: 0, transform: `translateX(${sens * 28}px)` }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' });
 }
 
 // ---------- Détail ----------
