@@ -1,8 +1,9 @@
 // TEAM SCIBOZ · légende Instagram d'un post (Gemini). Entrée { gabarit, donnees } ; sortie { legende }.
 // Prompt système : sciboz_config['instructions'].texte lu en base (service role) + contraintes de légende ci-dessous ;
 // hashtags : sciboz_config['hashtags']. Réservé aux membres de sciboz_members (403 sinon).
-// Secret requis : GEMINI_API_KEY. Optionnels : AI_SCIBOZ_DAILY_LIMIT (défaut 30 par personne et par 24 h, ai_calls.kind = 'sciboz-caption'),
-// GEMINI_MODEL (défaut gemini-flash-latest), GEMINI_FALLBACK_MODEL (défaut gemini-2.5-flash). SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY sont fournis par Supabase.
+// Moteur au choix de l'utilisateur : « gemini » (défaut) ou « claude » (champ moteur de la requête). Même quota et même journal pour les deux.
+// Secrets : GEMINI_API_KEY (moteur gemini), ANTHROPIC_API_KEY (moteur claude, déjà utilisé par match, identify et recipe-import). Optionnels : AI_SCIBOZ_DAILY_LIMIT (défaut 30 par personne et par 24 h, ai_calls.kind = 'sciboz-caption'),
+// ANTHROPIC_MODEL (défaut claude-sonnet-5-5), GEMINI_MODEL (défaut gemini-flash-latest), GEMINI_FALLBACK_MODEL (défaut gemini-2.5-flash). SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY sont fournis par Supabase.
 // Déploiement : supabase functions deploy sciboz-caption (verify_jwt par défaut ; le JWT est en plus revérifié ici).
 // Erreurs : { error: "<code>", message } avec 401 (non connecté), 403 (pas membre), 429 (limite), 502 (modèle).
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
@@ -11,6 +12,7 @@ const SITE = "https://vinicellar.ch";
 const ORIGINS = [SITE, "https://www.vinicellar.ch", "http://localhost:8000"];
 const DAILY_LIMIT = Number(Deno.env.get("AI_SCIBOZ_DAILY_LIMIT") ?? "30");
 const KIND = "sciboz-caption";
+const CLAUDE_MODEL = Deno.env.get("ANTHROPIC_MODEL") ?? "claude-sonnet-5-5";
 const GEMINI_API = "https://generativelanguage.googleapis.com";
 const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") ?? "gemini-flash-latest";
 const GEMINI_FALLBACK = Deno.env.get("GEMINI_FALLBACK_MODEL") ?? "gemini-2.5-flash";
@@ -79,12 +81,42 @@ async function gemini(key: string, system: string, user: string): Promise<string
   return null;
 }
 
+/** Claude (Messages API) avec 2 relances (2 s, 5 s) sur 429/500/503/529. Renvoie le texte ou null. */
+async function claude(key: string, system: string, user: string): Promise<string | null> {
+  const delays = [2000, 5000];
+  for (let attempt = 0; attempt <= delays.length; attempt++) {
+    let status = 0;
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "Content-Type": "application/json" },
+        body: JSON.stringify({ model: CLAUDE_MODEL, max_tokens: 1000, temperature: 0.6, system, messages: [{ role: "user", content: user }] }),
+        signal: AbortSignal.timeout(40_000),
+      });
+      status = res.status;
+      if (res.ok) {
+        const data = await res.json();
+        const text = ((data?.content ?? []) as { type?: string; text?: string }[]).filter((b) => b.type === "text").map((b) => b.text ?? "").join("").trim();
+        if (text) return text;
+        console.error("sciboz-caption: claude réponse vide", data?.stop_reason);
+        return null;
+      }
+      await res.body?.cancel();
+    } catch (e) {
+      console.error("sciboz-caption: claude fetch", String((e as Error)?.message ?? e).slice(0, 200));
+      status = 503;
+    }
+    console.error("sciboz-caption: claude status", status);
+    const wait = delays[attempt];
+    if (![429, 500, 503, 529].includes(status) || wait === undefined) return null;
+    await sleep(wait);
+  }
+  return null;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors(req) });
   if (req.method !== "POST") return fail(req, 405, "method", "Méthode non autorisée.");
-  const key = Deno.env.get("GEMINI_API_KEY");
-  if (!key) return fail(req, 503, "not_configured", "Clé GEMINI_API_KEY absente des secrets.");
-
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   const { data: { user } } = token ? await admin.auth.getUser(token) : { data: { user: null } };
   if (!user) return fail(req, 401, "auth", "Session expirée : reconnectez-vous.");
@@ -92,8 +124,12 @@ Deno.serve(async (req) => {
   const { data: member } = await admin.from("sciboz_members").select("role").eq("user_id", user.id).maybeSingle();
   if (!member) return fail(req, 403, "forbidden", "Accès réservé à l'équipe.");
 
-  let body: { gabarit?: unknown; donnees?: unknown };
+  let body: { gabarit?: unknown; donnees?: unknown; moteur?: unknown };
   try { body = await req.json(); } catch { return fail(req, 400, "bad_request", "Requête illisible."); }
+  const moteur = body.moteur === "claude" ? "claude" : "gemini";
+  const secret = moteur === "claude" ? "ANTHROPIC_API_KEY" : "GEMINI_API_KEY";
+  const key = Deno.env.get(secret);
+  if (!key) return fail(req, 503, "not_configured", `Clé ${secret} absente des secrets.`);
   const gabarit = typeof body.gabarit === "string" ? body.gabarit.trim().slice(0, 40) : "";
   const donnees = body.donnees;
   if (!gabarit || !donnees || typeof donnees !== "object" || Array.isArray(donnees)) return fail(req, 400, "bad_request", "Gabarit et données requis.");
@@ -116,7 +152,7 @@ Deno.serve(async (req) => {
 
   const system = `${instructions.trim()}\n\n${RULES}\n` +
     (hashtags.length ? `Dernière ligne : ces hashtags, dans cet ordre : ${hashtags.join(" ")}` : "Aucun hashtag configuré : n'en ajoute pas.");
-  const text = await gemini(key, system, `Gabarit : ${gabarit}\nDonnées saisies (JSON) :\n${donneesJson}`);
+  const text = await (moteur === "claude" ? claude : gemini)(key, system, `Gabarit : ${gabarit}\nDonnées saisies (JSON) :\n${donneesJson}`);
   const legende = text?.replace(/^```\w*\n?|\n?```$/g, "").trim().slice(0, 2200);
   if (!legende) {
     await done(false);

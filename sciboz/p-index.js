@@ -166,7 +166,7 @@ async function legende() {
   msg('Génération de la légende…');
   $('#btn-legende').disabled = true;
   try {
-    const { data, error } = await sb.functions.invoke('sciboz-caption', { body: { gabarit: g.id, donnees: saisi } });
+    const { data, error } = await sb.functions.invoke('sciboz-caption', { body: { gabarit: g.id, donnees: saisi, moteur: $('#moteur').value } });
     if (error) {
       const st = error.context && error.context.status;
       return msg(st === 401 ? 'Session expirée. Reconnectez-vous.' : st === 403 ? 'Accès réservé à l\'équipe.' : st === 429 ? 'Limite quotidienne atteinte.' : st === 404 || !st ? 'Le service de légende n\'est pas encore déployé.' : 'Le modèle n\'a pas répondu. Réessayez.', 'erreur');
@@ -194,6 +194,8 @@ async function demarrer() {
   $('#exemple').addEventListener('change', appliquerExemple);
   $('#motif').addEventListener('change', planifier);
   $('#btn-export').addEventListener('click', exporter);
+  $('#moteur').value = localStorage.getItem('sciboz-moteur') === 'claude' ? 'claude' : 'gemini';
+  $('#moteur').addEventListener('change', () => localStorage.setItem('sciboz-moteur', $('#moteur').value));
   $('#btn-legende').addEventListener('click', legende);
   $('#btn-copier').addEventListener('click', copier);
   $('#btn-save').addEventListener('click', enregistrer);
