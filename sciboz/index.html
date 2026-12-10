@@ -40,24 +40,32 @@
     <div class="app-grille app-cache" id="vue-app">
       <div class="app-gauche">
         <div class="app-champs">
-          <label>Gabarit<select id="gabarit"></select></label>
-          <label class="app-cache" id="bloc-exemple">Jeu d'exemple (fictif)<select id="exemple"></select></label>
+          <label>Que voulez-vous publier ?<textarea id="demande" rows="5" placeholder="Ex. : Victoire 7-4 contre Genève ce week-end au championnat de France, 2e journée, à Mulhouse."></textarea></label>
+          <label>Photo ou logo (si le post en a besoin)<input type="file" id="fichier-demande" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label>
         </div>
-        <form class="app-champs" id="formulaire" style="margin-top:14px" novalidate></form>
-        <div class="app-champs" style="margin-top:14px">
-          <label>Motif<select id="motif">
-            <option value="maison">Maison (cercles)</option>
-            <option value="roue">Roue</option>
-            <option value="roue+maison">Roue et maison</option>
-            <option value="aucun">Aucun</option>
-          </select></label>
-        </div>
+        <div class="app-actions"><button type="button" class="btn" id="btn-generer">Générer le post</button></div>
+        <details style="margin-top:14px" id="ajuster">
+          <summary>Ajuster les champs</summary>
+          <div class="app-champs">
+            <label>Gabarit<select id="gabarit"></select></label>
+            <label class="app-cache" id="bloc-exemple">Jeu d'exemple (fictif)<select id="exemple"></select></label>
+          </div>
+          <form class="app-champs" id="formulaire" style="margin-top:14px" novalidate></form>
+          <div class="app-champs" style="margin-top:14px">
+            <label>Motif<select id="motif">
+              <option value="maison">Maison (cercles)</option>
+              <option value="roue">Roue</option>
+              <option value="roue+maison">Roue et maison</option>
+              <option value="aucun">Aucun</option>
+            </select></label>
+            <label>Moteur de la légende<select id="moteur"><option value="gemini">Gemini</option><option value="claude">Claude</option></select></label>
+          </div>
+        </details>
         <div class="app-legende app-champs">
           <label>Légende<textarea id="legende" rows="6" placeholder="Générez la légende, puis modifiez-la ici."></textarea></label>
         </div>
-        <div class="app-champs"><label>Moteur de la légende<select id="moteur"><option value="gemini">Gemini</option><option value="claude">Claude</option></select></label></div>
         <div class="app-actions">
-          <button type="button" class="btn sec" id="btn-legende">Générer la légende</button>
+          <button type="button" class="btn sec" id="btn-legende">Régénérer la légende</button>
           <button type="button" class="btn sec" id="btn-copier">Copier la légende</button>
           <button type="button" class="btn" id="btn-export" disabled>Exporter en PNG</button>
           <button type="button" class="btn sec" id="btn-save">Enregistrer</button>

@@ -175,6 +175,32 @@ async function legende() {
     msg('Légende prête, modifiable ci-dessus.');
   } catch (e) { console.error(e); msg('Le service de légende n\'est pas disponible.', 'erreur'); } finally { $('#btn-legende').disabled = false; }
 }
+// Demande en texte libre : le service choisit le gabarit, remplit les champs et rédige la légende.
+async function generer() {
+  const texte = $('#demande').value.trim();
+  if (!texte) return msg('Décrivez le post à publier.', 'erreur');
+  msg('Génération du post…');
+  $('#btn-generer').disabled = true;
+  try {
+    const { data, error } = await sb.functions.invoke('sciboz-caption', { body: { mode: 'brief', texte, moteur: $('#moteur').value } });
+    if (error) {
+      const st = error.context && error.context.status;
+      return msg(st === 401 ? 'Session expirée. Reconnectez-vous.' : st === 403 ? 'Accès réservé à l\'équipe.' : st === 429 ? 'Limite quotidienne atteinte.' : st === 502 ? 'Le post n\'a pas pu être généré. Reformulez ou réessayez.' : 'Le service n\'est pas disponible.', 'erreur');
+    }
+    const g = GABARITS.find((x) => x.id === data.gabarit);
+    if (!g) return msg('Gabarit inconnu. Réessayez.', 'erreur');
+    const d = { ...data.donnees };
+    const f = $('#fichier-demande').files[0], cle = g.id === 'portrait' ? 'photo' : g.id === 'partenaire' ? 'logo' : null;
+    if (f && cle) { try { d[cle] = await televerser(f, cle === 'logo' ? 'partenaires' : 'photos'); } catch (e) { console.error(e); msg('Envoi de l\'image impossible.', 'erreur'); } }
+    etat.gabarit = g;
+    etat.donnees[g.id] = d;
+    $('#gabarit').value = g.id;
+    construireForm();
+    $('#legende').value = data.legende || '';
+    await rendre();
+    if (!$('#msg').classList.contains('erreur')) msg('Post prêt : vérifiez l\'aperçu et la légende.');
+  } catch (e) { console.error(e); msg('Le service n\'est pas disponible.', 'erreur'); } finally { $('#btn-generer').disabled = false; }
+}
 async function copier() {
   try { await navigator.clipboard.writeText($('#legende').value); msg('Légende copiée.'); } catch { msg('Copie impossible : sélectionnez le texte à la main.', 'erreur'); }
 }
@@ -197,9 +223,10 @@ async function demarrer() {
   $('#moteur').value = localStorage.getItem('sciboz-moteur') === 'claude' ? 'claude' : 'gemini';
   $('#moteur').addEventListener('change', () => localStorage.setItem('sciboz-moteur', $('#moteur').value));
   $('#btn-legende').addEventListener('click', legende);
+  $('#btn-generer').addEventListener('click', generer);
   $('#btn-copier').addEventListener('click', copier);
   $('#btn-save').addEventListener('click', enregistrer);
-  if (demo) for (const id of ['btn-legende', 'btn-save']) $('#' + id).disabled = true;
+  if (demo) for (const id of ['btn-generer', 'btn-legende', 'btn-save']) $('#' + id).disabled = true;
   // Motif par défaut : différent du dernier post.
   let dernier = null;
   if (!demo) {
