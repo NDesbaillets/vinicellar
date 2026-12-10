@@ -1,4 +1,4 @@
-# TEAM SCIBOZ · Générateur de posts Instagram (/sciboz/)
+# TEAM SCIBOZ · Générateur de posts Instagram (/sciboz/studio/)
 
 Statut : proposition du 09.12.2026, à valider par Nicolas. Aucun code écrit. Source de vérité visuelle et éditoriale : les instructions du projet Claude dédié (stockées dans Supabase, pas dans le repo) et la charte `.pptx`.
 
@@ -10,8 +10,8 @@ Même domaine et même projet Supabase que Vinicellar, mais **session d'auth sé
 
 ## Architecture
 
-1. **Pages** : `sciboz/index.html` + `sciboz/p-index.js` (formulaire, aperçu, export). Aucun build, JS vanilla.
-2. **Gabarits** : un fichier JS par gabarit dans `sciboz/gabarits/`, fonction `(données) => nœud DOM 1080 × 1350`. Quatre en V1, ceux des instructions : Résultat, Portrait joueur, Programme/annonce, Partenaire. Les trois visuels de référence (planning, lancement de saison avec et sans partenaires, premier entraînement) sont des variantes de « Programme/annonce » sur fond glace ou bleu.
+1. **Pages** : `sciboz/studio/index.html` + `sciboz/studio/p-index.js` (formulaire, aperçu, export). Aucun build, JS vanilla.
+2. **Gabarits** : un fichier JS par gabarit dans `sciboz/studio/gabarits/`, fonction `(données) => nœud DOM 1080 × 1350`. Quatre en V1, ceux des instructions : Résultat, Portrait joueur, Programme/annonce, Partenaire. Les trois visuels de référence (planning, lancement de saison avec et sans partenaires, premier entraînement) sont des variantes de « Programme/annonce » sur fond glace ou bleu.
 3. **Export PNG** dans le navigateur (HTML → canvas), polices chargées avant rendu. Pas de rendu serveur.
 4. **Légende** : edge function `sciboz-caption` (Gemini, clé `GEMINI_API_KEY`, journal `ai_calls` kind = `sciboz-caption`, limite quotidienne, modèle de repli, comme `sommelier`). Prompt système lu en base (chapitres 1, 5 et « Instagram » des instructions, sans réécriture). Accès réservé aux membres Sciboz.
 5. **Données privées dans Supabase, code dans GitHub.** Le repo ne contient que du code et les assets de marque publics (logos, roues). Tout le reste est en base, tables `sciboz_*`, RLS activée dès la création, droits sur le modèle de `supabase/sharing.sql` :

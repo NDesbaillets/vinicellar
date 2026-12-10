@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co wss://*.supabase.co; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Team Sciboz · Planning</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/sciboz/assets/logo-simple-bleu-transparent.png" type="image/png">
+  <meta name="theme-color" content="#1D2B4E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/sciboz/base.css">
+  <link rel="stylesheet" href="/sciboz/planning/planning.css">
+</head>
+<body>
+  <header class="app-entete">
+    <div class="app-barre">
+      <span class="ts-logo-c"><img src="/sciboz/assets/logo-complet-blanc-transparent.png" alt="Team Sciboz · Curling Olympic Mulhouse"></span>
+      <span class="app-nom">Planning</span>
+      <button type="button" class="btn lien" id="logout">Se déconnecter</button>
+    </div>
+    <nav id="nav" class="app-nav" aria-label="Espace membres"></nav>
+    <div class="app-hero">
+      <p class="app-etiq">Saison <span id="saison-lib"></span></p>
+      <h1>Le planning <b>de l'équipe.</b></h1>
+    </div>
+  </header>
+  <main class="app-wrap" id="main">
+    <p class="app-demo app-cache" id="bandeau-demo"><b>Aperçu de démonstration.</b> Données entièrement fictives, aucune connexion, aucune sauvegarde.</p>
+    <p class="app-msg" id="etat" role="status" aria-live="polite">Chargement…</p>
+    <p class="app-msg erreur" id="msg" role="status" aria-live="polite"></p>
+
+    <div class="app-cache" id="vue-app">
+      <section class="pl-bloc">
+        <div class="pl-barre">
+          <div class="pl-vues" role="group" aria-label="Choix de la vue">
+            <button type="button" class="btn sec" data-vue="mois" aria-pressed="true">Mois</button>
+            <button type="button" class="btn sec" data-vue="fenetre" aria-pressed="false">Fenêtre glissante</button>
+            <button type="button" class="btn sec" data-vue="saison" aria-pressed="false">Saison</button>
+          </div>
+          <div class="pl-nav">
+            <button type="button" class="btn sec pl-fl" id="prec" aria-label="Précédent">‹</button>
+            <h2 id="pl-titre" aria-live="polite"></h2>
+            <button type="button" class="btn sec pl-fl" id="suiv" aria-label="Suivant">›</button>
+            <button type="button" class="btn sec" id="auj">Aujourd'hui</button>
+          </div>
+          <button type="button" class="btn app-cache" id="ajout">Ajouter un événement</button>
+        </div>
+        <div id="vue"></div>
+      </section>
+
+      <section class="pl-bloc pl-abo" aria-labelledby="abo-titre">
+        <h2 id="abo-titre">S'abonner au calendrier</h2>
+        <p>Retrouvez les événements dans l'agenda de votre téléphone ou de votre ordinateur. Ce lien est personnel et donne accès en lecture au planning : ne le partagez pas.</p>
+        <label for="abo-url">Lien du calendrier</label>
+        <input type="text" id="abo-url" readonly value="">
+        <div class="app-actions">
+          <button type="button" class="btn sec" id="abo-copier" disabled>Copier</button>
+          <a class="btn" id="abo-webcal" href="#" aria-disabled="true">S'abonner directement</a>
+        </div>
+        <p class="app-msg" id="abo-msg" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="dlg" aria-labelledby="dlg-titre"></dialog>
+  <div class="pl-bandeau app-cache" id="bandeau-sup" role="status" aria-live="polite">
+    <span id="sup-txt"></span>
+    <button type="button" class="btn lien" id="sup-annuler">Annuler</button>
+    <span class="pl-progres" id="sup-prog"></span>
+  </div>
+
+  <footer class="app-pied"><img src="/sciboz/assets/logo-simple-bleu-transparent.png" alt=""><span>Team Sciboz · Curling Olympic Mulhouse · Road to 2030</span></footer>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
+  <script src="/assets/js/config.js"></script>
+  <script type="module" src="/sciboz/planning/p-planning.js"></script>
+</body>
+</html>
