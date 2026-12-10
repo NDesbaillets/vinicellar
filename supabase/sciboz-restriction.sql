@@ -1,5 +1,5 @@
 -- TEAM SCIBOZ · comptes « exclusifs » : accès à /sciboz/ seulement, jamais aux caves, recettes, Eureka, veille, listes d'envies.
--- NON APPLIQUÉ : écrit pour relecture ; rien ne s'exécute sur le projet « vinicellar » sans l'accord de Nicolas.
+-- APPLIQUÉ le 10.12.2026 sur le projet « vinicellar » (migration sciboz_restriction), après test en transaction annulée : compte exclusif = 0 ligne sur les tables de la cave, compte normal inchangé.
 -- À exécuter une fois, après sciboz.sql (déjà appliqué). Rejouable.
 --
 -- Principe : un compte listé dans sciboz_members avec exclusif = true est refusé par une policy RESTRICTIVE ajoutée à chaque

@@ -95,9 +95,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .ts-objectifs b { font-size: 34px; text-transform: uppercase; letter-spacing: .02em; line-height: 1.2; }
 .ts-num { font-size: 34px; min-width: 52px; color: var(--ts-ardoise); }
 .ts-soutien { display: grid; gap: 14px; }
-.ts-logos { display: flex; flex-wrap: wrap; gap: 28px; align-items: center; }
-.ts-logo-soutien { height: 64px; }
-.ts-logo-soutien .ts-img { height: 64px; width: auto; display: block; }
+.ts-logos { display: flex; flex-wrap: nowrap; gap: 24px; align-items: center; }
+/* Cellule fixe : les logos de formes très différentes (Alpiren carré, Borini allongé) gardent un poids visuel comparable. */
+.ts-logo-soutien { flex: 0 1 200px; height: 84px; display: flex; align-items: center; }
+.ts-logo-soutien .ts-img { max-width: 100%; max-height: 84px; width: auto; height: auto; display: block; }
 .ts-logo-soutien .ts-ph { height: 64px; padding: 0 14px; }
 .ts-logo-soutien .ts-ph-legende { font-size: 13px; }
 

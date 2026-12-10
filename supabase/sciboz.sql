@@ -1,5 +1,5 @@
 -- TEAM SCIBOZ · générateur de posts Instagram (/sciboz/) : accès, configuration privée, historique, photos et logos.
--- NON APPLIQUÉ : écrit pour relecture ; rien ne s'exécute sur le projet « vinicellar » sans l'accord de Nicolas.
+-- APPLIQUÉ le 09.12.2026 sur le projet « vinicellar » (migration sciboz), avec l'accord de Nicolas.
 -- Rejouable (if not exists, create or replace, drop policy if exists). À exécuter une fois, dans l'éditeur SQL, après schema.sql
 -- (ai_calls existe déjà ; ce script ne la modifie pas). Ordre : 1. ce script ; 2. les deux requêtes d'amorçage en fin de fichier,
 -- avec les vraies valeurs (premier owner, puis instructions, effectif, hashtags) ; 3. déploiement de la fonction sciboz-caption.

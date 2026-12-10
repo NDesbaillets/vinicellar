@@ -33,6 +33,8 @@ async function signer(chemin) {
   if (/^(data|blob):/.test(chemin)) return chemin;
   if (!cache.has(chemin)) {
     cache.set(chemin, (async () => {
+      // Logos de partenaires du repo (marques publiques) : chemin relatif « assets/… », lu sur place.
+      if (/^assets\//.test(chemin)) { const r = await fetch(chemin); if (!r.ok) throw new Error('lecture ' + r.status); return blobEnData(await r.blob()); }
       if (!sb || demo) throw new Error('Stockage indisponible en démonstration');
       const { data, error } = await sb.storage.from('sciboz').createSignedUrl(chemin, 3600);
       if (error) throw error;

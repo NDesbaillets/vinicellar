@@ -15,7 +15,7 @@ export default {
     { cle: 'lignes', libelle: 'Tableau : une ligne par épreuve', type: 'liste', requis: false, aide: 'Planning. Format : dates | épreuve | lieu' },
     { cle: 'objectifs', libelle: 'Objectifs : un par ligne', type: 'liste', requis: false, aide: 'Lancement. Numérotés 01, 02…' },
     { cle: 'blocs', libelle: 'Blocs : LIBELLÉ | valeur', type: 'liste', requis: false, aide: 'Un par ligne. Ex. : Lieu | Patinoire Exemple' },
-    { cle: 'soutien', libelle: 'Avec le soutien de (partenaires)', type: 'partenaires', requis: false, aide: 'Un par ligne : Nom | chemin Storage (logo)' },
+    { cle: 'soutien', libelle: 'Avec le soutien de (partenaires)', type: 'partenaires', requis: false, aide: 'Un par ligne : Nom | chemin du logo (assets/partenaires/borini.png, ou chemin du bucket « sciboz »)' },
     { cle: 'hashtag', libelle: 'Hashtag', type: 'text', requis: false, aide: 'Défaut : #ROADTO2030' },
     { cle: 'compte', libelle: 'Compte', type: 'text', requis: false, aide: 'Défaut : @TEAMSCIBOZ (lancement)' },
   ],
