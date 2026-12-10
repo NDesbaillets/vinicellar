@@ -56,11 +56,15 @@
       <section class="pl-bloc pl-abo" aria-labelledby="abo-titre">
         <h2 id="abo-titre">S'abonner au calendrier</h2>
         <p>Retrouvez les événements dans l'agenda de votre téléphone ou de votre ordinateur. Ce lien est personnel et donne accès en lecture au planning : ne le partagez pas.</p>
-        <label for="abo-url">Lien du calendrier</label>
+        <label for="abo-url">Toute l'équipe (tous les événements)</label>
         <input type="text" id="abo-url" readonly value="">
+        <label for="abo-url-moi">Mes présences (uniquement les événements où vous êtes présent)</label>
+        <input type="text" id="abo-url-moi" readonly value="">
         <div class="app-actions">
-          <button type="button" class="btn sec" id="abo-copier" disabled>Copier</button>
-          <a class="btn" id="abo-webcal" href="#" aria-disabled="true">S'abonner directement</a>
+          <button type="button" class="btn sec" id="abo-copier" disabled>Copier (équipe)</button>
+          <a class="btn" id="abo-webcal" href="#" aria-disabled="true">S'abonner : équipe</a>
+          <button type="button" class="btn sec" id="abo-copier-moi" disabled>Copier (mes présences)</button>
+          <a class="btn" id="abo-webcal-moi" href="#" aria-disabled="true">S'abonner : mes présences</a>
         </div>
         <p class="app-msg" id="abo-msg" role="status" aria-live="polite"></p>
       </section>

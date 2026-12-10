@@ -323,6 +323,11 @@ async function abonnement() {
   $('#abo-copier').onclick = () => copier(url, champ, m);
   const w = $('#abo-webcal'); w.href = url.replace(/^https:/, 'webcal:'); w.removeAttribute('aria-disabled');
   champ.addEventListener('focus', () => champ.select());
+  const moi = url + '&vue=moi', champMoi = $('#abo-url-moi');
+  champMoi.value = moi; $('#abo-copier-moi').disabled = false;
+  $('#abo-copier-moi').onclick = () => copier(moi, champMoi, m);
+  const w2 = $('#abo-webcal-moi'); w2.href = moi.replace(/^https:/, 'webcal:'); w2.removeAttribute('aria-disabled');
+  champMoi.addEventListener('focus', () => champMoi.select());
 }
 
 // ?evenement=<id> : ouvre le détail et bascule sur son mois.

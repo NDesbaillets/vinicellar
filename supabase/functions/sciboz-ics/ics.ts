@@ -31,8 +31,8 @@ function nextDay(d: string): string {                                 // DTEND e
   return t.toISOString().slice(0, 10);
 }
 
-export function buildIcs(events: Ev[], presences: Pres[]): string {
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Team Sciboz//Planning//FR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:Team Sciboz", "REFRESH-INTERVAL;VALUE=DURATION:PT6H", "X-PUBLISHED-TTL:PT6H"];
+export function buildIcs(events: Ev[], presences: Pres[], nom = "Team Sciboz"): string {
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Team Sciboz//Planning//FR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", `X-WR-CALNAME:${nom}`, "REFRESH-INTERVAL;VALUE=DURATION:PT6H", "X-PUBLISHED-TTL:PT6H"];
   for (const e of events) {
     const noms = (statut: string) => presences.filter((p) => p.event_id === e.id && p.statut === statut).map((p) => p.prenom).join(", ");
     const desc: string[] = [];
