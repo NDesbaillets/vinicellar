@@ -1,4 +1,5 @@
-// TEAM SCIBOZ : page du générateur. Même session Supabase que Vinicellar (client et clé publique de /assets/js/config.js).
+// TEAM SCIBOZ : page du générateur. Même projet Supabase que Vinicellar (client et clé publique de /assets/js/config.js),
+// mais session isolée (storageKey propre) : se connecter ici ne connecte pas aux autres applications, et inversement.
 // ?demo=1 : aperçu hors ligne avec données fictives, sans connexion ni écriture.
 import resultat from './gabarits/resultat.js';
 import portrait from './gabarits/portrait.js';
@@ -17,7 +18,7 @@ const ASSETS = {
 const $ = (s) => document.querySelector(s);
 const demo = new URLSearchParams(location.search).get('demo') === '1';
 const cfg = window.VC_CONFIG || {};
-const sb = window.supabase && cfg.supabaseUrl && cfg.supabaseAnonKey ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey) : null;
+const sb = window.supabase && cfg.supabaseUrl && cfg.supabaseAnonKey ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { storageKey: 'sciboz-auth', persistSession: true, autoRefreshToken: true } }) : null;
 const etat = { gabarit: GABARITS[0], donnees: {}, node: null, session: null, rendu: 0 };
 const cache = new Map();
 

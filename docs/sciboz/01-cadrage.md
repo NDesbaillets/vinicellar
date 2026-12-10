@@ -6,7 +6,7 @@ Statut : proposition du 09.12.2026, à valider par Nicolas. Aucun code écrit. S
 
 Outil privé, pas un site public : on saisit un événement, on choisit un gabarit, on obtient un PNG 1080 × 1350 (ou 1080 × 1920 pour une story) et une légende prête à copier. Le site web Team Sciboz du chapitre « Site web » des instructions est hors périmètre.
 
-Même domaine, même projet Supabase, même session d'auth que Vinicellar. Identité propre : ne jamais importer `assets/css/app.css` ni `core.js` (même règle que `/recettes/`).
+Même domaine et même projet Supabase que Vinicellar, mais **session d'auth séparée** (`storageKey` propre, page de connexion propre) et accès restreint : un compte Team Sciboz « exclusif » n'a accès ni aux caves, ni aux recettes, ni à Eureka (voir `supabase/sciboz-restriction.sql`). Identité propre : ne jamais importer `assets/css/app.css` ni `core.js` (même règle que `/recettes/`).
 
 ## Architecture
 
