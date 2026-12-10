@@ -1,6 +1,6 @@
-// TEAM SCIBOZ : planning des membres. Vues Mois / Fenêtre glissante / Saison, présences, gestion owner, abonnement agenda.
+// TEAM SCIBOZ : planning des membres. Vues Mois / Fenêtre glissante / Saison, « qui y joue » (tout membre pour tout membre), ajout/modification ouverts à tous, suppression auteur ou owner, abonnement agenda.
 // ?demo=1 : données fictives en mémoire, sans connexion ni écriture (?demo=1&role=owner simule l'owner).
-import { exigerMembre, monterNav, saison } from '/sciboz/membre.js';
+import { exigerMembre, monterNav, monterNotifications, saison } from '/sciboz/membre.js';
 
 const $ = (s) => document.querySelector(s);
 const demo = new URLSearchParams(location.search).get('demo') === '1';
@@ -39,22 +39,23 @@ function parseFr(t) { // JJ.MM.AAAA -> ISO ou null
 }
 
 // ---------- État ----------
-const etat = { sb: null, moi: null, owner: false, events: [], presence: [], noms: new Map(), vue: 'mois', mois: aujourdhui(), off: 0, sOff: 0, sup: null, dlgId: null, jeton: null };
+const etat = { sb: null, moi: null, owner: false, events: [], presence: [], noms: new Map(), membres: [], vue: 'mois', mois: aujourdhui(), off: 0, sOff: 0, sup: null, dlgId: null, jeton: null };
 const msg = (t, el = $('#msg')) => { el.textContent = t || ''; };
 
 // ---------- Données ----------
 function donneesDemo() {
   const t = aujourdhui(), l = lundi(t), pm = new Date(t.getFullYear(), t.getMonth() + 1, 5, 12);
-  const ev = (id, titre, type, a, b, lieu, notes) => ({ id, titre, type, debut: iso(a), fin: iso(b), lieu, notes: notes || '', url: '' });
+  const ev = (id, titre, type, a, b, lieu, notes, par = 'm1') => ({ id, titre, type, debut: iso(a), fin: iso(b), lieu, notes: notes || '', url: '', created_by: par });
   etat.events = [
     ev('e1', 'Tournoi Exemple', 'competition', plus(l, 4), plus(l, 8), 'Ville Exemple', 'Départ en minibus à 7 h. Liste du matériel à confirmer.'),
-    ev('e2', 'Entraînement Exemple', 'entrainement', plus(t, 2), plus(t, 2), 'Patinoire Exemple', ''),
+    ev('e2', 'Entraînement Exemple', 'entrainement', plus(t, 2), plus(t, 2), 'Patinoire Exemple', '', 'm4'),
     ev('e3', 'Stage Exemple', 'autre', plus(t, 12), plus(t, 13), 'Centre Exemple', 'Hébergement sur place.'),
     ev('e4', 'Championnat Exemple', 'competition', pm, plus(pm, 2), 'Salle Exemple', ''),
     ev('e5', 'Rencontre Exemple', 'entrainement', plus(t, -40), plus(t, -40), 'Patinoire Exemple', ''),
   ];
   etat.moi = 'm4';
   ['A', 'B', 'C', 'D', 'E'].forEach((x, i) => etat.noms.set('m' + (i + 1), 'Membre ' + x));
+  etat.membres = [...etat.noms.keys()];
   etat.presence = [['e1', 'm1', 'present'], ['e1', 'm2', 'present'], ['e1', 'm3', 'absent'], ['e1', 'm5', 'peut_etre'], ['e2', 'm1', 'present'], ['e2', 'm2', 'present']]
     .map(([event_id, user_id, statut]) => ({ event_id, user_id, statut }));
   etat.owner = new URLSearchParams(location.search).get('role') === 'owner';
@@ -65,17 +66,20 @@ async function charger() {
   const [e, p, m] = await Promise.all([
     sb.from('sciboz_events').select('*').order('debut'),
     sb.from('sciboz_presence').select('event_id,user_id,statut'),
-    sb.from('sciboz_members').select('user_id,prenom'),
+    sb.from('sciboz_members').select('user_id,prenom,nom'),
   ]);
   if (e.error || p.error) throw new Error('chargement');
   etat.events = e.data; etat.presence = p.data;
-  for (const r of m.data || []) etat.noms.set(r.user_id, (r.prenom || '').trim());
+  for (const r of m.data || []) etat.noms.set(r.user_id, `${r.prenom || ''} ${r.nom || ''}`.trim());
+  etat.membres = (m.data || []).map((r) => r.user_id);
 }
 
 const nom = (uid) => etat.noms.get(uid) || 'Membre';
 const visibles = () => etat.events.filter((e) => e.id !== etat.sup?.ev.id).sort((a, b) => a.debut.localeCompare(b.debut) || a.fin.localeCompare(b.fin) || a.titre.localeCompare(b.titre));
 const presDe = (id) => etat.presence.filter((r) => r.event_id === id);
-const monStatut = (id) => presDe(id).find((r) => r.user_id === etat.moi)?.statut || null;
+const statutDe = (id, uid) => presDe(id).find((r) => r.user_id === uid)?.statut || null;
+const monStatut = (id) => statutDe(id, etat.moi);
+const peutSupprimer = (e) => etat.owner || e.created_by === etat.moi;
 
 function pastille(e) {
   const rows = presDe(e.id);
@@ -178,52 +182,56 @@ function ouvrirDetail(id) {
   const e = etat.events.find((x) => x.id === id);
   if (!e) return;
   const url = /^https?:\/\//i.test(e.url || '') ? e.url : '';
-  const pres = h('div', { class: 'pl-pres', role: 'group', 'aria-label': 'Ma présence' },
-    STATUTS.map(([k, l]) => h('button', { type: 'button', class: 'btn sec', 'data-st': k, 'aria-pressed': 'false', onclick: () => changerPresence(e, k) }, l)));
   ouvrir(h('div', { class: 'pl-dlg' },
     h('div', { class: 'pl-haut' }, h('span', { class: `pl-type t-${e.type}` }, forme(), TYPES[e.type] || 'Autre'), h('button', { type: 'button', class: 'btn sec', autofocus: true, onclick: () => dlg.close() }, 'Fermer')),
     h('h2', { id: 'dlg-titre' }, e.titre),
     h('p', { class: 'pl-meta' }, plage(e) + (e.lieu ? ' · ' + e.lieu : '')),
     e.notes && h('p', {}, e.notes),
     url && h('p', {}, h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, 'Lien de l\'événement')),
-    h('div', {}, h('h3', {}, 'Ma présence'), pres),
-    h('div', { class: 'pl-qui' }, h('h3', {}, 'Qui y va'), h('dl', { id: 'qui' })),
+    h('div', { class: 'pl-qui' }, h('h3', {}, 'Qui y joue'), h('p', { class: 'pl-resume', id: 'resume', 'aria-live': 'polite' }), h('ul', { class: 'pl-joueurs', id: 'qui' })),
     h('p', { class: 'app-msg erreur', id: 'dlg-msg', role: 'status', 'aria-live': 'polite' }),
-    etat.owner && h('div', { class: 'app-actions' },
+    h('div', { class: 'app-actions' },
       h('button', { type: 'button', class: 'btn sec', onclick: () => ouvrirForm(e) }, 'Modifier'),
-      h('button', { type: 'button', class: 'btn sec', onclick: () => supprimer(e) }, 'Supprimer'))), id);
+      peutSupprimer(e) && h('button', { type: 'button', class: 'btn sec', onclick: () => supprimer(e) }, 'Supprimer'))), id);
   majDetail();
 }
 
+// Liste de tous les membres (vous en tête) ; un seul rendu complet à chaque changement, boutons gardés en place par le focus.
 function majDetail() {
   const id = etat.dlgId, qui = $('#qui');
   if (!id || !qui) return;
-  const moi = monStatut(id), rows = presDe(id);
-  dlg.querySelectorAll('[data-st]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.st === moi)));
-  const parts = STATUTS.map(([k, , pl]) => {
-    const n = rows.filter((r) => r.statut === k).map((r) => nom(r.user_id) + (r.user_id === etat.moi ? ' (vous)' : '')).sort((a, b) => a.localeCompare(b, 'fr'));
-    return n.length && [h('dt', {}, `${pl} (${n.length})`), h('dd', {}, n.join(', '))];
-  }).filter(Boolean);
-  qui.replaceChildren(...(parts.length ? parts.flat() : [h('dd', {}, 'Personne n\'a répondu pour l\'instant.')]));
+  const actif = document.activeElement?.dataset?.cle;
+  const rows = presDe(id), n = (k) => rows.filter((r) => r.statut === k && etat.membres.includes(r.user_id)).length;
+  const p = n('present'), a = n('absent'), c = n('peut_etre');
+  $('#resume').textContent = `${p} présent${p > 1 ? 's' : ''} · ${a} absent${a > 1 ? 's' : ''} · ${c} à confirmer`;
+  const ordre = [...etat.membres].sort((x, y) => (x === etat.moi ? -1 : y === etat.moi ? 1 : nom(x).localeCompare(nom(y), 'fr')));
+  qui.replaceChildren(...ordre.map((uid) => {
+    const st = statutDe(id, uid), libelle = nom(uid) + (uid === etat.moi ? ' (vous)' : '');
+    return h('li', { class: 'pl-joueur' },
+      h('span', { class: 'pl-jnom' }, libelle, h('small', {}, st ? '' : 'Aucune réponse')),
+      h('div', { class: 'pl-pres', role: 'group', 'aria-label': `Présence de ${libelle}` },
+        STATUTS.map(([k, l]) => h('button', { type: 'button', class: 'btn sec', 'data-cle': uid + '|' + k, 'aria-pressed': String(st === k), onclick: () => changerPresence(etat.events.find((x) => x.id === id), uid, k) }, l))));
+  }));
+  if (actif) [...qui.querySelectorAll('[data-cle]')].find((b) => b.dataset.cle === actif)?.focus();
 }
 
-async function changerPresence(e, k) {
-  const avant = monStatut(e.id), apres = avant === k ? null : k;
+async function changerPresence(e, uid, k) {
+  const avant = statutDe(e.id, uid), apres = avant === k ? null : k;
   const poser = (s) => {
-    etat.presence = etat.presence.filter((r) => !(r.event_id === e.id && r.user_id === etat.moi));
-    if (s) etat.presence.push({ event_id: e.id, user_id: etat.moi, statut: s });
+    etat.presence = etat.presence.filter((r) => !(r.event_id === e.id && r.user_id === uid));
+    if (s) etat.presence.push({ event_id: e.id, user_id: uid, statut: s });
     rendre(); majDetail();
   };
   msg('', $('#dlg-msg')); poser(apres);
   if (demo) return;
   const t = etat.sb.from('sciboz_presence');
   const { error } = apres
-    ? await t.upsert({ event_id: e.id, user_id: etat.moi, statut: apres, updated_at: new Date().toISOString() }, { onConflict: 'event_id,user_id' })
-    : await t.delete().eq('event_id', e.id).eq('user_id', etat.moi);
-  if (error) { poser(avant); msg('Votre réponse n\'a pas pu être enregistrée. Réessayez.', $('#dlg-msg')); }
+    ? await t.upsert({ event_id: e.id, user_id: uid, statut: apres, updated_at: new Date().toISOString() }, { onConflict: 'event_id,user_id' })
+    : await t.delete().eq('event_id', e.id).eq('user_id', uid);
+  if (error) { poser(avant); msg(uid === etat.moi ? 'Votre réponse n\'a pas pu être enregistrée. Réessayez.' : `La réponse de ${nom(uid)} n'a pas pu être enregistrée. Réessayez.`, $('#dlg-msg')); }
 }
 
-// ---------- Owner : formulaire, suppression annulable ----------
+// ---------- Formulaire (tout membre), suppression annulable (auteur ou owner) ----------
 function ouvrirForm(e) {
   const f = h('form', { class: 'pl-dlg app-champs', novalidate: true },
     h('h2', { id: 'dlg-titre' }, e ? 'Modifier l\'événement' : 'Nouvel événement'),
@@ -252,11 +260,11 @@ async function enregistrer(e, f) {
   const row = { titre: v.titre.trim(), type: v.type, debut, fin, lieu: v.lieu.trim() || null, notes: v.notes.trim() || null, url: url || null };
   let saved = { ...e, ...row };
   if (!demo) {
-    const q = e ? etat.sb.from('sciboz_events').update({ ...row, updated_at: new Date().toISOString() }).eq('id', e.id) : etat.sb.from('sciboz_events').insert({ ...row, created_by: etat.moi });
+    const q = e ? etat.sb.from('sciboz_events').update({ ...row, updated_at: new Date().toISOString() }).eq('id', e.id) : etat.sb.from('sciboz_events').insert(row);
     const { data, error } = await q.select().single();
     if (error) return msg('L\'événement n\'a pas pu être enregistré. Réessayez.', err);
     saved = data;
-  } else if (!e) saved.id = 'd' + Date.now();
+  } else if (!e) { saved.id = 'd' + Date.now(); saved.created_by = etat.moi; }
   etat.events = e ? etat.events.map((x) => (x.id === e.id ? saved : x)) : [...etat.events, saved];
   rendre(); ouvrirDetail(saved.id);
 }
@@ -317,28 +325,39 @@ async function abonnement() {
   champ.addEventListener('focus', () => champ.select());
 }
 
+// ?evenement=<id> : ouvre le détail et bascule sur son mois.
+function ouvrirDemande() {
+  const id = new URLSearchParams(location.search).get('evenement'), e = id && etat.events.find((x) => x.id === id);
+  if (!id) return;
+  if (!e) return msg('Cet événement n\'existe plus.');
+  etat.vue = 'mois'; etat.mois = new Date(+e.debut.slice(0, 4), +e.debut.slice(5, 7) - 1, 1, 12);
+  rendre(); ouvrirDetail(id);
+}
+
 // ---------- Démarrage ----------
 async function init() {
   monterNav('planning');
   $('#saison-lib').textContent = saison().libelle;
-  if (demo) { $('#bandeau-demo').classList.remove('app-cache'); $('#logout').classList.add('app-cache'); donneesDemo(); }
+  if (demo) { $('#bandeau-demo').classList.remove('app-cache'); $('#logout').classList.add('app-cache'); donneesDemo(); monterNotifications(null, { id: etat.moi }); }
   else {
     try {
       const s = await exigerMembre();
       if (!s) { msg('Accès réservé à l\'équipe, ou service momentanément indisponible.'); $('#etat').classList.add('app-cache'); return; }
       Object.assign(etat, { sb: s.sb, moi: s.user.id, owner: s.membre.role === 'owner' });
+      monterNotifications(s.sb, s.user, s.membre.langue === 'en' ? 'en' : 'fr');
       $('#logout').onclick = async () => { await etat.sb.auth.signOut(); location.replace('/sciboz/membres/'); };
       await charger();
     } catch (e) { console.error(e); $('#etat').classList.add('app-cache'); return msg('Le planning n\'a pas pu être chargé. Vérifiez votre réseau et réessayez.'); }
   }
   $('#etat').classList.add('app-cache');
   $('#vue-app').classList.remove('app-cache');
-  if (etat.owner) $('#ajout').classList.remove('app-cache');
+  $('#ajout').classList.remove('app-cache');
   document.querySelectorAll('[data-vue]').forEach((b) => b.addEventListener('click', () => { etat.vue = b.dataset.vue; rendre(); }));
   $('#prec').onclick = () => bouger(-1); $('#suiv').onclick = () => bouger(1);
   $('#auj').onclick = () => { etat.mois = aujourdhui(); etat.off = 0; etat.sOff = 0; rendre(); };
   $('#ajout').onclick = () => ouvrirForm(null);
   rendre();
+  ouvrirDemande();
   abonnement().catch((e) => { console.error(e); msg('Le lien du calendrier est indisponible pour le moment.', $('#abo-msg')); });
 }
 init();

@@ -97,3 +97,25 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 .app-nav a:hover { text-decoration: underline; }
 .app-nav a:focus-visible { outline-color: var(--ts-blanc); }
 .app-entete > .app-nav { max-width: 1280px; margin: 0 auto; padding: 0 24px; }
+
+/* Notifications (membre.js : monterNotifications). Pastille en blanc plein sur bleu inversé, jamais de rouge. */
+.nt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.nt-btn { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 8px; font: inherit; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ts-blanc); background: none; border: 0; cursor: pointer; }
+.nt-btn:hover { text-decoration: underline; }
+.nt-btn:focus-visible { outline: 2px solid var(--ts-blanc); outline-offset: 2px; }
+.nt-pastille { min-width: 22px; height: 22px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; letter-spacing: 0; line-height: 1; background: var(--ts-blanc); color: var(--ts-bleu); font-variant-numeric: tabular-nums; }
+.nt-panneau { padding: 0; margin: 8px auto auto; width: min(520px, calc(100% - 16px)); max-height: calc(100dvh - 16px); overflow-x: hidden; overflow-y: auto; border: 1px solid var(--ts-acier); border-top: 3px solid var(--ts-bleu); background: var(--ts-blanc); color: var(--ts-bleu); }
+.nt-panneau::backdrop { background: rgba(29, 43, 78, .6); }
+.nt-haut { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--ts-acier); }
+.nt-haut h2 { margin: 0; font-size: 20px; font-weight: 700; }
+.nt-liste { list-style: none; margin: 0; padding: 0; }
+.nt-item { padding: 12px 16px; border-bottom: 1px solid var(--ts-glace); border-left: 4px solid transparent; display: grid; gap: 4px; }
+.nt-item.neuf { border-left-color: var(--ts-bleu); background: var(--ts-glace); }
+.nt-item time { font-size: 13px; color: var(--ts-ardoise); font-variant-numeric: tabular-nums; }
+.nt-item p { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+.nt-item.neuf p { font-weight: 700; }
+.nt-item a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ts-bleu); font-size: 14px; font-weight: 700; }
+.nt-vide { padding: 16px; color: var(--ts-ardoise); }
+.nt-pied { padding: 12px 16px; }
+.nt-pied .btn { width: 100%; }
+@media (max-width: 480px) { .app-barre { flex-wrap: wrap; } }

@@ -66,8 +66,14 @@ dialog::backdrop { background: rgba(29, 43, 78, .6); }
 .pl-dlg p { margin: 0; overflow-wrap: anywhere; }
 .pl-dlg a { color: var(--ts-bleu); }
 .pl-haut { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.pl-aide { margin: 0 0 16px; font-size: 14px; color: var(--ts-ardoise); }
+.pl-resume { font-size: 16px; font-weight: 700; margin: 0 0 8px; }
+.pl-joueurs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.pl-joueur { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--ts-glace); }
+.pl-jnom { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.pl-jnom small { font-size: 13px; font-weight: 400; color: var(--ts-ardoise); }
 .pl-pres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.pl-pres .btn { padding: 8px 2px; letter-spacing: .02em; font-size: 12px; }
+.pl-pres .btn { min-height: 44px; padding: 8px 2px; letter-spacing: .02em; font-size: 12px; }
 .pl-pres .btn + .btn { margin-left: -1px; }
 .pl-qui dl { margin: 0; display: grid; gap: 8px; }
 .pl-qui dt { font-size: 14px; font-weight: 700; }

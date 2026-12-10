@@ -1,14 +1,21 @@
 -- TEAM SCIBOZ · planning, présences, profil membre et flux agenda (/sciboz/planning/, /sciboz/compte/, edge function sciboz-ics).
 -- NON APPLIQUÉ : à relire, puis à exécuter seulement avec l'accord de Nicolas (éditeur SQL du projet « vinicellar »).
 -- Rejouable (if not exists, create or replace, drop policy if exists). À exécuter après sciboz.sql et sciboz-restriction.sql (déjà appliqués).
--- Ordre : 1. ce script ; 2. déploiement de la fonction : supabase functions deploy sciboz-ics --no-verify-jwt (le jeton du flux fait l'authentification).
+-- Ordre : 1. ce script, en entier et en une seule exécution (les triggers de notification dépendent des tables et des fonctions
+--   définies plus haut ; sciboz.sql fournit is_sciboz_member / is_sciboz_owner) ; 2. déploiement de la fonction :
+--   supabase functions deploy sciboz-ics --no-verify-jwt (le jeton du flux fait l'authentification) ; 3. publication du front.
+-- Conforme à l'avenant du 10.12.2026 de docs/sciboz/03-membres.md : tout membre écrit événements et présences, notifications dans l'application.
 -- Ne touche à aucun objet de la cave ni de /recettes/ : colonnes ajoutées à sciboz_members, tables sciboz_events / sciboz_presence /
--- sciboz_feed_tokens, une fonction trigger et trois RPC, tous préfixés sciboz_. Aucune donnée n'est créée.
+-- sciboz_feed_tokens / sciboz_notifications, fonctions trigger, helpers et RPC, tous préfixés sciboz_. Aucune donnée n'est créée.
+-- Notifications : écrites uniquement par des triggers security definer (jamais par le client), sans effet sur l'écriture d'origine
+-- (toute erreur est avalée avec un WARNING), et seulement si auth.uid() n'est pas null (SQL direct et chargements de données : rien).
 -- Les tables sciboz_* sont exclues de la restriction « exclusif » (bloc DO de sciboz-restriction.sql : relname not like 'sciboz\_%') :
 -- un compte exclusif reste un membre Sciboz. Inutile de rejouer ce bloc après ce script.
 -- Droits : tout est réservé à authenticated ; rien pour anon. Le flux ICS lit avec la clé service role (hors RLS), jamais le client.
 -- Note de confidentialité : sciboz_members reste lisible par tous les membres (policy existante), donc prénom, nom, téléphone et poste
 -- des équipiers le sont aussi (annuaire d'équipe voulu par le contrat). Rien n'est exposé en dehors des membres.
+-- Confidentialité des notifications : chaque membre ne lit que les siennes (RLS) ; les messages contiennent le prénom de l'auteur
+-- et le titre/les dates d'un événement visible de tous les membres, rien d'autre. Purge au-delà de 90 jours (opportuniste, dans les triggers).
 
 -- ---------------------------------------------------------------- profil des membres
 alter table public.sciboz_members add column if not exists prenom text;

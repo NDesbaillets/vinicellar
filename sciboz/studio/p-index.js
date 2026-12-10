@@ -5,7 +5,7 @@ import portrait from './gabarits/portrait.js';
 import programme from './gabarits/programme.js';
 import partenaire from './gabarits/partenaire.js';
 import { manquants, contientAcompleter } from './gabarits/_commun.js';
-import { exigerMembre, monterNav, creerClient, RACINE } from '/sciboz/membre.js';
+import { exigerMembre, monterNav, monterNotifications, creerClient, RACINE } from '/sciboz/membre.js';
 
 const GABARITS = [resultat, portrait, programme, partenaire];
 const MOTIFS = ['maison', 'roue', 'roue+maison'];
@@ -267,7 +267,7 @@ async function demarrer() {
 
 async function init() {
   monterNav('studio');
-  if (demo) { $('#bandeau-demo').classList.remove('app-cache'); return demarrer(); }
+  if (demo) { $('#bandeau-demo').classList.remove('app-cache'); monterNotifications(null, { id: 'demo' }); return demarrer(); }
   if (!sb) { setMsg($('#etat'), 'Le service n\'est pas disponible pour le moment.', 'erreur'); return; }
   try {
     // Sans session : exigerMembre redirige vers la connexion (avec retour) et renvoie null.
@@ -275,6 +275,7 @@ async function init() {
     $('#etat').classList.add('app-cache');
     if (!m) { if ((await sb.auth.getSession()).data.session) { $('#logout').classList.remove('app-cache'); montrer('vue-refus'); } return; }
     sb = m.sb;
+    monterNotifications(sb, m.user, m.membre.langue === 'en' ? 'en' : 'fr');
     $('#logout').classList.remove('app-cache');
     await demarrer();
   } catch (e) { console.error(e); setMsg($('#etat'), 'Connexion impossible. Vérifiez votre réseau et réessayez.', 'erreur'); }

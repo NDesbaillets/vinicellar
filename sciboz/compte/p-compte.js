@@ -1,5 +1,5 @@
 // TEAM SCIBOZ : Mon compte (profil, mot de passe, flux agenda). ?demo=1 : tout en mémoire, sans connexion.
-import { exigerMembre, monterNav } from '/sciboz/membre.js';
+import { exigerMembre, monterNav, monterNotifications } from '/sciboz/membre.js';
 
 const $ = (s) => document.querySelector(s);
 const demo = new URLSearchParams(location.search).get('demo') === '1';
@@ -41,6 +41,7 @@ async function init() {
     } catch (e) { console.error(e); $('#etat').textContent = 'Le compte n\'a pas pu être chargé. Vérifiez votre réseau et réessayez.'; return; }
   }
   $('#etat').classList.add('app-cache'); $('#vue-app').classList.remove('app-cache');
+  monterNotifications(demo ? null : sb, { id: 'demo' }, membre.langue === 'en' ? 'en' : 'fr');
   $('#email').value = email; $('#poste').value = membre.poste || '—';
   const f = $('#f-profil');
   f.prenom.value = membre.prenom || ''; f.nom.value = membre.nom || ''; f.telephone.value = membre.telephone || ''; f.langue.value = membre.langue === 'en' ? 'en' : 'fr';
