@@ -91,43 +91,68 @@ alter table public.sciboz_feed_tokens  enable row level security;
 -- Pas de droits par défaut pour anon ; authenticated passe par les policies ci-dessous.
 revoke all on public.sciboz_events, public.sciboz_presence, public.sciboz_feed_tokens from anon;
 
--- Événements : lecture membres, écriture owner.
+-- Événements (avenant du 10.12.2026) : lecture, insert et update pour tout membre ; delete par l'auteur ou l'owner.
+-- Insert : created_by doit valoir auth.uid() (la valeur par défaut s'applique avant le check). Update : created_by figé par le trigger ci-dessous.
+-- Anciennes policies owner-only supprimées au cas où une version précédente du script aurait été exécutée.
+drop policy if exists "owner insert" on public.sciboz_events;
+drop policy if exists "owner update" on public.sciboz_events;
+drop policy if exists "owner delete" on public.sciboz_events;
 drop policy if exists "members read" on public.sciboz_events;
 create policy "members read" on public.sciboz_events for select to authenticated using (public.is_sciboz_member());
-drop policy if exists "owner insert" on public.sciboz_events;
-create policy "owner insert" on public.sciboz_events for insert to authenticated with check (public.is_sciboz_owner());
-drop policy if exists "owner update" on public.sciboz_events;
-create policy "owner update" on public.sciboz_events for update to authenticated
-  using (public.is_sciboz_owner()) with check (public.is_sciboz_owner());
-drop policy if exists "owner delete" on public.sciboz_events;
-create policy "owner delete" on public.sciboz_events for delete to authenticated using (public.is_sciboz_owner());
+drop policy if exists "members insert" on public.sciboz_events;
+create policy "members insert" on public.sciboz_events for insert to authenticated
+  with check (public.is_sciboz_member() and created_by = (select auth.uid()));
+drop policy if exists "members update" on public.sciboz_events;
+create policy "members update" on public.sciboz_events for update to authenticated
+  using (public.is_sciboz_member()) with check (public.is_sciboz_member());
+drop policy if exists "author or owner delete" on public.sciboz_events;
+create policy "author or owner delete" on public.sciboz_events for delete to authenticated
+  using (public.is_sciboz_member() and (created_by = (select auth.uid()) or public.is_sciboz_owner()));
 
--- Présences : lecture membres ; chacun écrit sa propre ligne (l'événement doit exister : clé étrangère + exists) ; l'owner écrit toutes les lignes.
--- Dans tous les cas la ligne vise un membre Sciboz (pas de présence fantôme pour un compte étranger).
+-- created_by n'est pas modifiable (ni usurpation, ni adoption d'un événement orphelin). Seule exception : la mise à null faite par la clé
+-- étrangère « on delete set null » quand le compte de l'auteur est supprimé (le compte n'existe alors plus dans auth.users).
+create or replace function public.sciboz_events_keep_author() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.created_by is distinct from old.created_by
+     and (new.created_by is not null or exists (select 1 from auth.users u where u.id = old.created_by)) then
+    new.created_by := old.created_by;
+  end if;
+  return new;
+end
+$$;
+
+drop trigger if exists sciboz_events_keep_author on public.sciboz_events;
+create trigger sciboz_events_keep_author before update on public.sciboz_events
+  for each row execute function public.sciboz_events_keep_author();
+
+-- Présences (avenant du 10.12.2026) : tout membre lit et écrit la présence de n'importe quel membre. La ligne vise un événement existant
+-- (clé étrangère + exists, sous RLS membre) et un membre Sciboz (pas de présence fantôme pour un compte étranger).
+drop policy if exists "own or owner insert" on public.sciboz_presence;
+drop policy if exists "own or owner update" on public.sciboz_presence;
+drop policy if exists "own or owner delete" on public.sciboz_presence;
 drop policy if exists "members read" on public.sciboz_presence;
 create policy "members read" on public.sciboz_presence for select to authenticated using (public.is_sciboz_member());
 
-drop policy if exists "own or owner insert" on public.sciboz_presence;
-create policy "own or owner insert" on public.sciboz_presence for insert to authenticated
+drop policy if exists "members insert" on public.sciboz_presence;
+create policy "members insert" on public.sciboz_presence for insert to authenticated
   with check (
     public.is_sciboz_member()
-    and (user_id = (select auth.uid()) or public.is_sciboz_owner())
     and exists (select 1 from public.sciboz_events e where e.id = event_id)
     and exists (select 1 from public.sciboz_members m where m.user_id = sciboz_presence.user_id)
   );
 
-drop policy if exists "own or owner update" on public.sciboz_presence;
-create policy "own or owner update" on public.sciboz_presence for update to authenticated
-  using (public.is_sciboz_member() and (user_id = (select auth.uid()) or public.is_sciboz_owner()))
+drop policy if exists "members update" on public.sciboz_presence;
+create policy "members update" on public.sciboz_presence for update to authenticated
+  using (public.is_sciboz_member())
   with check (
     public.is_sciboz_member()
-    and (user_id = (select auth.uid()) or public.is_sciboz_owner())
+    and exists (select 1 from public.sciboz_events e where e.id = event_id)
     and exists (select 1 from public.sciboz_members m where m.user_id = sciboz_presence.user_id)
   );
 
-drop policy if exists "own or owner delete" on public.sciboz_presence;
-create policy "own or owner delete" on public.sciboz_presence for delete to authenticated
-  using (public.is_sciboz_member() and (user_id = (select auth.uid()) or public.is_sciboz_owner()));
+drop policy if exists "members delete" on public.sciboz_presence;
+create policy "members delete" on public.sciboz_presence for delete to authenticated using (public.is_sciboz_member());
 
 -- Jetons : chacun lit et supprime sa ligne, rien d'autre. Aucune policy insert/update : création et renouvellement passent
 -- uniquement par les RPC security definer (un membre ne peut donc pas choisir un jeton ni toucher celui d'un autre).
