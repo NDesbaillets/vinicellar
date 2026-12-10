@@ -21,6 +21,7 @@ from (values
   ('Entraînement',            'entrainement', '2027-04-17', '2027-04-17', null),
   ('Entraînement',            'entrainement', '2027-04-24', '2027-04-24', null),
   ('Entraînement',            'entrainement', '2027-05-01', '2027-05-01', null),
-  ('World Pre-Qualifier',     'competition',  '2027-05-08', '2027-05-15', null)
+  ('World Pre-Qualifier',     'competition',  '2027-05-08', '2027-05-15', null),
+  ('Mulhouse',                'competition',  '2027-05-29', '2027-05-30', 'Mulhouse')
 ) as v(titre, type, debut, fin, lieu)
 where not exists (select 1 from public.sciboz_events e where e.titre = v.titre and e.debut = v.debut::date);
