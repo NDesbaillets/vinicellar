@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- CSP calquée sur /recettes/ ; connect-src ajoute les hôtes Google Fonts : html-to-image y lit les polices pour les embarquer dans le PNG. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Team Sciboz · Générateur de posts</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/sciboz/assets/logo-simple-bleu-transparent.png" type="image/png">
+  <meta name="theme-color" content="#1D2B4E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap"><!-- crossorigin : html-to-image doit lire les règles @font-face pour embarquer Montserrat dans le PNG -->
+  <link rel="stylesheet" href="/sciboz/sciboz.css">
+</head>
+<body>
+  <header class="app-barre">
+    <h1>Team Sciboz · Posts</h1>
+    <button type="button" class="btn lien app-cache" id="logout">Se déconnecter</button>
+  </header>
+  <main class="app-wrap" id="main">
+    <p class="app-demo app-cache" id="bandeau-demo"><b>Aperçu de démonstration.</b> Données entièrement fictives, aucune connexion, aucune sauvegarde ni légende automatique.</p>
+    <p class="app-msg" id="etat" role="status" aria-live="polite">Chargement…</p>
+
+    <section class="app-carte app-cache" id="vue-connexion">
+      <h2>Connexion</h2>
+      <p class="app-msg">Accès réservé à l'équipe Team Sciboz.</p>
+      <form id="login-form" class="app-champs" novalidate>
+        <label>Adresse e-mail<input type="email" name="email" autocomplete="email" required></label>
+        <label>Mot de passe<input type="password" name="password" autocomplete="current-password" required></label>
+        <button class="btn" type="submit">Se connecter</button>
+      </form>
+    </section>
+
+    <section class="app-carte app-cache" id="vue-refus"><h2>Accès réservé à l'équipe</h2></section>
+    <section class="app-carte app-cache" id="vue-base"><h2>Base non initialisée</h2><p>Les tables <code>sciboz_*</code> ne sont pas encore déployées sur Supabase. Le script <code>supabase/sciboz.sql</code> doit d'abord être appliqué. En attendant, <a href="?demo=1">l'aperçu de démonstration</a> permet de tester les gabarits.</p></section>
+
+    <div class="app-grille app-cache" id="vue-app">
+      <div class="app-gauche">
+        <div class="app-champs">
+          <label>Gabarit<select id="gabarit"></select></label>
+          <label class="app-cache" id="bloc-exemple">Jeu d'exemple (fictif)<select id="exemple"></select></label>
+        </div>
+        <form class="app-champs" id="formulaire" style="margin-top:14px" novalidate></form>
+        <div class="app-champs" style="margin-top:14px">
+          <label>Motif<select id="motif">
+            <option value="maison">Maison (cercles)</option>
+            <option value="roue">Roue</option>
+            <option value="roue+maison">Roue et maison</option>
+            <option value="aucun">Aucun</option>
+          </select></label>
+        </div>
+        <div class="app-legende app-champs">
+          <label>Légende<textarea id="legende" rows="6" placeholder="Générez la légende, puis modifiez-la ici."></textarea></label>
+        </div>
+        <div class="app-champs"><label>Moteur de la légende<select id="moteur"><option value="gemini">Gemini</option><option value="claude">Claude</option></select></label></div>
+        <div class="app-actions">
+          <button type="button" class="btn sec" id="btn-legende">Générer la légende</button>
+          <button type="button" class="btn sec" id="btn-copier">Copier la légende</button>
+          <button type="button" class="btn" id="btn-export" disabled>Exporter en PNG</button>
+          <button type="button" class="btn sec" id="btn-save">Enregistrer</button>
+        </div>
+        <p class="app-msg" id="msg" role="status" aria-live="polite"></p>
+      </div>
+      <div class="app-droite">
+        <div class="app-manque app-cache" id="manque" role="status"></div>
+        <div class="app-cadre" id="cadre"><div class="app-echelle" id="echelle"></div></div>
+      </div>
+    </div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
+  <script src="/assets/js/config.js"></script>
+  <script src="/sciboz/vendor/html-to-image.js"></script>
+  <script type="module" src="/sciboz/p-index.js"></script>
+</body>
+</html>

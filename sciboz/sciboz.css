@@ -1,0 +1,123 @@
+/* TEAM SCIBOZ : générateur de posts. Tokens de docs/sciboz/systeme-visuel.md. Rien n'est importé du reste du site. */
+:root {
+  --ts-bleu: #1D2B4E;
+  --ts-blanc: #FFFFFF;
+  --ts-glace: #EEF1F5;
+  --ts-acier: #A9B0BA;
+  --ts-ardoise: #4E5970;
+  --ts-rouge: #CE1327; /* signature uniquement : chiffre clé, segment du logo */
+  --ts-font: Gotham, "Gotham Book", Montserrat, "Helvetica Neue", Arial, sans-serif;
+  --ts-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font-family: var(--ts-font); font-weight: 400; line-height: 1.55; color: var(--ts-bleu); background: var(--ts-glace); }
+
+/* ---------- Page (interface) ---------- */
+.app-barre { background: var(--ts-bleu); color: var(--ts-blanc); padding: 14px 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.app-barre h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; flex: 1 1 auto; }
+.app-barre a, .app-barre button { color: var(--ts-blanc); }
+.app-wrap { max-width: 1280px; margin: 0 auto; padding: 16px; }
+.app-demo { background: var(--ts-blanc); border-left: 4px solid var(--ts-bleu); padding: 12px 16px; margin: 0 0 16px; font-size: 15px; }
+.app-carte { background: var(--ts-blanc); padding: 20px; max-width: 460px; margin: 24px auto; border: 1px solid var(--ts-acier); }
+.app-carte h2 { margin: 0 0 8px; font-size: 20px; font-weight: 700; }
+.app-grille { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .app-grille { grid-template-columns: 380px minmax(0, 1fr); align-items: start; } .app-droite { position: sticky; top: 16px; } }
+.app-champs { display: grid; gap: 14px; }
+.app-champs label, .app-carte label { display: grid; gap: 4px; font-size: 14px; font-weight: 700; letter-spacing: .02em; }
+.app-champs .aide { font-weight: 400; color: var(--ts-ardoise); font-size: 13px; }
+input, select, textarea { font: inherit; font-weight: 400; color: var(--ts-bleu); background: var(--ts-blanc); border: 1px solid var(--ts-acier); border-radius: 0; padding: 10px 12px; min-height: 44px; width: 100%; }
+textarea { min-height: 96px; resize: vertical; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--ts-bleu); outline-offset: 2px; }
+.btn { font: inherit; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-size: 14px; min-height: 44px; padding: 10px 18px; border: 1px solid var(--ts-bleu); background: var(--ts-bleu); color: var(--ts-blanc); cursor: pointer; }
+.btn.sec { background: var(--ts-blanc); color: var(--ts-bleu); }
+.btn.lien { background: none; border: 0; text-decoration: underline; padding: 10px 6px; }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.app-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+.app-msg { min-height: 1.5em; margin: 8px 0; font-size: 15px; color: var(--ts-ardoise); }
+.app-msg.erreur { color: var(--ts-bleu); font-weight: 700; }
+.app-manque { background: var(--ts-blanc); border-left: 4px solid var(--ts-ardoise); padding: 10px 14px; font-size: 14px; margin: 12px 0; }
+.app-manque ul { margin: 4px 0 0; padding-left: 20px; }
+.app-legende { margin-top: 8px; }
+.app-cadre { position: relative; width: 100%; background: var(--ts-blanc); border: 1px solid var(--ts-acier); overflow: hidden; }
+.app-echelle { position: absolute; left: 0; top: 0; transform-origin: 0 0; width: 1080px; height: 1350px; }
+.app-cache { display: none !important; }
+
+/* ---------- Gabarits : nœud 1080 × 1350 ---------- */
+.ts-post { position: relative; width: 1080px; height: 1350px; overflow: hidden; flex: none; font-family: var(--ts-font); line-height: 1.5; text-align: left; }
+.ts-post * { box-sizing: border-box; }
+.ts-post :where(p, h2, ol) { margin: 0; padding: 0; }
+.ts-fond-bleu { background: var(--ts-bleu); color: var(--ts-blanc); }
+.ts-fond-glace { background: var(--ts-glace); color: var(--ts-bleu); }
+.ts-fond-blanc { background: var(--ts-blanc); color: var(--ts-bleu); }
+.ts-fond-photo { background: var(--ts-glace); color: var(--ts-blanc); }
+
+.ts-maison { position: absolute; left: 0; top: 0; pointer-events: none; }
+.ts-roue { position: absolute; width: 330px; height: auto; pointer-events: none; }
+.ts-roue-bas { right: -90px; bottom: -85px; }
+.ts-roue-haut { right: -90px; top: -85px; }
+.ts-roue-clair { opacity: .16; }
+.ts-mono { position: absolute; width: 100px; height: 100px; }
+.ts-mono img { position: absolute; display: block; }
+.ts-mono-blanc { left: 0; top: 0; width: 100px; height: 100px; }
+.ts-mono-bleu { left: -17.2px; top: -34px; width: 134.3px; height: 167.9px; }
+.ts-complet { position: relative; width: 300px; height: 139px; }
+.ts-complet img { position: absolute; width: 409px; height: 204.6px; left: -52.5px; top: -32.9px; }
+.ts-fond-glace .ts-complet img { mix-blend-mode: multiply; }
+
+.ts-corps { position: absolute; left: 72px; right: 72px; top: 300px; bottom: 230px; display: flex; flex-direction: column; }
+.ts-pied { position: absolute; left: 72px; right: 72px; bottom: 72px; display: flex; flex-direction: column; gap: 20px; }
+.ts-pied-roue { padding-right: 260px; }
+.ts-corps-centre { justify-content: center; }
+
+.ts-surtitre { font-size: 26px; text-transform: uppercase; letter-spacing: .24em; margin-bottom: 24px; }
+.ts-fond-glace .ts-surtitre, .ts-fond-blanc .ts-surtitre { color: var(--ts-ardoise); }
+.ts-titre { font-weight: 700; text-transform: uppercase; line-height: 1.05; letter-spacing: .01em; margin-bottom: 44px; }
+.ts-filet { border: 0; border-top: 1px solid var(--ts-acier); margin: 32px 0; width: 100%; }
+.ts-etiquette { font-size: 20px; text-transform: uppercase; letter-spacing: .24em; }
+.ts-fond-glace .ts-etiquette, .ts-fond-blanc .ts-etiquette { color: var(--ts-ardoise); }
+.ts-valeur { font-size: 44px; font-weight: 700; line-height: 1.2; }
+.ts-bloc { margin-top: 32px; }
+.ts-ligne { font-size: 30px; }
+.ts-hashtag { font-size: 24px; text-transform: uppercase; letter-spacing: .24em; font-weight: 700; }
+.ts-hashtag-haut { position: absolute; right: 72px; top: 108px; }
+.ts-pied-ligne { display: flex; align-items: center; flex-wrap: wrap; }
+.ts-compte { margin-left: 36px; font-weight: 400; }
+.ts-marqueur { width: 36px; height: 33px; margin-right: 16px; }
+
+.ts-tableau { width: 100%; }
+.ts-lig { display: grid; grid-template-columns: 240px 1fr 250px; gap: 24px; padding: 22px 0; border-bottom: 1px solid var(--ts-acier); font-size: 30px; line-height: 1.25; }
+.ts-lig-tete { font-size: 20px; text-transform: uppercase; letter-spacing: .24em; border-bottom: 2px solid var(--ts-bleu); padding: 0 0 14px; }
+.ts-date { font-weight: 700; }
+.ts-droite { text-align: right; }
+.ts-objectifs { list-style: none; border-bottom: 1px solid var(--ts-acier); }
+.ts-objectifs li { display: flex; align-items: baseline; gap: 32px; padding: 26px 0; border-top: 1px solid var(--ts-acier); }
+.ts-objectifs b { font-size: 34px; text-transform: uppercase; letter-spacing: .02em; line-height: 1.2; }
+.ts-num { font-size: 34px; min-width: 52px; color: var(--ts-ardoise); }
+.ts-soutien { display: grid; gap: 14px; }
+.ts-logos { display: flex; flex-wrap: nowrap; gap: 24px; align-items: center; }
+/* Cellule fixe : les logos de formes très différentes (Alpiren carré, Borini allongé) gardent un poids visuel comparable. */
+.ts-logo-soutien { flex: 0 1 200px; height: 84px; display: flex; align-items: center; }
+.ts-logo-soutien .ts-img { max-width: 100%; max-height: 84px; width: auto; height: auto; display: block; }
+.ts-logo-soutien .ts-ph { height: 64px; padding: 0 14px; }
+.ts-logo-soutien .ts-ph-legende { font-size: 13px; }
+
+.ts-issue { font-size: 64px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; line-height: 1.1; }
+.ts-score { line-height: 1; margin: 8px 0 0; }
+.ts-chiffre-cle { color: var(--ts-rouge); font-weight: 700; letter-spacing: -.02em; }
+.ts-chiffre-manque { color: var(--ts-blanc); font-size: 40px !important; letter-spacing: 0; }
+.ts-fond-bleu .ts-etiquette + .ts-valeur { margin-top: 4px; }
+
+.ts-ph { display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; width: 100%; height: 100%; background: repeating-linear-gradient(135deg, #E6E9ED 0 14px, #F3F5F7 14px 28px); color: var(--ts-ardoise); }
+.ts-ph-legende { font-family: var(--ts-mono); font-size: 24px; line-height: 1.4; }
+.ts-photo { position: absolute; left: 0; top: 0; width: 1080px; height: 1350px; }
+.ts-photo .ts-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ts-bandeau { position: absolute; left: 0; right: 0; bottom: 0; height: 400px; background: var(--ts-bleu); overflow: hidden; }
+.ts-bandeau-texte { position: absolute; left: 72px; bottom: 72px; width: 740px; color: var(--ts-blanc); }
+.ts-joueur .ts-prenom { display: block; font-size: 48px; font-weight: 400; line-height: 1.2; }
+.ts-joueur .ts-patronyme { display: block; font-size: 72px; font-weight: 700; line-height: 1.1; }
+.ts-bandeau-texte .ts-ligne { font-size: 26px; margin-top: 10px; }
+.ts-logo-partenaire { width: 100%; height: 480px; display: flex; align-items: center; justify-content: center; }
+.ts-logo-partenaire .ts-img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.ts-merci { font-size: 64px; font-weight: 400; margin-top: 64px; text-align: center; line-height: 1.2; }
+.ts-merci-nom { font-weight: 400; }
