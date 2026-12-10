@@ -66,7 +66,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 .app-manque ul { margin: 4px 0 0; padding-left: 20px; }
 .app-legende { margin-top: 0; }
 .app-plus { margin-top: 18px; border-top: 1px solid var(--ts-acier); padding-top: 14px; }
-.app-plus > summary { list-style: none; display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--ts-ardoise); min-height: 32px; }
+.app-plus > summary { list-style: none; display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--ts-ardoise); min-height: 44px; }
 .app-plus > summary::-webkit-details-marker { display: none; }
 .app-plus > summary::after { content: ""; width: 7px; height: 7px; margin-left: auto; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translate(-2px, -2px); transition: transform .25s; }
 .app-plus[open] > summary::after { transform: rotate(-135deg); }

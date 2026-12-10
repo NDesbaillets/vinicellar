@@ -199,6 +199,7 @@ async function generer() {
     $('#legende').value = data.legende || '';
     await rendre();
     entree();
+    if (innerWidth < 900) $('#cadre').scrollIntoView({ behavior: reduit.matches ? 'auto' : 'smooth', block: 'start' }); // mobile : l'aperçu est sous le formulaire
     if (!$('#msg').classList.contains('erreur')) msg('Post prêt : vérifiez l\'aperçu et la légende.');
   } catch (e) { console.error(e); msg('Le service n\'est pas disponible.', 'erreur'); } finally { $('#btn-generer').disabled = false; }
 }
