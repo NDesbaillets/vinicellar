@@ -198,6 +198,7 @@ async function generer() {
     construireForm();
     $('#legende').value = data.legende || '';
     await rendre();
+    entree();
     if (!$('#msg').classList.contains('erreur')) msg('Post prêt : vérifiez l\'aperçu et la légende.');
   } catch (e) { console.error(e); msg('Le service n\'est pas disponible.', 'erreur'); } finally { $('#btn-generer').disabled = false; }
 }
@@ -212,8 +213,31 @@ async function enregistrer() {
   msg('Enregistré dans l\'historique.');
 }
 
+// ---- Mouvement
+const reduit = matchMedia('(prefers-reduced-motion: reduce)');
+// Aperçu : entrée douce ; relancer la classe repart de zéro (interruptible).
+function entree() { if (reduit.matches) return; const c = $('#cadre'); c.classList.remove('ts-entree'); void c.offsetWidth; c.classList.add('ts-entree'); }
+// Repli des champs : la hauteur part de sa valeur courante, un clic en cours d'animation inverse aussitôt le mouvement.
+function replierAnime() {
+  const det = $('#ajuster'), sum = det.querySelector('summary');
+  let ouvert = det.open, anim = null;
+  sum.addEventListener('click', (e) => {
+    e.preventDefault();
+    ouvert = !ouvert;
+    if (reduit.matches) { det.open = ouvert; return; }
+    const de = det.offsetHeight;
+    if (anim) anim.cancel();
+    if (ouvert) det.open = true;
+    const vers = ouvert ? det.offsetHeight : sum.offsetHeight;
+    det.style.overflow = 'hidden';
+    anim = det.animate([{ height: de + 'px' }, { height: vers + 'px' }], { duration: 260, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+    anim.onfinish = () => { if (!ouvert) det.open = false; det.style.overflow = ''; anim = null; };
+  });
+}
+
 // ---- Démarrage
 async function demarrer() {
+  replierAnime();
   const sel = $('#gabarit');
   for (const g of GABARITS) sel.append(new Option(g.nom, g.id));
   sel.addEventListener('change', () => { etat.gabarit = GABARITS.find((g) => g.id === sel.value); construireForm(); $('#legende').value = ''; planifier(); });
