@@ -182,10 +182,10 @@ monterDictee($('#legende'));
 async function generer() {
   const texte = $('#demande').value.trim();
   if (!texte) return msg('Décrivez le post à publier.', 'erreur');
-  msg('Génération du post…');
+  msg('Génération du post (recherche du résultat en ligne si besoin, jusqu\'à une minute)…');
   $('#btn-generer').disabled = true;
   try {
-    const { data, error } = await sb.functions.invoke('sciboz-caption', { body: { mode: 'brief', texte, moteur: $('#moteur').value } });
+    const { data, error } = await sb.functions.invoke('sciboz-caption', { body: { mode: 'brief', texte, moteur: $('#moteur').value, web: true } });
     if (error) {
       const st = error.context && error.context.status;
       return msg(st === 401 ? 'Session expirée. Reconnectez-vous.' : st === 403 ? 'Accès réservé à l\'équipe.' : st === 429 ? 'Limite quotidienne atteinte.' : st === 502 ? 'Le post n\'a pas pu être généré. Reformulez ou réessayez.' : 'Le service n\'est pas disponible.', 'erreur');
@@ -203,7 +203,7 @@ async function generer() {
     await rendre();
     entree();
     if (innerWidth < 900) $('#cadre').scrollIntoView({ behavior: reduit.matches ? 'auto' : 'smooth', block: 'start' }); // mobile : l'aperçu est sous le formulaire
-    if (!$('#msg').classList.contains('erreur')) msg('Post prêt : vérifiez l\'aperçu et la légende.');
+    if (!$('#msg').classList.contains('erreur')) msg(data.web ? (data.web.trouve ? `Résultat trouvé en ligne : ${data.web.sources[0]}. Vérifiez le score dans l'aperçu avant de publier.` : 'Aucun résultat confirmé en ligne : complétez le score à la main.') : 'Post prêt : vérifiez l\'aperçu et la légende.');
   } catch (e) { console.error(e); msg('Le service n\'est pas disponible.', 'erreur'); } finally { $('#btn-generer').disabled = false; }
 }
 async function copier() {
