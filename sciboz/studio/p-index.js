@@ -180,34 +180,48 @@ monterDictee($('#demande'));
 monterDictee($('#legende'));
 
 // Demande en texte libre : le service choisit le gabarit, remplit les champs et rédige la légende.
+// Étape 1 (rapide, sans web) : le post s'affiche aussitôt. Étape 2 (1 à 2 minutes) : recherche du résultat en ligne si c'est un résultat sans score ;
+// une coupure du réseau pendant l'étape 2 garde le post de l'étape 1.
+const erreurHttp = (error) => { const st = error.context && error.context.status; return st === 401 ? 'Session expirée. Reconnectez-vous.' : st === 403 ? 'Accès réservé à l\'équipe.' : st === 429 ? 'Limite quotidienne atteinte.' : st === 502 ? 'Le post n\'a pas pu être généré. Reformulez ou réessayez.' : 'Le service n\'est pas disponible.'; };
+async function appliquer(data) {
+  const g = GABARITS.find((x) => x.id === data.gabarit);
+  if (!g) { msg('Gabarit inconnu. Réessayez.', 'erreur'); return null; }
+  const d = { ...data.donnees };
+  const f = $('#fichier-demande').files[0], cle = g.id === 'portrait' ? 'photo' : g.id === 'partenaire' ? 'logo' : null;
+  if (f && cle) { try { d[cle] = await televerser(f, cle === 'logo' ? 'partenaires' : 'photos'); } catch (e) { console.error(e); msg('Envoi de l\'image impossible.', 'erreur'); } }
+  etat.gabarit = g;
+  etat.donnees[g.id] = d;
+  $('#gabarit').value = g.id;
+  construireForm();
+  $('#legende').value = data.legende || '';
+  await rendre();
+  entree();
+  if (innerWidth < 900) $('#cadre').scrollIntoView({ behavior: reduit.matches ? 'auto' : 'smooth', block: 'start' }); // mobile : l'aperçu est sous le formulaire
+  return g;
+}
 async function generer() {
   const texte = $('#demande').value.trim();
   if (!texte) return msg('Décrivez le post à publier.', 'erreur');
-  // La recherche en ligne dure 1 à 2 minutes : compteur visible pour que l'attente ne paraisse pas figée.
   const t0 = Date.now();
-  const tic = () => msg(`Génération du post en cours, ${Math.round((Date.now() - t0) / 1000)} s (la recherche du résultat en ligne peut durer jusqu'à 2 minutes)…`);
-  tic(); const minuteurAttente = setInterval(tic, 1000);
+  let etape = 'Génération du post', minuteurAttente = null;
+  const tic = () => msg(`${etape} en cours, ${Math.round((Date.now() - t0) / 1000)} s…`);
+  tic(); minuteurAttente = setInterval(tic, 1000);
   $('#btn-generer').disabled = true;
   try {
-    const { data, error } = await sb.functions.invoke('sciboz-caption', { body: { mode: 'brief', texte, moteur: $('#moteur').value, web: true } });
-    if (error) {
-      const st = error.context && error.context.status;
-      return msg(st === 401 ? 'Session expirée. Reconnectez-vous.' : st === 403 ? 'Accès réservé à l\'équipe.' : st === 429 ? 'Limite quotidienne atteinte.' : st === 502 ? 'Le post n\'a pas pu être généré. Reformulez ou réessayez.' : 'Le service n\'est pas disponible.', 'erreur');
-    }
-    const g = GABARITS.find((x) => x.id === data.gabarit);
-    if (!g) return msg('Gabarit inconnu. Réessayez.', 'erreur');
-    const d = { ...data.donnees };
-    const f = $('#fichier-demande').files[0], cle = g.id === 'portrait' ? 'photo' : g.id === 'partenaire' ? 'logo' : null;
-    if (f && cle) { try { d[cle] = await televerser(f, cle === 'logo' ? 'partenaires' : 'photos'); } catch (e) { console.error(e); msg('Envoi de l\'image impossible.', 'erreur'); } }
-    etat.gabarit = g;
-    etat.donnees[g.id] = d;
-    $('#gabarit').value = g.id;
-    construireForm();
-    $('#legende').value = data.legende || '';
-    await rendre();
-    entree();
-    if (innerWidth < 900) $('#cadre').scrollIntoView({ behavior: reduit.matches ? 'auto' : 'smooth', block: 'start' }); // mobile : l'aperçu est sous le formulaire
-    if (!$('#msg').classList.contains('erreur')) msg(data.web ? (data.web.trouve ? `Résultat trouvé en ligne : ${data.web.sources[0]}. Vérifiez le score dans l'aperçu avant de publier.` : 'Aucun résultat confirmé en ligne : complétez le score à la main.') : 'Post prêt : vérifiez l\'aperçu et la légende.');
+    const r1 = await sb.functions.invoke('sciboz-caption', { body: { mode: 'brief', texte, moteur: $('#moteur').value } });
+    if (r1.error) return msg(erreurHttp(r1.error), 'erreur');
+    const g = await appliquer(r1.data);
+    if (!g) return;
+    const sansScore = g.id === 'resultat' && !(r1.data.donnees && r1.data.donnees.score);
+    if (!sansScore) return msg('Post prêt : vérifiez l\'aperçu et la légende.');
+    msg('Post prêt, à compléter avec le score. Recherche du résultat en ligne en cours (1 à 2 minutes), vous pouvez déjà relire le post…');
+    etape = 'Recherche du résultat en ligne';
+    try {
+      const r2 = await sb.functions.invoke('sciboz-caption', { body: { mode: 'brief', texte, moteur: $('#moteur').value, web: true } });
+      if (r2.error || !r2.data) return msg('La recherche du résultat en ligne n\'a pas abouti (réseau ou service) : complétez le score à la main.', 'erreur');
+      if (!r2.data.web || !r2.data.web.trouve) return msg('Aucun résultat confirmé en ligne : complétez le score à la main.');
+      if (await appliquer(r2.data)) msg(`Résultat trouvé en ligne : ${r2.data.web.sources[0]}. Vérifiez le score dans l'aperçu avant de publier.`);
+    } catch (e) { console.error(e); msg('La recherche du résultat en ligne n\'a pas abouti (réseau ou service) : complétez le score à la main.', 'erreur'); }
   } catch (e) { console.error(e); msg('Le service n\'est pas disponible.', 'erreur'); } finally { clearInterval(minuteurAttente); $('#btn-generer').disabled = false; }
 }
 // ---- Suggestions : résultats trouvés par la veille (table sciboz_resultats, statut « suggere »)
