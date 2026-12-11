@@ -89,5 +89,42 @@ async function init() {
     msg('#m-flux', 'Nouveau lien créé. L\'ancien ne fonctionne plus.');
   };
   $('#logout').onclick = $('#logout2').onclick = deconnexion;
+  if (!demo) monterPush();
+}
+
+// Notifications push : même clé VAPID publique que Vinicellar et ARÔMES ; abonnement enregistré par la RPC sciboz_push_subscribe.
+const VAPID_PUBLIC = 'BBkHgMDBgJTiHVrdDKjRY7SZCxJMSr3NRcdD0BPxrp9hY0YwtY629J6FobuCvam-WQ06ux1xkDhjEwKXs2coOq4';
+const b64 = (v) => Uint8Array.from(atob((v + '='.repeat((4 - v.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+async function monterPush() {
+  if (!('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)) return;
+  const btn = $('#push-btn');
+  try { await navigator.serviceWorker.register('/sciboz/sw.js', { scope: '/sciboz/' }); } catch (e) { console.error(e); return; }
+  const reg = await navigator.serviceWorker.ready;
+  $('#bloc-push').classList.remove('app-cache');
+  const maj = async () => {
+    const sub = await reg.pushManager.getSubscription();
+    btn.textContent = sub ? 'Désactiver les notifications' : 'Activer les notifications';
+    // Rattache l'abonnement existant au compte courant (idempotent).
+    if (sub && Notification.permission === 'granted') { const j = sub.toJSON(); sb.rpc('sciboz_push_subscribe', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth }).then(() => {}, () => {}); }
+    return sub;
+  };
+  await maj();
+  btn.onclick = async () => {
+    msg('#m-push', '');
+    try {
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) {
+        const { error } = await sb.from('sciboz_push_subscriptions').delete().eq('endpoint', sub.endpoint);
+        if (error) throw error;
+        await sub.unsubscribe().catch(() => {}); await maj(); return msg('#m-push', 'Notifications désactivées sur cet appareil.');
+      }
+      if (await Notification.requestPermission() !== 'granted') return msg('#m-push', 'Autorisation refusée : activez-la dans les réglages du navigateur ou du téléphone.', true);
+      const n = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(VAPID_PUBLIC) });
+      const j = n.toJSON();
+      const { error } = await sb.rpc('sciboz_push_subscribe', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+      if (error) throw error;
+      await maj(); msg('#m-push', 'Notifications activées sur cet appareil.');
+    } catch (e) { console.error(e); msg('#m-push', 'L\'opération a échoué. Réessayez.', true); }
+  };
 }
 init();
