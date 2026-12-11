@@ -62,3 +62,31 @@
 .pub-acces a { color: var(--ts-bleu); }
 .pub-acces .btn.lien { width: auto; margin: 10px 0 0; min-height: 44px; color: var(--ts-bleu); }
 @media (prefers-reduced-motion: reduce) { .pub-bouton, .valeurs li { transition: none; } .pub-bouton:active, .valeurs li:hover { transform: none; } }
+
+/* Calendrier et partenaires publics */
+.pub-hero-court { padding-bottom: 56px; }
+.cal-abo { margin: 28px 0 32px; padding: 20px 22px; background: var(--ts-glace); border-left: 4px solid var(--ts-bleu); }
+.cal-abo p { margin: 0 0 10px; font-size: 16px; }
+.cal-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+.pub-bouton.cal-bleu { background: var(--ts-bleu); color: var(--ts-blanc); border-color: var(--ts-bleu); font-family: inherit; font-size: 14px; cursor: pointer; }
+.pub-bouton.cal-bleu:hover { background: var(--ts-ardoise); }
+.cal-liste { display: grid; gap: 0; max-width: 820px; }
+.cal-ev { border-top: 1px solid var(--ts-acier); }
+.cal-ev:last-child { border-bottom: 1px solid var(--ts-acier); }
+.cal-ev summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 16px 4px; min-height: 44px; cursor: pointer; list-style: none; }
+.cal-ev summary::-webkit-details-marker { display: none; }
+.cal-date { grid-column: 1 / -1; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--ts-ardoise); font-variant-numeric: tabular-nums; }
+.cal-titre { font-size: 18px; font-weight: 700; color: var(--ts-bleu); }
+.cal-etat { align-self: center; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--ts-ardoise); }
+.cal-ongoing .cal-etat { color: var(--ts-rouge); font-weight: 700; }
+.cal-done .cal-titre { color: var(--ts-ardoise); }
+.cal-ev summary:focus-visible { outline: 2px solid var(--ts-bleu); outline-offset: 2px; }
+.cal-ev[open] summary { padding-bottom: 8px; }
+.cal-desc { margin: 0 4px 12px; font-size: 16px; }
+.cal-lien { margin: 0 4px 18px; }
+.spo-liste { list-style: none; margin: 32px 0 0; padding: 0; display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 700px) { .spo-liste { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.spo-liste li { display: flex; align-items: center; justify-content: center; min-height: 160px; padding: 32px; }
+.spo-clair { background: var(--ts-glace); }
+.spo-fonce { background: var(--ts-bleu); }
+.spo-liste img { max-width: 100%; max-height: 90px; width: auto; height: auto; }

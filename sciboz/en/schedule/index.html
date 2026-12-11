@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src https://ysdkbkujgbkrpjishttp.supabase.co; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Competition schedule · Team Sciboz</title>
+  <meta name="description" content="Public schedule of Team Sciboz competitions, with calendar subscription and links to results.">
+  <link rel="canonical" href="https://vinicellar.ch/sciboz/en/schedule/">
+  <link rel="alternate" hreflang="en" href="https://vinicellar.ch/sciboz/en/schedule/">
+  <link rel="alternate" hreflang="fr" href="https://vinicellar.ch/sciboz/calendrier/">
+  <link rel="icon" href="/sciboz/assets/logo-simple-bleu-transparent.png" type="image/png">
+  <meta name="theme-color" content="#1D2B4E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/sciboz/base.css">
+  <link rel="stylesheet" href="/sciboz/public.css">
+</head>
+<body>
+  <header class="app-entete">
+    <div class="app-barre">
+      <a class="ts-logo-c" href="/sciboz/en/"><img src="/sciboz/assets/logo-complet-blanc-transparent.png" alt="Team Sciboz, Curling Olympic Mulhouse"></a>
+      <nav class="pub-nav" aria-label="Main navigation">
+        <a href="/sciboz/en/schedule/" aria-current="page">Schedule</a>
+        <a href="/sciboz/en/sponsors/">Partners</a>
+        <a href="/sciboz/membres/">Members</a>
+        <span class="pub-langue" role="group" aria-label="Language">
+          <a href="/sciboz/calendrier/" hreflang="fr" lang="fr">FR</a>
+          <a href="/sciboz/en/schedule/" hreflang="en" lang="en" aria-current="true">EN</a>
+        </span>
+      </nav>
+    </div>
+    <div class="app-hero pub-hero pub-hero-court">
+      <p class="app-etiq">Schedule</p>
+      <h1>Competition schedule</h1>
+    </div>
+  </header>
+  <main id="main">
+    <section class="pub-section pub-blanc pub-bloc"><div>
+      <p>Team Sciboz competitions. Tap a competition for details and, once played, the link to the results.</p>
+      <div class="cal-abo">
+        <p><b>Subscribe to the schedule</b><br>Add all our competitions to your calendar (Apple, Google, Outlook). It updates by itself.</p>
+        <p class="cal-actions"><a class="pub-bouton cal-bleu" id="abo" href="webcal://ysdkbkujgbkrpjishttp.supabase.co/functions/v1/sciboz-ics?public=1">Subscribe to the schedule</a> <button type="button" class="pub-bouton cal-bleu" id="abo-copie">Copy link</button></p>
+      </div>
+      <div id="liste" class="cal-liste" aria-live="polite">Loading…</div>
+    </div></section>
+  </main>
+  <footer class="app-pied pub-pied"><img src="/sciboz/assets/logo-simple-bleu-transparent.png" alt=""><span>Team Sciboz · Curling Olympic Mulhouse · Road to 2030</span></footer>
+  <script src="/sciboz/p-calendrier.js" defer></script>
+</body>
+</html>
