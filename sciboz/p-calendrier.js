@@ -42,9 +42,10 @@
     .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then((rows) => {
       box.textContent = '';
-      if (!rows.length) { box.append(el('p', null, T.none)); return; }
+      if (!rows.length || (box.dataset.max && !rows.some((e) => e.fin >= today))) { box.append(el('p', null, T.none)); return; }
       const a = rows.filter((e) => e.fin >= today), p = rows.filter((e) => e.fin < today).reverse();
-      [...a, ...p].forEach((e) => box.append(carte(e)));
+      const max = +box.dataset.max;
+      (max ? a.slice(0, max) : [...a, ...p]).forEach((e) => box.append(carte(e)));
     })
     .catch(() => { box.textContent = T.err; });
 })();

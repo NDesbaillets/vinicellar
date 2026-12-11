@@ -90,3 +90,5 @@
 .spo-clair { background: var(--ts-glace); }
 .spo-fonce { background: var(--ts-bleu); }
 .spo-liste img { max-width: 100%; max-height: 90px; width: auto; height: auto; }
+.pub-bloc p > a:not(.pub-bouton) { color: var(--ts-bleu); font-weight: 700; }
+.cal-liste + p { margin-top: 20px; }
