@@ -1,0 +1,15 @@
+{
+  "name": "Team Sciboz",
+  "short_name": "Sciboz",
+  "description": "Planning, studio de publication et compte de l'équipe Team Sciboz.",
+  "lang": "fr",
+  "start_url": "/sciboz/planning/",
+  "scope": "/sciboz/",
+  "display": "standalone",
+  "background_color": "#1D2B4E",
+  "theme_color": "#1D2B4E",
+  "icons": [
+    { "src": "/sciboz/assets/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/sciboz/assets/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
