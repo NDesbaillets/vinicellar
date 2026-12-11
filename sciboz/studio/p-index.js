@@ -183,7 +183,10 @@ monterDictee($('#legende'));
 async function generer() {
   const texte = $('#demande').value.trim();
   if (!texte) return msg('Décrivez le post à publier.', 'erreur');
-  msg('Génération du post (recherche du résultat en ligne si besoin, jusqu\'à une minute)…');
+  // La recherche en ligne dure 1 à 2 minutes : compteur visible pour que l'attente ne paraisse pas figée.
+  const t0 = Date.now();
+  const tic = () => msg(`Génération du post en cours, ${Math.round((Date.now() - t0) / 1000)} s (la recherche du résultat en ligne peut durer jusqu'à 2 minutes)…`);
+  tic(); const minuteurAttente = setInterval(tic, 1000);
   $('#btn-generer').disabled = true;
   try {
     const { data, error } = await sb.functions.invoke('sciboz-caption', { body: { mode: 'brief', texte, moteur: $('#moteur').value, web: true } });
@@ -205,7 +208,7 @@ async function generer() {
     entree();
     if (innerWidth < 900) $('#cadre').scrollIntoView({ behavior: reduit.matches ? 'auto' : 'smooth', block: 'start' }); // mobile : l'aperçu est sous le formulaire
     if (!$('#msg').classList.contains('erreur')) msg(data.web ? (data.web.trouve ? `Résultat trouvé en ligne : ${data.web.sources[0]}. Vérifiez le score dans l'aperçu avant de publier.` : 'Aucun résultat confirmé en ligne : complétez le score à la main.') : 'Post prêt : vérifiez l\'aperçu et la légende.');
-  } catch (e) { console.error(e); msg('Le service n\'est pas disponible.', 'erreur'); } finally { $('#btn-generer').disabled = false; }
+  } catch (e) { console.error(e); msg('Le service n\'est pas disponible.', 'erreur'); } finally { clearInterval(minuteurAttente); $('#btn-generer').disabled = false; }
 }
 // ---- Suggestions : résultats trouvés par la veille (table sciboz_resultats, statut « suggere »)
 const fmtJour = (d) => (d ? d.split('-').reverse().join('.') : '');
