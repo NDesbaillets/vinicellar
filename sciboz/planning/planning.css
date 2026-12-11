@@ -99,3 +99,4 @@ dialog::backdrop { background: rgba(29, 43, 78, .6); }
   .pl-carte, .pl-progres.cours { transition: none; }
   .pl-carte:hover { transform: none; }
 }
+.pl-dlg a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: var(--ts-blanc); }
