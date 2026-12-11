@@ -9,12 +9,12 @@ La charte `.pptx` et les instructions du projet Claude font foi ; ce fichier n'e
   --ts-glace:   #EEF1F5; /* fond secondaire */
   --ts-acier:   #A9B0BA; /* filets */
   --ts-ardoise: #4E5970; /* texte secondaire sur fond clair */
-  --ts-rouge:   #CE1327; /* signature : segment du logo, un chiffre clé isolé, indicateur « en direct » */
+  --ts-rouge:   #CE1327; /* signature : segment du logo, indicateur « en direct ». Jamais un chiffre : le score est en blanc (11.12.2026) */
   --ts-font: Gotham, "Gotham Book", Montserrat, "Helvetica Neue", Arial, sans-serif;
 }
 ```
 
-Proportions : 60 % bleu, 25 % blanc, 10 % glace, ≤ 5 % rouge. Rouge jamais en fond, titre, bouton ou lien. Pas de dégradé, d'ombre décorative ni d'autre couleur. Texte sur bleu : blanc plein ; sur blanc ou glace : bleu ou ardoise.
+Proportions : 60 % bleu, 25 % blanc, 10 % glace, ≤ 5 % rouge. Rouge jamais en fond, titre, bouton, lien ni chiffre (le score d'une victoire ou d'une défaite est en blanc). Pas de dégradé, d'ombre décorative ni d'autre couleur. Texte sur bleu : blanc plein ; sur blanc ou glace : bleu ou ardoise.
 
 ## Typographie
 

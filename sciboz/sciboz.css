@@ -60,7 +60,7 @@
 
 .ts-issue { font-size: 64px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; line-height: 1.1; }
 .ts-score { line-height: 1; margin: 8px 0 0; }
-.ts-chiffre-cle { color: var(--ts-rouge); font-weight: 700; letter-spacing: -.02em; }
+.ts-chiffre-cle { color: var(--ts-blanc); font-weight: 700; letter-spacing: -.02em; }
 .ts-chiffre-manque { color: var(--ts-blanc); font-size: 40px !important; letter-spacing: 0; }
 .ts-fond-bleu .ts-etiquette + .ts-valeur { margin-top: 4px; }
 

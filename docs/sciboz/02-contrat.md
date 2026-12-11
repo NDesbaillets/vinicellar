@@ -44,14 +44,14 @@ export default {
 ```
 
 `ctx = { format: 'post'|'story', motif: 'roue'|'maison'|'roue+maison'|'aucun', assets: {...URL des assets...}, signer(chemin) -> Promise<URL signée Storage> }`.
-Règles appliquées par le code, pas par l'utilisateur : le gabarit choisit lui-même la version de logo selon son fond ; une seule roue, tronquée (25 à 50 % hors cadre), sans texte dessus ; marges ≥ 72 px ; monogramme TS ~100 px en coin ; rouge réservé au chiffre clé et au segment du logo ; texte à gauche, jamais justifié ; aucun drapeau, aucun marqueur bleu-blanc-rouge.
+Règles appliquées par le code, pas par l'utilisateur : le gabarit choisit lui-même la version de logo selon son fond ; une seule roue, tronquée (25 à 50 % hors cadre), sans texte dessus ; marges ≥ 72 px ; monogramme TS ~100 px en coin ; rouge réservé au segment du logo (jamais un chiffre : le score est en blanc) ; texte à gauche, jamais justifié ; aucun drapeau, aucun marqueur bleu-blanc-rouge.
 
 Champ vide ou `[À COMPLÉTER : …]` : affiché tel quel dans l'aperçu. Le bouton « Exporter » reste désactivé tant qu'un tel champ subsiste.
 Helpers communs dans `sciboz/studio/gabarits/_commun.js` : typographie française (espaces insécables avant `: ; ! ?`, `7–4`, `2026–2027`, guillemets « »), `nomJoueur(prenom, nom)` → `Prénom NOM` (Book + Bold capitales), détection de `[À COMPLÉTER`.
 
 ### Gabarits V1
 
-1. `resultat` : fond bleu, surtitre compétition, « VICTOIRE » / « DÉFAITE » en capitales, score géant (rouge autorisé pour ce chiffre seul), filet, adversaire et lieu.
+1. `resultat` : fond bleu, surtitre compétition, « VICTOIRE » / « DÉFAITE » en capitales, score géant en blanc plein, jamais en rouge, filet, adversaire et lieu.
 2. `portrait` : photo plein cadre, bandeau bleu en bas avec poste, `Prénom NOM`, statut. Sans photo : placeholder rayé gris clair avec légende en monospace décrivant la photo attendue, jamais d'illustration.
 3. `programme` : fond glace (variante bleu), maison décadrée en coin ou roue tronquée, surtitre, titre en capitales, tableau à filets (date / épreuve / lieu), bloc « Avec le soutien de » optionnel. Reproduit les trois visuels de référence (planning, lancement de saison, premier entraînement).
 4. `partenaire` : fond blanc, logo partenaire centré, « Merci à … » en Book, logo Team Sciboz en pied.
@@ -65,7 +65,7 @@ Colonne gauche : choix du gabarit, formulaire généré depuis `champs`, choix d
 - `sciboz.sql` : se lit sans erreur de syntaxe (`psql` ou `pglast` si disponible), toutes les tables ont `enable row level security`, aucune écriture hors objets `sciboz_*` et du bucket `sciboz`, aucune donnée privée en clair.
 - `sciboz-caption` : `deno check` passe, aucune clé en dur.
 - Gabarits : chaque gabarit rend un nœud de 1080 × 1350 en Chromium (Playwright) avec des données d'exemple fictives et un jeu avec `[À COMPLÉTER]` ; l'export PNG produit un fichier 1080 × 1350.
-- Aucun texte, logo ou monogramme ne chevauche la roue ; aucun pixel `#CE1327` hors chiffre clé et segment du logo.
+- Aucun texte, logo ou monogramme ne chevauche la roue ; aucun pixel `#CE1327` hors segment du logo (le score est en blanc).
 
 ## 5. Contraintes techniques
 

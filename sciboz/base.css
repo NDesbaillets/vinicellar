@@ -5,7 +5,7 @@
   --ts-glace: #EEF1F5;
   --ts-acier: #A9B0BA;
   --ts-ardoise: #4E5970;
-  --ts-rouge: #CE1327; /* signature uniquement : chiffre clé, segment du logo */
+  --ts-rouge: #CE1327; /* signature uniquement : segment du logo (jamais un chiffre) */
   --ts-font: Gotham, "Gotham Book", Montserrat, "Helvetica Neue", Arial, sans-serif;
   --ts-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
