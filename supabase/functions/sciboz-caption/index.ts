@@ -157,7 +157,8 @@ async function chercherResultat(key: string, demande: string): Promise<Trouve | 
   return { competition: str(r.competition, 120), issue: a === b ? "" : a > b ? "victoire" : "defaite", score: `${a}-${b}`, adversaire: str(r.adversaire, 120), lieu: str(r.lieu, 120), date: /^\d{4}-\d{2}-\d{2}$/.test(str(r.date, 10)) ? str(r.date, 10) : "", extrait, sources };
 }
 const VEUT_RESULTAT = /tournoi|trophy|cup|open|championnat|match|r[ée]sultat|victoire|d[ée]faite|finale|demi|quart|on joue|nous jouons|jou[ée]/i;
-const A_UN_SCORE = /\d+\s*[-–:]\s*\d+/;
+// Score déjà donné par l'utilisateur : « 7-4 », mais pas une plage de dates (« 11-13 décembre », « 11-13.12 »).
+const A_UN_SCORE = /(?<![\d./])\d{1,2}\s*[-–]\s*\d{1,2}(?![\d./]|\s*(?:janv|févr|fevr|mars|avr|mai|juin|juil|août|aout|sept|oct|nov|déc|dec))/i;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors(req) });
