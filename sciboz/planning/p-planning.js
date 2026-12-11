@@ -180,6 +180,14 @@ function ouvrir(contenu, id = null) {
   dlg.querySelector('[autofocus]')?.focus();
 }
 
+// Compétition en cours ou passée : page des résultats trouvée par la veille, sinon recherche web de repli.
+function lienResultats(e) {
+  if (e.type !== 'competition' || e.debut > iso(new Date())) return null;
+  const trouve = /^https:\/\//i.test(e.url_resultats || '');
+  const href = trouve ? e.url_resultats : `https://www.google.com/search?q=${encodeURIComponent(`${e.titre} ${e.debut.slice(0, 4)} curling résultats`)}`;
+  return h('p', {}, h('a', { class: 'btn', href, target: '_blank', rel: 'noopener noreferrer' }, trouve ? 'Voir les résultats' : 'Rechercher les résultats'));
+}
+
 function ouvrirDetail(id) {
   const e = etat.events.find((x) => x.id === id);
   if (!e) return;
@@ -190,6 +198,7 @@ function ouvrirDetail(id) {
     h('p', { class: 'pl-meta' }, plage(e) + (e.lieu ? ' · ' + e.lieu : '')),
     e.notes && h('p', {}, e.notes),
     url && h('p', {}, h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, 'Lien de l\'événement')),
+    lienResultats(e),
     h('div', { class: 'pl-qui' }, h('h3', {}, 'Qui y joue'), h('p', { class: 'pl-resume', id: 'resume', 'aria-live': 'polite' }), h('ul', { class: 'pl-joueurs', id: 'qui' })),
     h('p', { class: 'app-msg erreur', id: 'dlg-msg', role: 'status', 'aria-live': 'polite' }),
     h('div', { class: 'app-actions' },
