@@ -82,3 +82,9 @@
 /* Navigation des pages membres (studio) : <nav id="nav"> rempli par monterNav(). */
 .app-barre { flex-wrap: wrap; }
 .app-barre a:focus-visible, .app-barre button:focus-visible { outline-color: var(--ts-blanc); }
+
+/* Studio : suggestions de résultats (charte : bleu, glace, acier ; ni ombre ni dégradé) */
+.app-sugg { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.app-sugg li { padding: 14px; background: var(--ts-glace); border-left: 4px solid var(--ts-bleu); display: grid; gap: 8px; }
+.app-sugg p { margin: 0; font-size: 15px; }
+.app-sugg a { font-size: 14px; color: var(--ts-ardoise); }

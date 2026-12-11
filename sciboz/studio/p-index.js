@@ -153,6 +153,7 @@ async function exporter() {
     const a = Object.assign(document.createElement('a'), { href: url, download: `teamsciboz-${etat.gabarit.id}-${new Date().toISOString().slice(0, 10)}.png` });
     document.body.append(a); a.click(); a.remove();
     msg('PNG exporté.');
+    suggestionPubliee();
     return url;
   } catch (e) {
     console.error(e);
@@ -206,6 +207,49 @@ async function generer() {
     if (!$('#msg').classList.contains('erreur')) msg(data.web ? (data.web.trouve ? `Résultat trouvé en ligne : ${data.web.sources[0]}. Vérifiez le score dans l'aperçu avant de publier.` : 'Aucun résultat confirmé en ligne : complétez le score à la main.') : 'Post prêt : vérifiez l\'aperçu et la légende.');
   } catch (e) { console.error(e); msg('Le service n\'est pas disponible.', 'erreur'); } finally { $('#btn-generer').disabled = false; }
 }
+// ---- Suggestions : résultats trouvés par la veille (table sciboz_resultats, statut « suggere »)
+const fmtJour = (d) => (d ? d.split('-').reverse().join('.') : '');
+async function suggestions() {
+  if (demo) return;
+  const { data, error } = await sb.from('sciboz_resultats').select('id,competition,issue,score,adversaire,lieu,date,legende,sources').eq('statut', 'suggere').order('created_at', { ascending: false }).limit(10);
+  const ul = $('#liste-sugg');
+  ul.replaceChildren();
+  if (error || !data || !data.length) { $('#suggestions').classList.add('app-cache'); return; }   // table absente ou rien à proposer : bloc masqué
+  for (const r of data) {
+    const li = document.createElement('li');
+    const t = document.createElement('p');
+    const b = document.createElement('b');
+    b.textContent = `${r.competition || 'Compétition'} : ${r.score}${r.adversaire ? ' contre ' + r.adversaire : ''}`;
+    t.append(b, document.createTextNode(` (${r.issue === 'defaite' ? 'défaite' : r.issue === 'victoire' ? 'victoire' : 'nul'}${r.date ? ', ' + fmtJour(r.date) : ''})`));
+    const src = r.sources && /^https:\/\//.test(r.sources[0] || '') ? Object.assign(document.createElement('a'), { href: r.sources[0], target: '_blank', rel: 'noopener noreferrer', textContent: 'Source' }) : null;
+    const act = document.createElement('div'); act.className = 'app-actions';
+    const bu = Object.assign(document.createElement('button'), { type: 'button', className: 'btn', textContent: 'Utiliser' });
+    const bi = Object.assign(document.createElement('button'), { type: 'button', className: 'btn sec', textContent: 'Ignorer' });
+    bu.onclick = () => utiliser(r);
+    bi.onclick = async () => { const { error: e } = await sb.rpc('sciboz_resultat_statut', { p_id: r.id, p_statut: 'ignore' }); if (e) return msg('Action impossible. Réessayez.', 'erreur'); await suggestions(); };
+    act.append(bu, bi);
+    li.append(t, ...(src ? [src] : []), act);
+    ul.append(li);
+  }
+  $('#suggestions').classList.remove('app-cache');
+}
+async function utiliser(r) {
+  const g = GABARITS.find((x) => x.id === 'resultat');
+  etat.gabarit = g; etat.suggestion = r.id;
+  etat.donnees.resultat = { competition: r.competition || '', issue: r.issue || 'victoire', score: r.score, adversaire: r.adversaire || '', lieu: r.lieu || '', date: r.date || '' };
+  $('#gabarit').value = g.id;
+  construireForm();
+  $('#legende').value = r.legende || '';
+  await rendre(); entree();
+  $('#cadre').scrollIntoView({ behavior: reduit.matches ? 'auto' : 'smooth', block: 'start' });
+  msg('Suggestion chargée : vérifiez le score dans l\'aperçu avant de publier.');
+}
+// Une suggestion utilisée est marquée « publié » à l'export ou à l'enregistrement.
+async function suggestionPubliee() {
+  if (!etat.suggestion || demo) return;
+  const id = etat.suggestion; etat.suggestion = null;
+  await sb.rpc('sciboz_resultat_statut', { p_id: id, p_statut: 'publie' }); await suggestions();
+}
 async function copier() {
   try { await navigator.clipboard.writeText($('#legende').value); msg('Légende copiée.'); } catch { msg('Copie impossible : sélectionnez le texte à la main.', 'erreur'); }
 }
@@ -215,6 +259,7 @@ async function enregistrer() {
   const { error } = await sb.from('sciboz_posts').insert({ gabarit: g.id, format: 'post', donnees, legende: $('#legende').value || null, motif: $('#motif').value });
   if (error) return msg(baseAbsente(error) ? 'Base non initialisée.' : /row-level security|42501/i.test(error.message) ? 'Accès réservé à l\'équipe.' : 'Enregistrement impossible. Réessayez.', 'erreur');
   msg('Enregistré dans l\'historique.');
+  await suggestionPubliee();
 }
 
 // ---- Mouvement
@@ -264,6 +309,7 @@ async function demarrer() {
   $('#motif').value = MOTIFS[(MOTIFS.indexOf(dernier) + 1) % MOTIFS.length];
   $('#etat').classList.add('app-cache');
   montrer('vue-app');
+  suggestions().catch((e) => console.error(e));
   construireForm();
   await rendre();
   document.fonts.ready.then(planifier);
