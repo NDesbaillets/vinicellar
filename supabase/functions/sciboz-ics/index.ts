@@ -1,4 +1,5 @@
 // TEAM SCIBOZ · flux agenda iCalendar (abonnement depuis Apple Calendar, Google Agenda, Outlook). GET ?t=<jeton de 64 caractères hexadécimaux>[&vue=moi] (vue=moi : seulement les événements où le porteur du jeton est « présent ») ; sortie text/calendar.
+// Mode public : GET ?public=1 sans jeton (compétitions seulement, via sciboz_public_events ; ni notes, ni présences, ni joueurs).
 // Authentification : le jeton (sciboz_feed_tokens.token, un par membre, renouvelable depuis Mon compte) ; pas de JWT (verify_jwt = false).
 // Le jeton doit appartenir à un compte encore présent dans sciboz_members. Lecture avec la clé service role (hors RLS), uniquement :
 // sciboz_events, présences et prénoms des membres. Ne sort jamais d'e-mail, de téléphone ni d'identifiant utilisateur.
@@ -18,7 +19,18 @@ const notFound = () => plain(404, "Not found");
 
 Deno.serve(async (req) => {
   if (req.method !== "GET" && req.method !== "HEAD") return plain(405, "Method not allowed", { Allow: "GET, HEAD" });
-  const t = new URL(req.url).searchParams.get("t") ?? "";
+  const params = new URL(req.url).searchParams;
+  if (params.get("public") === "1") {                                // flux général public : compétitions seules, sans notes, sans présences
+    const { data, error } = await admin.rpc("sciboz_public_events");
+    if (error) { console.error("sciboz-ics: public", error.message); return plain(500, "Error"); }
+    const evts: Ev[] = (data ?? []).map((e: { titre: string; type: string; debut: string; fin: string; lieu: string | null; url_resultats: string | null }) => ({
+      id: `${e.debut}-${e.titre}`.replace(/[^A-Za-z0-9-]/g, ""), titre: e.titre, type: e.type, debut: e.debut, fin: e.fin, lieu: e.lieu, notes: null, url: e.url_resultats, updated_at: new Date().toISOString(),
+    }));
+    return new Response(req.method === "HEAD" ? null : buildIcs(evts, [], "Team Sciboz · compétitions"), {
+      headers: { "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "public, max-age=900", "Content-Disposition": 'inline; filename="team-sciboz-competitions.ics"' },
+    });
+  }
+  const t = params.get("t") ?? "";
   if (!/^[0-9a-f]{64}$/.test(t)) return notFound();
 
   const { data: row, error: e1 } = await admin.from("sciboz_feed_tokens").select("user_id").eq("token", t).maybeSingle();
