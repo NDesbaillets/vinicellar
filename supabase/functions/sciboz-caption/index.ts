@@ -2,7 +2,7 @@
 // Prompt système : sciboz_config['instructions'].texte lu en base (service role) + contraintes de légende ci-dessous ;
 // hashtags : sciboz_config['hashtags']. Réservé aux membres de sciboz_members (403 sinon).
 // Moteur au choix de l'utilisateur : « gemini » (défaut) ou « claude » (champ moteur de la requête). Même quota et même journal pour les deux.
-// Secrets : GEMINI_API_KEY (moteur gemini), ANTHROPIC_API_KEY (moteur claude, déjà utilisé par match, identify et recipe-import). Optionnels : AI_SCIBOZ_DAILY_LIMIT (défaut 30 par personne et par 24 h, ai_calls.kind = 'sciboz-caption'),
+// Secrets : GEMINI_API_KEY (moteur gemini), ANTHROPIC_API_KEY (moteur claude, déjà utilisé par match, identify et recipe-import). Optionnels : AI_SCIBOZ_DAILY_LIMIT (défaut 100 par personne et par 24 h, ai_calls.kind = 'sciboz-caption'),
 // ANTHROPIC_MODEL (défaut claude-sonnet-5-5), GEMINI_MODEL (défaut gemini-flash-latest), GEMINI_FALLBACK_MODEL (défaut gemini-2.5-flash). SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY sont fournis par Supabase.
 // Mode « brief » avec web:true : si la demande nomme un tournoi sans donner de score, Gemini (recherche Google + lecture de pages) cherche le résultat de Team Sciboz ; seul un résultat sourcé dont l'extrait contient le score est retenu.
 // Déploiement : supabase functions deploy sciboz-caption (verify_jwt par défaut ; le JWT est en plus revérifié ici).
@@ -11,7 +11,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 
 const SITE = "https://vinicellar.ch";
 const ORIGINS = [SITE, "https://www.vinicellar.ch", "http://localhost:8000"];
-const DAILY_LIMIT = Number(Deno.env.get("AI_SCIBOZ_DAILY_LIMIT") ?? "30");
+const DAILY_LIMIT = Number(Deno.env.get("AI_SCIBOZ_DAILY_LIMIT") ?? "100");
 const KIND = "sciboz-caption";
 const CLAUDE_MODEL = Deno.env.get("ANTHROPIC_MODEL") ?? "claude-sonnet-5-5";
 const GEMINI_API = "https://generativelanguage.googleapis.com";
