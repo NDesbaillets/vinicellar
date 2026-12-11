@@ -1,4 +1,4 @@
--- TEAM SCIBOZ · notifications web push. NON APPLIQUÉ : à appliquer après accord de Nicolas.
+-- TEAM SCIBOZ · notifications web push. APPLIQUÉ le 11.12.2026 (migration « sciboz_push », approuvée par Nicolas).
 -- Réutilise les secrets déjà en place pour Vinicellar et ARÔMES (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT) et la clé vault sciboz_cron_key.
 -- Ajoute : table sciboz_push_subscriptions (un appareil = une ligne, hors restriction « exclusif » car préfixée sciboz_), RPC d'abonnement,
 -- trigger qui appelle l'edge function sciboz-notify après chaque insertion dans sciboz_notifications (un appel par requête, pas par ligne).
