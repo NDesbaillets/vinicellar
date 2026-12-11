@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src https://ysdkbkujgbkrpjishttp.supabase.co; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'self'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Team Sciboz · Road to 2030 · Curling Olympic Mulhouse</title>
   <meta name="description" content="Team Sciboz, équipe du Curling Olympic Mulhouse : un cycle olympique 2026-2030 avec, pour horizon, les Jeux olympiques dans les Alpes françaises.">
@@ -91,6 +91,16 @@
       <h2>Curling Olympic Mulhouse</h2>
       <p>Team Sciboz porte les couleurs du Curling Olympic Mulhouse, à Mulhouse.</p>
     </div></section>
+    <section class="rev pub-section pub-glace pub-bloc" id="calendrier"><div>
+      <p class="app-etiq">Calendrier</p>
+      <h2>Nos prochaines compétitions</h2>
+      <p>Touchez une compétition pour le détail et, une fois disputée, le lien vers les résultats.</p>
+      <div class="cal-abo">
+        <p class="cal-actions"><a class="pub-bouton cal-bleu" id="abo" href="webcal://ysdkbkujgbkrpjishttp.supabase.co/functions/v1/sciboz-ics?public=1">S’abonner au calendrier</a> <button type="button" class="pub-bouton cal-bleu" id="abo-copie">Copier le lien</button></p>
+      </div>
+      <div id="liste" class="cal-liste" data-max="5" aria-live="polite">Chargement…</div>
+      <p><a href="/sciboz/calendrier/">Tout le calendrier et les résultats</a></p>
+    </div></section>
     <section class="rev pub-section pub-bleu" id="membres"><div>
       <p class="app-etiq">Espace membres</p>
       <h2>Réservé à l'équipe</h2>
@@ -100,5 +110,6 @@
   </main>
   <footer class="app-pied pub-pied"><img src="/sciboz/assets/logo-simple-bleu-transparent.png" alt=""><span>Team Sciboz · Curling Olympic Mulhouse · Road to 2030</span></footer>
   <script src="/sciboz/reveal.js" defer></script>
+  <script src="/sciboz/p-calendrier.js" defer></script>
 </body>
 </html>
