@@ -1,4 +1,4 @@
-// Gabarit « Résultat » : fond bleu, issue, score géant (seul chiffre en rouge), adversaire et lieu.
+// Gabarit « Résultat » : fond bleu, issue, score géant en blanc (jamais en rouge), adversaire et lieu.
 import { base, h, texte, typo, fmtDate } from './_commun.js';
 
 export default {
@@ -21,9 +21,9 @@ export default {
     const score = texte(d, 'score', 'score');
     const taille = Math.min(340, Math.floor(936 / (score.length * 0.74)));
     const p = h('p', 'ts-score');
-    const chiffre = h('span', 'ts-chiffre-cle', score); // rouge autorisé : chiffre clé isolé
+    const chiffre = h('span', 'ts-chiffre-cle', score); // blanc plein sur bleu (consigne du 11.12.2026 : aucun chiffre en rouge)
     chiffre.style.fontSize = taille + 'px';
-    if (d.score && d.score.trim()) chiffre.dataset.rougeOk = '1'; else chiffre.classList.add('ts-chiffre-manque'); // marqueur [À COMPLÉTER] jamais en rouge
+    if (!(d.score && d.score.trim())) chiffre.classList.add('ts-chiffre-manque'); // marqueur [À COMPLÉTER], plus petit
     p.append(chiffre);
     corps.append(
       h('p', 'ts-surtitre', texte(d, 'competition', 'compétition')),

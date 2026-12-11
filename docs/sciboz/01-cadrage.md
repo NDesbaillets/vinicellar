@@ -29,7 +29,7 @@ Même domaine et même projet Supabase que Vinicellar, mais **session d'auth sé
 
 - Le gabarit choisit lui-même le logo selon le fond (blanc → bleu, bleu → blanc) ; l'utilisateur ne peut pas recolorer ni recadrer.
 - Une seule roue par composition, toujours tronquée (25 à 50 % hors cadre), aucun texte dessus. Maison (cercles 1 px) en motif de fond. Le choix du motif alterne par défaut selon les posts précédents (principe « varier les motifs »).
-- Rouge interdit sauf chiffre clé isolé et segment du logo.
+- Rouge interdit sauf segment du logo. Les chiffres (score des victoires et défaites compris) sont en blanc plein sur bleu, jamais en rouge (consigne du 11.12.2026).
 - Champ manquant = `[À COMPLÉTER : …]` affiché dans l'aperçu, et **export bloqué** tant qu'il en reste. Aucune donnée inventée par la légende : l'edge function ne reçoit que les champs saisis.
 - Typographie française automatique : espaces insécables avant `: ; ! ?`, `7–4`, `2026–2027`, `Prénom NOM`.
 - Légende : 1re ligne = info clé, 2 à 4 lignes, puis `#roadto2030 #teamsciboz #curling #curlingfrance`, 0 à 2 emoji.
