@@ -1,6 +1,6 @@
 // TEAM SCIBOZ : studio (générateur de posts), page membres. Client et session : creerClient() de /sciboz/membre.js (storageKey « sciboz-auth »).
 // ?demo=1 : aperçu hors ligne avec données fictives, sans connexion ni écriture.
-import resultat, { bande as resultatLigne, rond as resultatRond } from './gabarits/resultat.js';
+import resultat, { classique as resultatClassique } from './gabarits/resultat.js';
 import portrait from './gabarits/portrait.js';
 import programme from './gabarits/programme.js';
 import partenaire from './gabarits/partenaire.js';
@@ -8,7 +8,7 @@ import { manquants, contientAcompleter } from './gabarits/_commun.js';
 import { monterDictee } from '/sciboz/dictee.js';
 import { exigerMembre, monterNav, monterNotifications, creerClient, RACINE } from '/sciboz/membre.js';
 
-const GABARITS = [resultat, resultatLigne, resultatRond, portrait, programme, partenaire];
+const GABARITS = [resultat, resultatClassique, portrait, programme, partenaire];
 const MOTIFS = ['maison', 'roue', 'roue+maison'];
 const A = '/sciboz/assets/';
 const ASSETS = {

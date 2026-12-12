@@ -43,11 +43,32 @@ function ligne(d, ctx, cls, taille) {
   return node;
 }
 // Modèle 1 : duel. Deux tuiles : la nôtre pleine et blanche, celle de l'adversaire cernée de blanc.
-const duel = { id: 'resultat', nom: 'Résultat · Duel', champs: CHAMPS, exemples: EXEMPLES, rendre: (d, ctx) => ligne(d, ctx, 'ts-r1-duel', 300) };
-// Modèle 2 : ligne. Chiffres les plus grands, notre score sur un bloc blanc, l'adversaire en blanc sans cadre.
-const bande = { id: 'resultat-ligne', nom: 'Résultat · Ligne', champs: CHAMPS, exemples: EXEMPLES, rendre: (d, ctx) => ligne(d, ctx, 'ts-r1-ligne', 380) };
-// Modèle 3 : pastille. Notre score dans un rond blanc, celui de l'adversaire en blanc sans cadre.
-const rond = { id: 'resultat-rond', nom: 'Résultat · Pastille', champs: CHAMPS, exemples: EXEMPLES, rendre: (d, ctx) => ligne(d, ctx, 'ts-r1-rond', 300) };
+const duel = { id: 'resultat', nom: 'Résultat · Duel (par défaut)', champs: CHAMPS, exemples: EXEMPLES, rendre: (d, ctx) => ligne(d, ctx, 'ts-r1-duel', 300) };
+// Ancien modèle : mot « Victoire » ou « Défaite » et score géant. Réservé aux demandes explicites (id « resultat-classique »).
+const classique = {
+  id: 'resultat-classique', nom: 'Résultat · Victoire / Défaite (ancien)', champs: CHAMPS, exemples: EXEMPLES,
+  rendre(d, ctx) {
+    const { node, corps, pied } = base(ctx, { fond: 'bleu', maison: 'haut' });
+    const score = texte(d, 'score', 'score');
+    const taille = Math.min(340, Math.floor(936 / (score.length * 0.74)));
+    const p = h('p', 'ts-score');
+    const chiffre = h('span', 'ts-chiffre-cle', score); // blanc plein sur bleu : aucun chiffre en rouge
+    chiffre.style.fontSize = taille + 'px';
+    if (!(d.score && d.score.trim())) chiffre.classList.add('ts-chiffre-manque');
+    p.append(chiffre);
+    corps.append(
+      h('p', 'ts-surtitre', texte(d, 'competition', 'compétition')),
+      h('p', 'ts-issue', d.issue === 'defaite' ? 'Défaite' : 'Victoire'),
+      p,
+      h('hr', 'ts-filet'),
+      h('p', 'ts-etiquette', 'Contre'),
+      h('p', 'ts-valeur', texte(d, 'adversaire', 'adversaire')),
+    );
+    const bas = [typo(d.lieu), fmtDate(d.date)].filter(Boolean).join(' · ');
+    if (bas) pied.append(h('p', 'ts-ligne', bas));
+    return node;
+  },
+};
 
 export default duel;
-export { bande, rond };
+export { classique };
