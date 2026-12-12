@@ -1,6 +1,6 @@
 // TEAM SCIBOZ : studio (générateur de posts), page membres. Client et session : creerClient() de /sciboz/membre.js (storageKey « sciboz-auth »).
 // ?demo=1 : aperçu hors ligne avec données fictives, sans connexion ni écriture.
-import resultat from './gabarits/resultat.js';
+import resultat, { bande as resultatLigne, rond as resultatRond } from './gabarits/resultat.js';
 import portrait from './gabarits/portrait.js';
 import programme from './gabarits/programme.js';
 import partenaire from './gabarits/partenaire.js';
@@ -8,7 +8,7 @@ import { manquants, contientAcompleter } from './gabarits/_commun.js';
 import { monterDictee } from '/sciboz/dictee.js';
 import { exigerMembre, monterNav, monterNotifications, creerClient, RACINE } from '/sciboz/membre.js';
 
-const GABARITS = [resultat, portrait, programme, partenaire];
+const GABARITS = [resultat, resultatLigne, resultatRond, portrait, programme, partenaire];
 const MOTIFS = ['maison', 'roue', 'roue+maison'];
 const A = '/sciboz/assets/';
 const ASSETS = {
@@ -244,7 +244,7 @@ async function generer() {
     if (r1.error) return msg(erreurHttp(r1.error), 'erreur');
     const g = await appliquer(r1.data);
     if (!g) return;
-    const sansScore = g.id === 'resultat' && !(r1.data.donnees && r1.data.donnees.score);
+    const sansScore = g.id.startsWith('resultat') && !(r1.data.donnees && r1.data.donnees.score);
     if (!sansScore) return msg('Post prêt : vérifiez l\'aperçu et la légende.');
     msg('Post prêt, à compléter avec le score. Recherche du résultat en ligne en cours (1 à 2 minutes), vous pouvez déjà relire le post…');
     etape = 'Recherche du résultat en ligne';

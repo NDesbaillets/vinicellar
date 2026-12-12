@@ -31,6 +31,8 @@ const RULES = `Tu rédiges la légende Instagram d'un post de Team Sciboz. Contr
 // Mode « brief » : une demande en texte libre -> { gabarit, donnees, legende }. Champs attendus par chaque gabarit (sciboz/studio/gabarits/*.js).
 const GABARITS: Record<string, string[]> = {
   resultat: ["competition", "issue", "score", "adversaire", "lieu", "date"],
+  "resultat-ligne": ["competition", "issue", "score", "adversaire", "lieu", "date"],
+  "resultat-rond": ["competition", "issue", "score", "adversaire", "lieu", "date"],
   portrait: ["poste", "prenom", "nom", "statut"],
   programme: ["variante", "fond", "surtitre", "titre", "lignes", "objectifs", "blocs", "soutien", "hashtag", "compte"],
   partenaire: ["partenaire"],
@@ -39,6 +41,7 @@ const BRIEF = `Tu transformes la demande de l'utilisateur en post Team Sciboz : 
 Réponds UNIQUEMENT par un objet JSON : {"gabarit": "...", "donnees": {...}, "legende": "..."} (aucun texte autour, aucun balisage).
 Gabarits et champs (toutes les valeurs sont des chaînes) :
 - "resultat" : score d'un match. competition (surtitre, ex. « Championnat de France, 2e journée »), issue ("victoire" ou "defaite"), score (notre score en premier, ex. « 7-4 »), adversaire, lieu, date (AAAA-MM-JJ).
+  Variantes de "resultat" (mêmes champs) : "resultat-ligne" (chiffres plus grands) et "resultat-rond" (notre score dans un rond). Ne les choisis QUE si la demande les réclame explicitement (ex. « version ronde », « pastille », « gros chiffres »). Sinon, "resultat".
 - "portrait" : présentation d'un joueur ou d'un membre. poste (ex. « Skip »), prenom, nom, statut (ex. « Saison 2026-2027 »).
 - "programme" : planning, lancement de saison, entraînement ou événement. variante ("planning", "lancement" ou "entrainement"), fond ("auto"), surtitre, titre, lignes (planning : une ligne par épreuve « dates | épreuve | lieu »), objectifs (lancement : un par ligne), blocs (entraînement : « LIBELLÉ | valeur » par ligne), soutien (partenaires, un nom par ligne ; logos disponibles : « Alpiren | assets/partenaires/alpiren.png » et « Borini | assets/partenaires/borini.png »), hashtag, compte.
 - "partenaire" : remerciement à un partenaire. partenaire (nom).
