@@ -171,7 +171,7 @@ async function exporter() {
 // ---- Partage mobile : feuille de partage (Instagram) avec l'image ; Instagram ignore le texte, la légende est donc copiée avant
 // etat.pretPartage = image déjà rendue, pour un 2e toucher (Safari exige un geste utilisateur frais) ; remise à zéro à chaque rendu
 async function partager(pourPhotos = false) {
-  try { if (!pourPhotos && $('#legende').value) await navigator.clipboard.writeText($('#legende').value); } catch { /* copie manuelle possible */ }
+  const copiee = pourPhotos ? true : await copierLegende(); // 1er appel synchrone : reste dans le geste de l'utilisateur
   try {
     let fichier = etat.pretPartage || null;
     if (!fichier) {
@@ -186,7 +186,7 @@ async function partager(pourPhotos = false) {
       return msg('Le partage n\'est pas disponible sur cet appareil : utilisez « Exporter en PNG ».', 'erreur');
     }
     await navigator.share({ files: [fichier] });
-    msg(pourPhotos ? 'Si vous avez choisi « Enregistrer l\'image », elle est dans Photos.' : 'Image envoyée. La légende est dans le presse-papiers : collez-la dans Instagram.');
+    msg(pourPhotos ? 'Si vous avez choisi « Enregistrer l\'image », elle est dans Photos.' : copiee ? 'Image envoyée. La légende est dans le presse-papiers : collez-la dans Instagram.' : 'Image envoyée. La copie de la légende a échoué : utilisez « Copier la légende » puis collez-la dans Instagram.');
     suggestionPubliee();
   } catch (e) {
     if (e && e.name === 'AbortError') return msg('Partage annulé.');
@@ -302,8 +302,20 @@ async function suggestionPubliee() {
   const id = etat.suggestion; etat.suggestion = null;
   await sb.rpc('sciboz_resultat_statut', { p_id: id, p_statut: 'publie' }); await suggestions();
 }
+// Copie fiable sur iPhone : sélection du textarea + execCommand (synchrone, dans le geste), puis clipboard.writeText en secours.
+function copierLegende() {
+  const ta = $('#legende');
+  if (!ta.value) return Promise.resolve(false);
+  let ok = false;
+  const ro = ta.readOnly;
+  try { ta.readOnly = true; ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); ok = document.execCommand('copy'); } catch { /* secours ci-dessous */ }
+  ta.readOnly = ro; ta.blur();
+  if (ok || !navigator.clipboard) return Promise.resolve(ok);
+  return navigator.clipboard.writeText(ta.value).then(() => true, () => false);
+}
 async function copier() {
-  try { await navigator.clipboard.writeText($('#legende').value); msg('Légende copiée.'); } catch { msg('Copie impossible : sélectionnez le texte à la main.', 'erreur'); }
+  if (await copierLegende()) msg('Légende copiée.');
+  else msg('Copie impossible : touchez la légende, « Tout sélectionner », puis « Copier ».', 'erreur');
 }
 async function enregistrer() {
   const g = etat.gabarit;
