@@ -88,3 +88,14 @@
 .app-sugg li { padding: 14px; background: var(--ts-glace); border-left: 4px solid var(--ts-bleu); display: grid; gap: 8px; }
 .app-sugg p { margin: 0; font-size: 15px; }
 .app-sugg a { font-size: 14px; color: var(--ts-ardoise); }
+
+/* Résultat : trois modèles, score « 7 – 4 » sur une seule ligne. Notre score : fond blanc, chiffres bleus. Adversaire : blanc sur bleu. */
+.ts-r1 { display: flex; align-items: flex-start; justify-content: center; gap: 24px; margin-top: 110px; }
+.ts-r1-cell { display: flex; flex-direction: column; align-items: center; gap: 24px; flex: 1 1 0; min-width: 0; }
+.ts-r1-n { display: flex; align-items: center; justify-content: center; width: 100%; line-height: 1; }
+.ts-r1-nous .ts-chiffre-cle { color: var(--ts-bleu); }
+.ts-r1-tiret { display: flex; align-items: center; height: 440px; font-size: 120px; font-weight: 700; line-height: 1; flex: none; }
+.ts-r1-nom { margin: 0; font-size: 30px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.ts-r1-duel .ts-r1-n { height: 440px; }
+.ts-r1-duel .ts-r1-nous .ts-r1-n { background: var(--ts-blanc); }
+.ts-r1-duel .ts-r1-eux .ts-r1-n { border: 3px solid var(--ts-blanc); }

@@ -1,6 +1,6 @@
 // TEAM SCIBOZ : studio (générateur de posts), page membres. Client et session : creerClient() de /sciboz/membre.js (storageKey « sciboz-auth »).
 // ?demo=1 : aperçu hors ligne avec données fictives, sans connexion ni écriture.
-import resultat from './gabarits/resultat.js';
+import resultat, { classique as resultatClassique } from './gabarits/resultat.js';
 import portrait from './gabarits/portrait.js';
 import programme from './gabarits/programme.js';
 import partenaire from './gabarits/partenaire.js';
@@ -8,7 +8,7 @@ import { manquants, contientAcompleter } from './gabarits/_commun.js';
 import { monterDictee } from '/sciboz/dictee.js';
 import { exigerMembre, monterNav, monterNotifications, creerClient, RACINE } from '/sciboz/membre.js';
 
-const GABARITS = [resultat, portrait, programme, partenaire];
+const GABARITS = [resultat, resultatClassique, portrait, programme, partenaire];
 const MOTIFS = ['maison', 'roue', 'roue+maison'];
 const A = '/sciboz/assets/';
 const ASSETS = {
@@ -130,6 +130,8 @@ async function rendre() {
     manque.append(ul);
   }
   $('#btn-export').disabled = contientAcompleter(node.textContent);
+  $('#btn-partage').disabled = $('#btn-export').disabled;
+  etat.pretPartage = null;
 }
 function mettreAEchelle() {
   const cadre = $('#cadre'), s = cadre.clientWidth / 1080;
@@ -139,18 +141,23 @@ function mettreAEchelle() {
 window.addEventListener('resize', mettreAEchelle);
 
 // ---- Export PNG (html-to-image, polices prêtes avant rendu)
-async function exporter() {
+async function rendrePng() {
   const node = etat.node;
-  if (!node || contientAcompleter(node.textContent)) return msg('Export bloqué : il reste des champs à compléter.', 'erreur');
-  if (!window.htmlToImage) return msg('Bibliothèque d\'export introuvable.', 'erreur');
+  if (!node || contientAcompleter(node.textContent)) { msg('Export bloqué : il reste des champs à compléter.', 'erreur'); return null; }
+  if (!window.htmlToImage) { msg('Bibliothèque d\'export introuvable.', 'erreur'); return null; }
+  await document.fonts.ready;
+  await node.pret;
+  const opts = { width: 1080, height: 1350, pixelRatio: 1, canvasWidth: 1080, canvasHeight: 1350 };
+  if (/^((?!chrome|android).)*safari/i.test(navigator.userAgent)) await window.htmlToImage.toPng(node, opts); // Safari : 1er rendu à blanc
+  return window.htmlToImage.toPng(node, opts);
+}
+const nomPng = () => `teamsciboz-${etat.gabarit.id}-${new Date().toISOString().slice(0, 10)}.png`;
+async function exporter() {
   msg('Génération du PNG…');
   try {
-    await document.fonts.ready;
-    await node.pret;
-    const opts = { width: 1080, height: 1350, pixelRatio: 1, canvasWidth: 1080, canvasHeight: 1350 };
-    if (/^((?!chrome|android).)*safari/i.test(navigator.userAgent)) await window.htmlToImage.toPng(node, opts); // Safari : 1er rendu à blanc
-    const url = await window.htmlToImage.toPng(node, opts);
-    const a = Object.assign(document.createElement('a'), { href: url, download: `teamsciboz-${etat.gabarit.id}-${new Date().toISOString().slice(0, 10)}.png` });
+    const url = await rendrePng();
+    if (!url) return;
+    const a = Object.assign(document.createElement('a'), { href: url, download: nomPng() });
     document.body.append(a); a.click(); a.remove();
     msg('PNG exporté.');
     suggestionPubliee();
@@ -158,6 +165,31 @@ async function exporter() {
   } catch (e) {
     console.error(e);
     msg('Export impossible : le rendu ou le chargement des polices a échoué. Réessayez, ou signalez-le.', 'erreur');
+  }
+}
+
+// ---- Partage mobile : feuille de partage (Instagram) avec l'image ; Instagram ignore le texte, la légende est donc copiée avant
+// etat.pretPartage = image déjà rendue, pour un 2e toucher (Safari exige un geste utilisateur frais) ; remise à zéro à chaque rendu
+async function partager() {
+  try { if ($('#legende').value) await navigator.clipboard.writeText($('#legende').value); } catch { /* copie manuelle possible */ }
+  try {
+    let fichier = etat.pretPartage || null;
+    if (!fichier) {
+      msg('Génération de l\'image…');
+      const url = await rendrePng();
+      if (!url) return;
+      fichier = new File([await (await fetch(url)).blob()], nomPng(), { type: 'image/png' });
+      etat.pretPartage = fichier;
+    }
+    if (!navigator.canShare || !navigator.canShare({ files: [fichier] })) return msg('Le partage n\'est pas disponible sur cet appareil : utilisez « Exporter en PNG ».', 'erreur');
+    await navigator.share({ files: [fichier] });
+    msg('Image envoyée. La légende est dans le presse-papiers : collez-la dans Instagram.');
+    suggestionPubliee();
+  } catch (e) {
+    if (e && e.name === 'AbortError') return msg('Partage annulé.');
+    if (e && e.name === 'NotAllowedError') return msg('Image prête : touchez « Partager vers Instagram » une 2e fois.');
+    console.error(e);
+    msg('Partage impossible : utilisez « Exporter en PNG ».', 'erreur');
   }
 }
 
@@ -212,7 +244,7 @@ async function generer() {
     if (r1.error) return msg(erreurHttp(r1.error), 'erreur');
     const g = await appliquer(r1.data);
     if (!g) return;
-    const sansScore = g.id === 'resultat' && !(r1.data.donnees && r1.data.donnees.score);
+    const sansScore = g.id.startsWith('resultat') && !(r1.data.donnees && r1.data.donnees.score);
     if (!sansScore) return msg('Post prêt : vérifiez l\'aperçu et la légende.');
     msg('Post prêt, à compléter avec le score. Recherche du résultat en ligne en cours (1 à 2 minutes), vous pouvez déjà relire le post…');
     etape = 'Recherche du résultat en ligne';
@@ -310,6 +342,7 @@ async function demarrer() {
   $('#exemple').addEventListener('change', appliquerExemple);
   $('#motif').addEventListener('change', planifier);
   $('#btn-export').addEventListener('click', exporter);
+  if (navigator.canShare && navigator.share) { $('#btn-partage').classList.remove('app-cache'); $('#btn-partage').addEventListener('click', partager); }
   $('#moteur').value = localStorage.getItem('sciboz-moteur') === 'claude' ? 'claude' : 'gemini';
   $('#moteur').addEventListener('change', () => localStorage.setItem('sciboz-moteur', $('#moteur').value));
   $('#btn-legende').addEventListener('click', legende);
