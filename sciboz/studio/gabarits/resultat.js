@@ -1,6 +1,6 @@
 // Gabarits « Résultat » : fond bleu, aucun mot d'issue (ni « Victoire » ni « Défaite »), deux scores.
 // Notre score est mis en évidence (pastille blanche, chiffres bleus), celui de l'adversaire est en blanc sur le bleu. Aucun chiffre en rouge.
-// Trois modèles : « resultat » (duel), « resultat-bande » (bandeau), « resultat-rond » (pastille ronde).
+// Trois modèles, score sur une seule ligne : « resultat » (duel), « resultat-ligne », « resultat-rond ».
 import { base, h, texte, typo, fmtDate, aCompleter } from './_commun.js';
 
 const CHAMPS = [
@@ -34,42 +34,20 @@ function cadre(d, ctx) {
   return { node, corps, s: scores(d), adv: texte(d, 'adversaire', 'adversaire') };
 }
 
-// Modèle 1 : duel. Deux colonnes, notre pastille blanche à gauche, l'adversaire en blanc sur le bleu à droite.
-const duel = {
-  id: 'resultat', nom: 'Résultat · Duel', champs: CHAMPS, exemples: EXEMPLES,
-  rendre(d, ctx) {
-    const { node, corps, s, adv } = cadre(d, ctx);
-    const col = (cls, score, nom) => h('div', 'ts-rd-col ' + cls, h('div', 'ts-rd-chiffre', chiffres(score, 280, '')), h('p', 'ts-rd-nom', nom));
-    corps.append(h('div', 'ts-rd', col('ts-rd-nous', s.nous, 'Team Sciboz'), col('ts-rd-eux', s.eux, adv)));
-    return node;
-  },
-};
-
-// Modèle 2 : bandeau. Notre score dans une bande blanche pleine largeur, celui de l'adversaire dessous.
-const bande = {
-  id: 'resultat-bande', nom: 'Résultat · Bandeau', champs: CHAMPS, exemples: EXEMPLES,
-  rendre(d, ctx) {
-    const { node, corps, s, adv } = cadre(d, ctx);
-    corps.append(
-      h('div', 'ts-rb-nous', chiffres(s.nous, 330, ''), h('p', 'ts-rb-nom', 'Team Sciboz')),
-      h('div', 'ts-rb-eux', chiffres(s.eux, 190, 'ts-clair'), h('p', 'ts-rb-nom', adv)),
-    );
-    return node;
-  },
-};
-
-// Modèle 3 : pastille ronde blanche pour notre score, adversaire en blanc à côté.
-const rond = {
-  id: 'resultat-rond', nom: 'Résultat · Pastille', champs: CHAMPS, exemples: EXEMPLES,
-  rendre(d, ctx) {
-    const { node, corps, s, adv } = cadre(d, ctx);
-    corps.append(h('div', 'ts-rr',
-      h('div', 'ts-rr-nous', h('div', 'ts-rr-rond', chiffres(s.nous, 250, '')), h('p', 'ts-rr-nom', 'Team Sciboz')),
-      h('div', 'ts-rr-eux', chiffres(s.eux, 190, 'ts-clair'), h('p', 'ts-rr-nom', adv)),
-    ));
-    return node;
-  },
-};
+// Les trois modèles placent « 7 – 4 » sur une seule ligne : notre score à gauche, l'adversaire à droite, noms dessous.
+function ligne(d, ctx, cls, taille) {
+  const { node, corps, s, adv } = cadre(d, ctx);
+  const t = Math.min(taille, Math.floor(330 / (Math.max(s.nous.length, s.eux.length) * 0.74)));
+  const cell = (c, score, nom, k) => h('div', 'ts-r1-cell ' + k, h('div', 'ts-r1-n ' + c, chiffres(score, t, '')), h('p', 'ts-r1-nom', nom));
+  corps.append(h('div', 'ts-r1 ' + cls, cell('', s.nous, 'Team Sciboz', 'ts-r1-nous'), h('span', 'ts-r1-tiret', '–'), cell('', s.eux, adv, 'ts-r1-eux')));
+  return node;
+}
+// Modèle 1 : duel. Deux tuiles : la nôtre pleine et blanche, celle de l'adversaire cernée de blanc.
+const duel = { id: 'resultat', nom: 'Résultat · Duel', champs: CHAMPS, exemples: EXEMPLES, rendre: (d, ctx) => ligne(d, ctx, 'ts-r1-duel', 300) };
+// Modèle 2 : ligne. Chiffres les plus grands, notre score sur un bloc blanc, l'adversaire en blanc sans cadre.
+const bande = { id: 'resultat-ligne', nom: 'Résultat · Ligne', champs: CHAMPS, exemples: EXEMPLES, rendre: (d, ctx) => ligne(d, ctx, 'ts-r1-ligne', 380) };
+// Modèle 3 : pastille. Notre score dans un rond blanc, celui de l'adversaire en blanc sans cadre.
+const rond = { id: 'resultat-rond', nom: 'Résultat · Pastille', champs: CHAMPS, exemples: EXEMPLES, rendre: (d, ctx) => ligne(d, ctx, 'ts-r1-rond', 300) };
 
 export default duel;
 export { bande, rond };

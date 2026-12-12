@@ -89,19 +89,18 @@
 .app-sugg p { margin: 0; font-size: 15px; }
 .app-sugg a { font-size: 14px; color: var(--ts-ardoise); }
 
-/* Résultat : trois modèles sans mot d'issue. Notre score : pastille blanche, chiffres bleus. Adversaire : blanc sur bleu. */
-.ts-rd { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; margin-top: 24px; }
-.ts-rd-col { display: flex; flex-direction: column; justify-content: space-between; min-height: 560px; padding: 36px 32px; border: 2px solid var(--ts-blanc); }
-.ts-rd-nous { background: var(--ts-blanc); color: var(--ts-bleu); }
-.ts-rd-nous .ts-chiffre-cle, .ts-rb-nous .ts-chiffre-cle, .ts-rr-rond .ts-chiffre-cle { color: var(--ts-bleu); }
-.ts-rd-chiffre { line-height: 1; margin: auto 0; text-align: center; }
-.ts-rd-nom, .ts-rb-nom, .ts-rr-nom { margin: 0; font-size: 30px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; line-height: 1.2; }
-.ts-rb-nous { display: flex; align-items: center; justify-content: space-between; gap: 32px; margin-top: 24px; padding: 36px 48px; background: var(--ts-blanc); color: var(--ts-bleu); line-height: 1; }
-.ts-rb-nous .ts-rb-nom { text-align: right; }
-.ts-rb-eux { display: flex; align-items: center; justify-content: space-between; gap: 32px; margin-top: 36px; padding: 28px 48px; border: 2px solid var(--ts-blanc); line-height: 1; }
-.ts-rb-eux .ts-rb-nom { text-align: right; }
-.ts-rr { display: flex; flex-direction: column; align-items: center; gap: 32px; margin-top: 24px; }
-.ts-rr-nous { display: flex; flex-direction: column; align-items: center; gap: 24px; }
-.ts-rr-rond { display: flex; align-items: center; justify-content: center; width: 440px; height: 440px; border-radius: 50%; background: var(--ts-blanc); line-height: 1; }
-.ts-rr-eux { display: flex; align-items: center; justify-content: center; gap: 40px; line-height: 1; }
-.ts-rr-eux .ts-rr-nom { max-width: 420px; }
+/* Résultat : trois modèles, score « 7 – 4 » sur une seule ligne. Notre score : fond blanc, chiffres bleus. Adversaire : blanc sur bleu. */
+.ts-r1 { display: flex; align-items: flex-start; justify-content: center; gap: 24px; margin-top: 110px; }
+.ts-r1-cell { display: flex; flex-direction: column; align-items: center; gap: 24px; flex: 1 1 0; min-width: 0; }
+.ts-r1-n { display: flex; align-items: center; justify-content: center; width: 100%; line-height: 1; }
+.ts-r1-nous .ts-chiffre-cle { color: var(--ts-bleu); }
+.ts-r1-tiret { display: flex; align-items: center; height: 440px; font-size: 120px; font-weight: 700; line-height: 1; flex: none; }
+.ts-r1-nom { margin: 0; font-size: 30px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.ts-r1-duel .ts-r1-n { height: 440px; }
+.ts-r1-duel .ts-r1-nous .ts-r1-n { background: var(--ts-blanc); }
+.ts-r1-duel .ts-r1-eux .ts-r1-n { border: 3px solid var(--ts-blanc); }
+.ts-r1-ligne .ts-r1-n { height: 440px; }
+.ts-r1-ligne .ts-r1-nous .ts-r1-n { background: var(--ts-blanc); }
+.ts-r1-rond .ts-r1-n { height: 440px; }
+.ts-r1-rond .ts-r1-nous .ts-r1-n { background: var(--ts-blanc); border-radius: 50%; width: 390px; height: 390px; margin: 25px 0; max-width: 100%; align-self: center; }
+.ts-r1-rond .ts-r1-cell { flex: 1 1 0; }
