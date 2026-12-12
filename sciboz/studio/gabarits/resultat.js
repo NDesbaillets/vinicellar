@@ -27,7 +27,8 @@ const chiffres = (txt, taille, cls) => {
   return e;
 };
 function cadre(d, ctx) {
-  const { node, corps, pied } = base(ctx, { fond: 'bleu', maison: 'haut' });
+  // Cercles de la maison toujours présents sur le Duel, quel que soit le motif choisi (la rotation des motifs les retirait).
+  const { node, corps, pied } = base({ ...ctx, motif: 'maison' }, { fond: 'bleu', maison: 'haut' });
   corps.append(h('p', 'ts-surtitre', texte(d, 'competition', 'compétition')));
   const bas = [typo(d.lieu), fmtDate(d.date)].filter(Boolean).join(' · ');
   if (bas) pied.append(h('p', 'ts-ligne', bas));
