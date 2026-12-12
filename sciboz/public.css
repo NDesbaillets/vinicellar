@@ -39,8 +39,9 @@
 .frise .annee { display: block; white-space: nowrap; font-size: 28px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .frise .fait { margin: 4px 0 0; font-size: 16px; max-width: 40ch; }
 .frise .statut { display: block; margin-top: 4px; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--ts-ardoise); }
-@media (min-width: 1100px) {
-  .frise { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0 20px; border-top: 1px solid var(--ts-acier); margin-top: 48px; }
+@media (min-width: 1400px) {
+  .frise .annee { font-size: 22px; }
+  .frise { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0 20px; border-top: 1px solid var(--ts-acier); margin-top: 48px; }
   .frise li { border-left: 0; margin-left: 0; padding: 28px 0 0; }
   .frise li::before { left: 0; top: -7px; }
 }

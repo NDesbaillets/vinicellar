@@ -130,7 +130,7 @@ async function rendre() {
     manque.append(ul);
   }
   $('#btn-export').disabled = contientAcompleter(node.textContent);
-  $('#btn-partage').disabled = $('#btn-export').disabled;
+  $('#btn-partage').disabled = $('#btn-photos').disabled = $('#btn-export').disabled;
   etat.pretPartage = null;
 }
 function mettreAEchelle() {
@@ -170,8 +170,8 @@ async function exporter() {
 
 // ---- Partage mobile : feuille de partage (Instagram) avec l'image ; Instagram ignore le texte, la légende est donc copiée avant
 // etat.pretPartage = image déjà rendue, pour un 2e toucher (Safari exige un geste utilisateur frais) ; remise à zéro à chaque rendu
-async function partager() {
-  try { if ($('#legende').value) await navigator.clipboard.writeText($('#legende').value); } catch { /* copie manuelle possible */ }
+async function partager(pourPhotos = false) {
+  try { if (!pourPhotos && $('#legende').value) await navigator.clipboard.writeText($('#legende').value); } catch { /* copie manuelle possible */ }
   try {
     let fichier = etat.pretPartage || null;
     if (!fichier) {
@@ -181,13 +181,16 @@ async function partager() {
       fichier = new File([await (await fetch(url)).blob()], nomPng(), { type: 'image/png' });
       etat.pretPartage = fichier;
     }
-    if (!navigator.canShare || !navigator.canShare({ files: [fichier] })) return msg('Le partage n\'est pas disponible sur cet appareil : utilisez « Exporter en PNG ».', 'erreur');
+    if (!navigator.canShare || !navigator.canShare({ files: [fichier] })) {
+      if (pourPhotos) return exporter(); // ordinateur : téléchargement du PNG
+      return msg('Le partage n\'est pas disponible sur cet appareil : utilisez « Exporter en PNG ».', 'erreur');
+    }
     await navigator.share({ files: [fichier] });
-    msg('Image envoyée. La légende est dans le presse-papiers : collez-la dans Instagram.');
+    msg(pourPhotos ? 'Si vous avez choisi « Enregistrer l\'image », elle est dans Photos.' : 'Image envoyée. La légende est dans le presse-papiers : collez-la dans Instagram.');
     suggestionPubliee();
   } catch (e) {
     if (e && e.name === 'AbortError') return msg('Partage annulé.');
-    if (e && e.name === 'NotAllowedError') return msg('Image prête : touchez « Partager vers Instagram » une 2e fois.');
+    if (e && e.name === 'NotAllowedError') return msg('Image prête : touchez le même bouton une 2e fois.');
     console.error(e);
     msg('Partage impossible : utilisez « Exporter en PNG ».', 'erreur');
   }
@@ -342,7 +345,8 @@ async function demarrer() {
   $('#exemple').addEventListener('change', appliquerExemple);
   $('#motif').addEventListener('change', planifier);
   $('#btn-export').addEventListener('click', exporter);
-  if (navigator.canShare && navigator.share) { $('#btn-partage').classList.remove('app-cache'); $('#btn-partage').addEventListener('click', partager); }
+  if (navigator.canShare && navigator.share) { $('#btn-partage').classList.remove('app-cache'); $('#btn-partage').addEventListener('click', () => partager(false)); }
+  $('#btn-photos').addEventListener('click', () => (navigator.canShare && navigator.share ? partager(true) : exporter()));
   $('#moteur').value = localStorage.getItem('sciboz-moteur') === 'claude' ? 'claude' : 'gemini';
   $('#moteur').addEventListener('change', () => localStorage.setItem('sciboz-moteur', $('#moteur').value));
   $('#btn-legende').addEventListener('click', legende);
