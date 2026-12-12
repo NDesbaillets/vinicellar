@@ -178,7 +178,7 @@ async function partager(pourPhotos = false) {
       msg('Génération de l\'image…');
       const url = await rendrePng();
       if (!url) return;
-      fichier = new File([await (await fetch(url)).blob()], nomPng(), { type: 'image/png' });
+      fichier = new File([Uint8Array.from(atob(url.split(',')[1]), (c) => c.charCodeAt(0))], nomPng(), { type: 'image/png' }); // fetch(data:) est bloqué par la CSP (connect-src)
       etat.pretPartage = fichier;
     }
     if (!navigator.canShare || !navigator.canShare({ files: [fichier] })) {
