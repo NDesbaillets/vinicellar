@@ -99,8 +99,3 @@
 .ts-r1-duel .ts-r1-n { height: 440px; }
 .ts-r1-duel .ts-r1-nous .ts-r1-n { background: var(--ts-blanc); }
 .ts-r1-duel .ts-r1-eux .ts-r1-n { border: 3px solid var(--ts-blanc); }
-.ts-r1-ligne .ts-r1-n { height: 440px; }
-.ts-r1-ligne .ts-r1-nous .ts-r1-n { background: var(--ts-blanc); }
-.ts-r1-rond .ts-r1-n { height: 440px; }
-.ts-r1-rond .ts-r1-nous .ts-r1-n { background: var(--ts-blanc); border-radius: 50%; width: 390px; height: 390px; margin: 25px 0; max-width: 100%; align-self: center; }
-.ts-r1-rond .ts-r1-cell { flex: 1 1 0; }
