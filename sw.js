@@ -1,18 +1,41 @@
 // Service worker Vinicellar : lancement rapide depuis l'écran d'accueil et page hors ligne.
 // Ne met en cache que les fichiers du site et les bibliothèques versionnées des CDN.
 // Supabase (données, photos signées, fonctions IA) et toute requête autre que GET passent sans cache.
-const VERSION = "vinicellar-prix-20261122c";
+const VERSION = "vinicellar-offline-20261213";
 const STATIC = VERSION + "-static"; // CSS, JS, images, polices
 const PAGES = VERSION + "-pages";   // pages déjà visitées
 const OFFLINE = "/offline.html";
 const PRECACHE = [OFFLINE, "/assets/img/icon.svg", "/assets/img/icon-192.png"];
 const MAX_STATIC = 120;
 // Fichiers externes immuables (version exacte dans l'adresse) : servis depuis le cache.
-const IMMUTABLE = /^https:\/\/(cdn\.jsdelivr\.net\/npm\/[^/]+@\d|fonts\.gstatic\.com\/)/;
+// (paquets « @scope/nom@1.2.3 » compris : sans cela supabase-js n'est jamais gardé et l'app ne démarre pas hors ligne)
+const IMMUTABLE = /^https:\/\/(cdn\.jsdelivr\.net\/npm\/(?:@[^/]+\/)?[^/@]+@\d|fonts\.gstatic\.com\/)/;
+// Pages de l'app gardées d'avance, avec leurs scripts, pour s'ouvrir sans réseau à la cave.
+const SHELL = ["/app/", "/app/fiche.html", "/app/ajouter.html", "/app/sortir.html"];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(STATIC).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
+  e.waitUntil(Promise.all([caches.open(STATIC).then((c) => c.addAll(PRECACHE)), shell()]).then(() => self.skipWaiting()));
 });
+
+// Un échec ici ne bloque jamais l'installation : la page sera simplement gardée à sa première visite.
+async function shell() {
+  const pages = await caches.open(PAGES), statics = await caches.open(STATIC);
+  await Promise.all(SHELL.map(async (p) => {
+    try {
+      const res = await fetch(p);
+      if (!res.ok) return;
+      await pages.put(self.location.origin + p, res.clone());
+      const html = await res.text();
+      const files = [...html.matchAll(/(?:src|href)="((?:\/assets\/|https:\/\/cdn\.jsdelivr\.net\/)[^"]+\.(?:js|css)[^"]*)"/g)].map((m) => m[1]);
+      await Promise.all(files.map(async (f) => {
+        try {
+          if (f.startsWith("/")) return await statics.add(f);
+          if (IMMUTABLE.test(f)) await statics.put(f, await fetch(f, { mode: "no-cors" }));   // même requête que la balise <script>
+        } catch { /* gardé plus tard, à son premier chargement */ }
+      }));
+    } catch { /* idem */ }
+  }));
+}
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(

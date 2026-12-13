@@ -23,8 +23,9 @@
       sb.from("items").select("*").order("created_at", { ascending: false }),
       sb.from("stock").select("item_id, location_id, quantity, bin")
     ]);
-    if (a.error) throw a.error;
-    places = p; allItems = items = a.data || []; stock = b.data || [];
+    // Sans réseau : copie de la cave gardée sur l'appareil (outbox.js), avec les actions en attente.
+    allItems = items = await VC.ob.rows(a, "items"); stock = await VC.ob.rows(b, "stock");
+    places = p;
     if (loc && !places.some((x) => x.id === loc)) loc = "";
     VC.setLoc(loc || "all");
     // En vue d'une cave : seulement les fiches de sa collection.
@@ -299,4 +300,5 @@
 
   sb.rpc("my_invites").then(({ data }) => { invites = data || []; if (invites.length) banners(); });
   try { await load(); draw(); } catch (e) { VC.fail(e, "Impossible de charger la cave."); }
+  window.addEventListener("vc:synced", () => load().then(draw).catch(() => {}));   // actions gardées hors ligne, envoyées à la reconnexion
 })();

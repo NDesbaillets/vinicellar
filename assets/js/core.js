@@ -217,8 +217,10 @@
     const fresh = (p) => (signedCache.get(key(p))?.expires || 0) > Date.now();
     const need = [...new Set(paths.filter((p) => p && !fresh(p)))];
     if (need.length && sb) {
-      const { data } = await sb.storage.from(bucket).createSignedUrls(need, 3600);
-      (data || []).forEach((r) => r.signedUrl && signedCache.set(key(r.path), { url: r.signedUrl, expires: Date.now() + 3300 * 1000 }));
+      try {
+        const { data } = await sb.storage.from(bucket).createSignedUrls(need, 3600);
+        (data || []).forEach((r) => r.signedUrl && signedCache.set(key(r.path), { url: r.signedUrl, expires: Date.now() + 3300 * 1000 }));
+      } catch { /* hors ligne : pas d'image */ }
     }
     return (p) => fresh(p) ? signedCache.get(key(p)).url : null;
   }
@@ -279,30 +281,52 @@
   // Rôle par collection : owner et member modifient, viewer consulte seulement.
   let roles = new Map();
   const canEdit = (collectionId) => ["owner", "member"].includes(roles.get(collectionId));
+  // Erreur due au réseau (coupé, ou qui lâche en route) : l'action peut attendre la reconnexion.
+  const isNet = (e) => !navigator.onLine || /failed to (fetch|send a request)|networkerror|load failed|network request failed/i.test(String((e && e.message) || e));
+  // Hors ligne avec un jeton expiré, getSession() ne rend rien : on reprend la session gardée sur l'appareil.
+  function storedSession() {
+    try {
+      const k = Object.keys(localStorage).find((x) => /^sb-.+-auth-token$/.test(x)), s = k && JSON.parse(localStorage.getItem(k));
+      return s && s.user ? s : null;
+    } catch { return null; }
+  }
+  const BOOT_KEY = "vc.boot";
+  const bootCache = (uid) => { try { const c = JSON.parse(localStorage.getItem(BOOT_KEY) || "null"); return c && c.uid === uid ? c : null; } catch { return null; } };
+
   async function boot(active) {
     renderNav(active);
     if (!sb) { location.replace("/"); return new Promise(() => {}); }
-    const { data } = await sb.auth.getSession();
-    if (!data.session) { location.replace("/?next=" + encodeURIComponent(location.pathname + location.search)); return new Promise(() => {}); }
-    const user = data.session.user;
-    const { data: profile, error: pe } = await sb.from("profiles").select("*").eq("id", user.id).single();
-    // Pas de réseau (app ouverte depuis l'écran d'accueil hors connexion) : on le dit, sans renvoyer vers l'accueil.
+    const session = (await sb.auth.getSession()).data.session || storedSession();
+    if (!session) { location.replace("/?next=" + encodeURIComponent(location.pathname + location.search)); return new Promise(() => {}); }
+    const user = session.user;
+    let { data: profile, error: pe } = await sb.from("profiles").select("*").eq("id", user.id).single();
+    let offline = false;
     if (pe && !profile && pe.code !== "PGRST116") {
-      const m = $("#main");
-      if (m) m.innerHTML = `<div class="empty">${I.glass}<h2>Hors ligne</h2><p class="muted">Vos caves sont en ligne. Reconnectez-vous au réseau, puis réessayez.</p><button class="btn" id="vc-retry">Réessayer</button></div>`;
-      $("#vc-retry")?.addEventListener("click", () => location.reload());
-      window.addEventListener("online", () => location.reload(), { once: true });
-      return new Promise(() => {});
+      // Pas de réseau (app ouverte depuis l'écran d'accueil à la cave) : profil et droits de la dernière connexion,
+      // sinon on le dit sans renvoyer vers l'accueil.
+      const c = bootCache(user.id);
+      if (c) { profile = c.profile; roles = new Map(c.roles); offline = true; }
+      else {
+        const m = $("#main");
+        if (m) m.innerHTML = `<div class="empty">${I.glass}<h2>Hors ligne</h2><p class="muted">Vos caves sont en ligne. Reconnectez-vous au réseau, puis réessayez.</p><button class="btn" id="vc-retry">Réessayer</button></div>`;
+        $("#vc-retry")?.addEventListener("click", () => location.reload());
+        window.addEventListener("online", () => location.reload(), { once: true });
+        return new Promise(() => {});
+      }
     }
     if (!profile || !profile.onboarded_at) { location.replace("/bienvenue.html"); return new Promise(() => {}); }
     if (profile.visual_bg && profile.visual_bg !== getVisualBg()) setVisualBg(profile.visual_bg);
-    const { data: mem } = await sb.from("collection_members").select("collection_id, role").eq("user_id", user.id);
-    roles = new Map((mem || []).map((m) => [m.collection_id, m.role]));
-    sb.from("drafts").select("id", { count: "exact", head: true }).eq("status", "ready").then(({ count }) => {
-      if (!count) return;
-      $$('a[href="/app/ajouter.html"]').forEach((a) => { a.classList.add("has-badge"); a.insertAdjacentHTML("beforeend", `<span class="badge">${count}</span>`); });
-    });
-    return { user, profile };
+    if (!offline) {
+      const { data: mem } = await sb.from("collection_members").select("collection_id, role").eq("user_id", user.id);
+      roles = new Map((mem || []).map((m) => [m.collection_id, m.role]));
+      try { localStorage.setItem(BOOT_KEY, JSON.stringify({ uid: user.id, profile, roles: [...roles] })); } catch { /* stockage indisponible */ }
+      sb.from("drafts").select("id", { count: "exact", head: true }).eq("status", "ready").then(({ count }) => {
+        if (!count) return;
+        $$('a[href="/app/ajouter.html"]').forEach((a) => { a.classList.add("has-badge"); a.insertAdjacentHTML("beforeend", `<span class="badge">${count}</span>`); });
+      });
+    }
+    if (window.VC && window.VC.ob) window.VC.ob.start(user);   // outbox.js : rejoue les actions gardées hors ligne
+    return { user, profile, offline };
   }
 
   // ------------------------------------------------------------------ toasts et erreurs
@@ -503,7 +527,12 @@
   // Caves accessibles (les miennes et celles partagées avec moi), avec le nom de leur collection.
   async function loadPlaces() {
     const { data, error } = await sb.from("locations").select("*, collections(id, name, owner_id)").order("position").order("created_at");
-    if (error) throw error;
+    if (error) {
+      // Hors ligne : dernière liste connue.
+      try { const c = JSON.parse(localStorage.getItem("vc.places") || "null"); if (c && isNet(error)) return c; } catch { /* copie illisible */ }
+      throw error;
+    }
+    try { localStorage.setItem("vc.places", JSON.stringify(data || [])); } catch { /* stockage indisponible */ }
     return data || [];
   }
   const placeLabel = (p, all) => {
@@ -565,16 +594,17 @@
     q("#to-save").addEventListener("click", async () => {
       const btn = q("#to-save"); btn.disabled = true;
       const val = (name) => (q(`[name=${name}]`)?.value || "").trim() || null;
-      const { data: tid, error } = await sb.rpc("take_bottle", { p_item: item.id, p_location: from, p_reason: reason,
-        p_recipient: reason === "gifted" ? val("who") : null, p_notes: reason === "other" ? val("what") : null });
-      if (error) { btn.disabled = false; return fail(error); }
-      const patch = { tasted_on: val("on") || today() };
-      if (reason === "drunk") Object.assign(patch, { rating, pairing: val("pairing"), notes: val("notes") });
-      if (reason === "gifted" && val("notes")) patch.notes = val("notes");
-      const up = await sb.from("tastings").update(patch).eq("id", tid);
-      if (up.error) fail(up.error);
-      if (reason === "drunk" && rating && !item.my_rating) await sb.from("items").update({ my_rating: rating }).eq("id", item.id);
+      const notes = val("notes");
+      let r;
+      try {   // outbox.js : exécutée tout de suite, ou gardée sur l'appareil si le réseau manque
+        r = await VC.ob.act({ type: "take", item_id: item.id, location_id: from, reason,
+          recipient: reason === "gifted" ? val("who") : null, rpcNotes: reason === "other" ? val("what") : null,
+          patch: { tasted_on: val("on") || today(), ...(reason === "drunk" ? { rating, pairing: val("pairing"), notes } : {}), ...(reason === "gifted" && notes ? { notes } : {}) },
+          rate: reason === "drunk" && rating && !item.my_rating ? rating : null });
+      } catch (error) { btn.disabled = false; return fail(error); }
       d.close(); onDone && onDone();
+      if (r.queued) return toast("Sortie gardée sur l'appareil, enregistrée à la reconnexion.", { label: "Annuler", run: async () => { await VC.ob.del(r.id); onDone && onDone(); } });
+      const tid = r.data;
       const left = n - 1;
       toast(`${reason === "drunk" ? "Bouteille bue" : reason === "gifted" ? "Bouteille offerte" : "Bouteille sortie"} · ${left ? `reste ${left}` : "plus en cave"}`, { label: "Annuler", run: async () => {
         const { error: ue } = await sb.rpc("undo_tasting", { p_tasting: tid });
@@ -682,6 +712,6 @@
     $, $$, esc, money, date, today, year, range, safeUrl, host, isWine, title,
     windowStatus, bottleSvg, signed, mainImagePath, imageInfo, itemVisual, renderNav, boot, toast, fail, stars,
     renderItemForm, readItemForm, identify, shrink,
-    flag, FICHE_ROWS, FICHE_DEFAULT, ficheRows, carnetNav, wishlistsFor, canEdit, lookalikes, likeness, getLoc, setLoc, loadPlaces, placeLabel, sheet, takeOut, installHint, getVisualBg, setVisualBg, standalone, REASON, REGIONS, countryOf, regionOf, regionList, regionSeal, fold, priceOf, PRICE_BANDS
+    flag, isNet, FICHE_ROWS, FICHE_DEFAULT, ficheRows, carnetNav, wishlistsFor, canEdit, lookalikes, likeness, getLoc, setLoc, loadPlaces, placeLabel, sheet, takeOut, installHint, getVisualBg, setVisualBg, standalone, REASON, REGIONS, countryOf, regionOf, regionList, regionSeal, fold, priceOf, PRICE_BANDS
   };
 })();
