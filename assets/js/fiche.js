@@ -39,6 +39,12 @@
       sb.from("stock").select("*").eq("item_id", id),
       sb.from("tastings").select("*").eq("item_id", id).order("tasted_on", { ascending: false }).order("created_at", { ascending: false })
     ]);
+    if (a.error && VC.isNet(a.error)) {
+      // Sans réseau : fiche et stock de la copie gardée sur l'appareil (outbox.js) ; dégustations et photos en ligne seulement.
+      const all = await VC.ob.read("items"), st = await VC.ob.read("stock");
+      a.data = all && all.find((x) => x.id === id); a.error = a.data ? null : a.error;
+      if (a.data) { c.data = (st || []).filter((x) => x.item_id === id); d.data = []; }
+    }
     if (a.error || !a.data) { main.innerHTML = `<div class="empty"><p>Fiche introuvable.</p><a class="btn" href="/app/">Retour à la cave</a></div>`; return false; }
     it = a.data; places = (b || []).filter((p) => p.collection_id === a.data.collection_id); stock = c.data || []; tastings = d.data || [];
     getUrl = await signed([it.bottle_path, it.label_path, it.label_back_path, ...(it.photo_paths || [])]);
@@ -102,8 +108,9 @@
         // Photo de la bouteille entière (2400 px), puis la feuille d'aperçu s'ouvre directement dessus.
         try {
           const img = await VC.shrink(full.files[0], 2400, .9), path = `${ctx.user.id}/full-${crypto.randomUUID()}.jpg`;
+          if (!navigator.onLine) return keepPhoto(img, path, "full");
           const up = await sb.storage.from("labels").upload(path, img.blob, { contentType: "image/jpeg" });
-          if (up.error) throw up.error;
+          if (up.error) { if (VC.isNet(up.error)) return keepPhoto(img, path, "full"); throw up.error; }
           const { error } = await sb.from("items").update({ photo_paths: [...(it.photo_paths || []), path] }).eq("id", id);
           if (error) throw error;
           await refresh();
@@ -119,8 +126,9 @@
       try {
         const img = await VC.shrink(inp.files[0]);
         const type = img.blob.type || "image/jpeg", path = `${ctx.user.id}/photo-${crypto.randomUUID()}.${type.split("/")[1]}`;
+        if (!navigator.onLine) return keepPhoto(img, path, "photo");
         const up = await sb.storage.from("labels").upload(path, img.blob, { contentType: type });
-        if (up.error) throw up.error;
+        if (up.error) { if (VC.isNet(up.error)) return keepPhoto(img, path, "photo"); throw up.error; }
         const patch = { photo_paths: [...(it.photo_paths || []), path] };
         if (!VC.mainImagePath(it)) patch.cover_path = path;
         const { error } = await sb.from("items").update(patch).eq("id", id);
@@ -130,6 +138,12 @@
         const k = $$("#vswitch button[data-i]").length - 1; if (k > 0) $$("#vswitch button[data-i]")[k].click();
       } catch (err) { fail(err, "Photo non enregistrée."); }
     };
+  }
+
+  // Pas de réseau : la photo reste sur l'appareil ; à la reconnexion elle est envoyée, ajoutée à la fiche et (bouteille entière) détourée.
+  async function keepPhoto(img, path, role) {
+    await VC.ob.add({ type: "photo", item_id: id, path, blob: img.blob, role });
+    toast(role === "full" ? "Photo gardée sur l'appareil : envoyée et détourée à la reconnexion." : "Photo gardée sur l'appareil : envoyée à la reconnexion.");
   }
 
   // En cave : total et « Sortir » sur une ligne, puis une ligne par cave (une seule si le vin n'est que dans une cave).
@@ -279,12 +293,11 @@
       if (!b) return;
       b.disabled = true;
       const delta = +b.dataset.adj, loc = b.dataset.loc;
-      const { error } = await sb.rpc("adjust_stock", { p_item: id, p_location: loc, p_delta: delta });
-      if (error) return fail(error);
+      let r;
+      try { r = await VC.ob.act({ type: "adjust", item_id: id, location_id: loc, delta }); } catch (error) { return fail(error); }   // gardée sur l'appareil si le réseau manque
       await refresh();
-      toast(delta > 0 ? "Bouteille ajoutée." : "Stock corrigé, sans trace dans le carnet.", { label: "Annuler", run: async () => {
-        const { error: ue } = await sb.rpc("adjust_stock", { p_item: id, p_location: loc, p_delta: -delta });
-        if (ue) return fail(ue);
+      toast(r.queued ? "Gardé sur l'appareil, enregistré à la reconnexion." : delta > 0 ? "Bouteille ajoutée." : "Stock corrigé, sans trace dans le carnet.", { label: "Annuler", run: async () => {
+        try { await VC.ob.act({ type: "adjust", item_id: id, location_id: loc, delta: -delta }); } catch (ue) { return fail(ue); }
         refresh();
       } });
     });
@@ -337,9 +350,8 @@
     async (f) => {
       const q = parseInt(f.qty.value, 10);
       if (!(q > 0)) { f.querySelector(".form-msg").textContent = "Nombre invalide."; return false; }
-      const { error } = await sb.rpc("adjust_stock", { p_item: id, p_location: f.loc.value, p_delta: q, p_bin: f.bin.value.trim() || null });
-      if (error) throw error;
-      toast(`${q} bouteille${q > 1 ? "s" : ""} ajoutée${q > 1 ? "s" : ""}.`); refresh();
+      const r = await VC.ob.act({ type: "adjust", item_id: id, location_id: f.loc.value, delta: q, bin: f.bin.value.trim() || null });
+      toast(r.queued ? "Gardé sur l'appareil, enregistré à la reconnexion." : `${q} bouteille${q > 1 ? "s" : ""} ajoutée${q > 1 ? "s" : ""}.`); refresh();
     });
   }
 
@@ -440,5 +452,6 @@
     if (error) return fail(error);
     toast("Sortie supprimée, bouteille remise en cave."); refresh();
   });
+  window.addEventListener("vc:synced", () => refresh());   // actions gardées hors ligne, envoyées à la reconnexion
   if (await load()) render();
 })();

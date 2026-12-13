@@ -69,26 +69,11 @@
     try {
       const loc = $("#loc").value, qty = Math.max(0, parseInt($("#qty").value, 10) || 0);
       defaults = { loc, qty: qty || 1 };
-      const paths = [];
-      for (const s of shots) {
-        const path = `${ctx.user.id}/shot-${crypto.randomUUID()}.${s.blob.type.split("/")[1] || "jpg"}`;
-        const { error } = await sb.storage.from("labels").upload(path, s.blob, { contentType: s.blob.type, upsert: false });
-        if (error) throw error;
-        paths.push(path);
-      }
-      const { data: d, error } = await sb.from("drafts").insert({
-        collection_id: collOf(loc), location_id: loc || null, qty, photo_paths: paths, hint: hint || {}
-      }).select("id").single();
-      if (error) throw error;
+      // outbox.js : photos envoyées et analyse lancée tout de suite, ou gardées sur l'appareil si le réseau manque.
+      const r = await VC.ob.act({ type: "draft", collection_id: collOf(loc), location_id: loc || null, qty, hint: hint || {}, blobs: shots.map((s) => s.blob) });
       shots.length = 0;
       drawCapture();
-      toast(hint ? "Recherche lancée." : "Analyse lancée. Photographiez la bouteille suivante.");
-      const { error: fe } = await sb.functions.invoke("identify", { body: { draft_id: d.id } });
-      if (fe) {
-        let msg = "Analyse impossible.";
-        try { const j = await fe.context.json(); if (j && j.message) msg = j.message; } catch { /* réponse vide */ }
-        await sb.from("drafts").update({ status: "error", error: msg }).eq("id", d.id);
-      }
+      toast(r.queued ? "Photos gardées sur l'appareil : l'analyse démarre à la reconnexion." : hint ? "Recherche lancée." : "Analyse lancée. Photographiez la bouteille suivante.");
     } catch (e) { fail(e, "Envoi impossible. Vérifiez la connexion."); }
     finally { if ($("#go")) $("#go").disabled = !ready(); loadDrafts(); }
   }
@@ -419,6 +404,7 @@
     }
   }
 
+  window.addEventListener("vc:synced", loadDrafts);   // actions gardées hors ligne, envoyées à la reconnexion
   stepCapture();
   loadDrafts();
 })();
