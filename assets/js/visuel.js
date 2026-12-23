@@ -47,18 +47,53 @@
     if (best < 0) throw new Error("Aucune bouteille détectée sur cette photo.");
     // Hors de la bouteille : tout est effacé, y compris les traces presque transparentes d'objets voisins.
     for (let p = 0; p < n; p++) if (lab[p] !== best) a[p * 4 + 3] = 0;
+    x.putImageData(D, 0, 0);                                        // la bouteille seule, pas encore rognée
+    trimTop(a, w, h);
+    const [x0, y0, x1, y1] = bbox(a, w, h);
+    if (x1 <= x0 || y1 <= y0) throw new Error("Aucune bouteille détectée sur cette photo.");
+    const cut = x0 <= 1 || y0 <= 1 || x1 >= w - 2 || y1 >= h - 2;  // jugé sur la photo, avant redressement
+    // Redressement avant le rognage du haut : sur une bouteille penchée, il entamerait un coin de la capsule.
+    const r = straighten(c, tilt(a, w, h)), rx = r.getContext("2d"), R = rx.getImageData(0, 0, r.width, r.height);
+    trimTop(R.data, r.width, r.height);
+    rx.putImageData(R, 0, 0);
+    return { img: crop(r, ...bbox(R.data, r.width, r.height)), cut };
+  }
+
+  function trimTop(a, w, h) {
     const rowW = new Int32Array(h); let maxW = 0;
-    for (let y = 0; y < h; y++) { let k = 0; for (let xx = 0; xx < w; xx++) if (a[(y * w + xx) * 4 + 3] > 128) k++; rowW[y] = k; if (k > maxW) maxW = k; }
+    for (let y = 0; y < h; y++) { let k = 0; for (let x = 0; x < w; x++) if (a[(y * w + x) * 4 + 3] > 128) k++; rowW[y] = k; if (k > maxW) maxW = k; }
     let top = 0; while (top < h && rowW[top] < maxW * .12) top++;
     for (let i = 0; i < top * w * 4; i += 4) a[i + 3] = 0;
-    x.putImageData(D, 0, 0);
+  }
+
+  function bbox(a, w, h) {
     let x0 = w, y0 = h, x1 = 0, y1 = 0;
-    for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) if (a[(y * w + xx) * 4 + 3] > 24) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    if (x1 <= x0 || y1 <= y0) throw new Error("Aucune bouteille détectée sur cette photo.");
-    const cut = x0 <= 1 || y0 <= 1 || x1 >= w - 2 || y1 >= h - 2;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a[(y * w + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    return [x0, y0, x1, y1];
+  }
+  function crop(src, x0, y0, x1, y1) {
     const out = document.createElement("canvas"); out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
-    out.getContext("2d").drawImage(c, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
-    return { img: out, cut };
+    out.getContext("2d").drawImage(src, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+    return out;
+  }
+
+  // Inclinaison de la bouteille (radians) : axe principal de la silhouette. 0 si la forme n'est pas nettement allongée
+  // (coffret, carafe) ou si l'écart dépasse 30°, où l'axe ne veut plus rien dire.
+  function tilt(a, w, h) {
+    let n = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a[(y * w + x) * 4 + 3] > 128) { n++; sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y; }
+    if (!n) return 0;
+    const mx = sxx / n - (sx / n) ** 2, my = syy / n - (sy / n) ** 2, mxy = sxy / n - (sx / n) * (sy / n);
+    const t = .5 * Math.atan2(2 * mxy, my - mx);
+    return my > 3 * mx && Math.abs(t) < Math.PI / 6 ? t : 0;
+  }
+  function straighten(img, t) {
+    if (Math.abs(t) < .005) return img;                            // moins de 0,3° : invisible
+    const cos = Math.abs(Math.cos(t)), sin = Math.abs(Math.sin(t)), c = document.createElement("canvas");
+    c.width = Math.ceil(img.width * cos + img.height * sin); c.height = Math.ceil(img.width * sin + img.height * cos);
+    const x = c.getContext("2d"); x.imageSmoothingQuality = "high";
+    x.translate(c.width / 2, c.height / 2); x.rotate(t); x.drawImage(img, -img.width / 2, -img.height / 2);
+    return c;
   }
 
   // Cadrage commun à toutes les bouteilles : centrée, pied à 5 % du bas, au plus 88 % de la hauteur et 72 % de la largeur.
@@ -155,5 +190,5 @@
 
   const isVisual = (p) => String(p || "").includes("/visual-");
   const isFull = (p) => String(p || "").includes("/full-");
-  VC.Visual = { open, auto, prepare, isVisual, isFull };
+  VC.Visual = { open, auto, prepare, isVisual, isFull, tilt };
 })();
