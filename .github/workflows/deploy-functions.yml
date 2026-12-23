@@ -71,9 +71,11 @@ jobs:
 
       - name: Tests Deno
         if: steps.list.outputs.names != '' && !inputs.skip_tests
+        env:
+          NAMES: ${{ steps.list.outputs.names }}
         run: |
           set -euo pipefail
-          for f in ${{ steps.list.outputs.names }}; do
+          for f in $NAMES; do
             if ls supabase/functions/$f/*_test.ts >/dev/null 2>&1; then
               echo "::group::deno test $f"
               deno test --no-lock supabase/functions/$f/
@@ -90,10 +92,11 @@ jobs:
         if: steps.list.outputs.names != ''
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          NAMES: ${{ steps.list.outputs.names }}
         run: |
           set -euo pipefail
           [ -n "$SUPABASE_ACCESS_TOKEN" ] || { echo "::error::Secret SUPABASE_ACCESS_TOKEN absent (Settings > Secrets and variables > Actions)."; exit 1; }
-          for f in ${{ steps.list.outputs.names }}; do
+          for f in $NAMES; do
             echo "::group::deploy $f"
             supabase functions deploy "$f" --project-ref "$PROJECT_REF" --use-api --yes
             echo "::endgroup::"
