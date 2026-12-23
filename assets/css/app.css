@@ -933,12 +933,19 @@ b.f-n { font-size: var(--fs-4); }
 .api-grid > .api-card { display: grid; gap: var(--s-3); margin: 0; align-content: start; }
 .api-card header, .api-card footer { display: flex; justify-content: space-between; align-items: start; gap: var(--s-2); }
 .api-card h3 { margin: 0; }
-.api-val { font: 500 1.9rem/1.1 var(--font-display); font-variant-numeric: lining-nums; }
-.api-detail { margin: 0; }
 .api-badge { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-2); font-weight: 600; white-space: nowrap; }
 .api-badge i { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: #fff; font: 700 11px/1 var(--font-body, sans-serif); background: var(--api); }
-.api-meter { height: 10px; border-radius: 4px; background: var(--sunk); overflow: hidden; margin: 6px 0 4px; }
-.api-meter i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--api); }
+.api-jauge { display: grid; justify-items: center; text-align: center; gap: var(--s-2); }
+.api-ring { display: grid; place-items: center; width: 144px; }
+.api-ring > * { grid-area: 1 / 1; }
+.api-ring svg { width: 100%; transform: rotate(-90deg); }
+.api-ring circle { fill: none; stroke-width: 11; }
+.api-ring .fond { stroke: var(--sunk); }
+.api-ring .vide { stroke: var(--api); stroke-width: 3; stroke-dasharray: 2 8; }
+.api-ring .arc { stroke: var(--api); stroke-linecap: round; stroke-dasharray: var(--p) 100; animation: api-arc 1.1s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes api-arc { from { stroke-dasharray: 0 100; } }
+.api-ring b { font: 500 1.6rem/1 var(--font-display); font-variant-numeric: lining-nums; }
+@media (prefers-reduced-motion: reduce) { .api-ring .arc { animation: none; } }
 .api-histo { display: flex; gap: 2px; align-items: flex-end; height: 26px; }
 .api-histo > * { flex: 1; min-width: 0; border: 0; padding: 0; border-radius: 2px; height: 14px; background: var(--api, var(--sunk)); cursor: default; }
 .api-histo button.alerte { height: 20px; }

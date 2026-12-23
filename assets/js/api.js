@@ -29,22 +29,32 @@
   const jour = (d) => new Date(d).toLocaleDateString("sv-SE");    // AAAA-MM-JJ, heure locale
   const badge = (etat, texte = ETATS[etat][0]) => `<span class="api-badge ${etat}"><i aria-hidden="true">${ETATS[etat][1]}</i>${texte}</span>`;
 
-  function chiffres(id, r, recharge) {
+  // Anneau : une proportion quand on en connaît une ; sinon un cercle pointillé à la couleur de l'état (rien de mesuré).
+  const anneau = (etat, part, centre, legende) => `<div class="api-ring ${etat}">
+      <svg viewBox="0 0 120 120" ${part === null ? 'aria-hidden="true"' : `role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(part * 100)}" aria-label="${esc(legende)}"`}>
+        <circle class="fond" cx="60" cy="60" r="52"></circle>
+        ${part === null ? `<circle class="vide" cx="60" cy="60" r="52"></circle>` : part ? `<circle class="arc" cx="60" cy="60" r="52" pathLength="100" style="--p:${Math.max(1.5, part * 100).toFixed(1)}"></circle>` : ""}
+      </svg><b>${centre}</b></div><small class="muted">${legende}</small>`;
+  const borne = (x) => Math.max(0, Math.min(1, x));
+
+  function chiffres(id, r, recharge, releves) {
     const m = VC.apiMesure(r.detail);
     if (m?.sur) {
-      const part = Math.min(1, m.valeur / m.sur), pct = Math.round(part * 100);
-      return jauge(`${m.valeur}${m.unite}`, `sur ${m.sur}${m.unite} · ${pct || (m.valeur ? "<1" : 0)} % consommé`, part, r.etat);
+      const part = borne(m.valeur / m.sur), pct = Math.round(part * 100) || (m.valeur ? "<1" : 0);
+      return anneau(r.etat, part, `${pct} %`, `${m.valeur}${m.unite} consommés sur ${m.sur}${m.unite}`);
+    }
+    if (m && id === "claude") {
+      const ref = recharge?.montant_usd > 0 ? +recharge.montant_usd : null;
+      return anneau(r.etat, ref ? borne(m.valeur / ref) : null, `${m.valeur.toFixed(2)} $`, ref ? `restant (estimé) sur ${ref} $` : "restant (estimé)");
     }
     if (m) {
-      const note = id === "fal" ? `≈ ${Math.max(0, Math.floor(m.valeur / .018))} détourages` : "restant (estimé)";
-      return id === "claude" && recharge?.montant_usd > 0
-        ? jauge(`${m.valeur.toFixed(2)} $`, `${note} sur ${recharge.montant_usd} $`, Math.max(0, Math.min(1, m.valeur / recharge.montant_usd)), r.etat)
-        : `<div class="api-val">${m.valeur.toFixed(2)} $</div><small class="muted">${note}</small>`;
+      // Sans montant de recharge : la référence est le plus haut solde relevé sur la période.
+      const max = Math.max(m.valeur, ...releves.map((x) => VC.apiMesure(x.detail)?.valeur || 0));
+      return anneau(r.etat, max > 0 ? borne(m.valeur / max) : 0, `${m.valeur.toFixed(2)} $`,
+        `≈ ${Math.max(0, Math.floor(m.valeur / .018))} détourages · anneau : part du plus haut solde sur 30 jours`);
     }
-    return `<p class="api-detail">${esc(r.detail)}</p>`;
+    return anneau(r.etat, null, ETATS[r.etat][1], esc(r.detail));
   }
-  const jauge = (valeur, legende, part, etat) => `<div class="api-val">${valeur}</div>
-    <div class="api-meter ${etat}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(part * 100)}" aria-label="${esc(legende)}"><i style="width:${part ? Math.max(2, part * 100) : 0}%"></i></div><small class="muted">${legende}</small>`;
 
   // Un trait par jour (le pire état du jour) ; la hauteur double la couleur, pour les daltoniens.
   function historique(releves) {
@@ -69,7 +79,7 @@
     const carte = (r) => {
       const [nom, usage, lien] = SERVICES[r.service];
       return `<article class="card api-card"><header><div><h3>${nom}</h3><small class="muted">${usage}</small></div>${badge(r.etat)}</header>
-        <div>${chiffres(r.service, r, recharge)}</div>
+        <div class="api-jauge">${chiffres(r.service, r, recharge, data.filter((x) => x.service === r.service))}</div>
         <div>${historique(data.filter((x) => x.service === r.service))}</div>
         <footer><small class="faint">${r.dernier_succes ? `Dernier succès le ${date(jour(r.dernier_succes))}` : ""}</small><a href="${lien}" target="_blank" rel="noopener"><small>Facturation</small></a></footer></article>`;
     };
