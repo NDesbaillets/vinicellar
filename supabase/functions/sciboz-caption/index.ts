@@ -7,6 +7,7 @@
 // Mode « brief » avec web:true : si la demande nomme un tournoi sans donner de score, Gemini (recherche Google + lecture de pages) cherche le résultat de Team Sciboz ; seul un résultat sourcé dont l'extrait contient le score est retenu.
 // Déploiement : supabase functions deploy sciboz-caption (verify_jwt par défaut ; le JWT est en plus revérifié ici).
 // Erreurs : { error: "<code>", message } avec 401 (non connecté), 403 (pas membre), 429 (limite), 502 (modèle).
+import "../_shared/conso.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 
 const SITE = "https://vinicellar.ch";

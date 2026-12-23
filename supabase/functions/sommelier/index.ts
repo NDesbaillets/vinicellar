@@ -1,6 +1,7 @@
 // Vinicellar · sommelier : à partir d'un menu, propose les bouteilles de la cave à ouvrir, en priorité celles à leur apogée.
 // Pas de recherche web : raisonnement sur les fiches en stock (style, cépages, région, fenêtre de garde, accords).
 // Secret requis : ANTHROPIC_API_KEY. Optionnel : AI_SOMMELIER_DAILY_LIMIT (défaut 40 par utilisateur et par 24 h).
+import "../_shared/conso.ts";
 import Anthropic from "npm:@anthropic-ai/sdk@0.121.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 

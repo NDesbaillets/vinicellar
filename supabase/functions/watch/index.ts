@@ -13,6 +13,7 @@
 // Clés : lues dans le coffre par public.watch_config() (réservée à la clé de service). Les clés de notification
 // (VAPID) sont créées ici au premier besoin et rangées dans le coffre ; elles ne quittent jamais le serveur, sauf la publique.
 // Secrets de fonction : ANTHROPIC_API_KEY. Optionnels : WATCH_MONTHLY_CHF (défaut 2), RESEND_API_KEY + WATCH_EMAIL_FROM (e-mails).
+import "../_shared/conso.ts";
 import Anthropic from "npm:@anthropic-ai/sdk@0.121.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 import webpush from "npm:web-push@3.6.7";

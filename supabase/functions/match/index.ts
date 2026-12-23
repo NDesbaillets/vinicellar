@@ -2,6 +2,7 @@
 // Pas de recherche web : lecture de l'étiquette et comparaison avec la liste, donc rapide et peu coûteux.
 // Secret requis : ANTHROPIC_API_KEY. Optionnel : AI_MATCH_DAILY_LIMIT (défaut 100 par utilisateur et par 24 h).
 
+import "../_shared/conso.ts";
 import Anthropic from "npm:@anthropic-ai/sdk@0.121.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 

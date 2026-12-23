@@ -1,3 +1,4 @@
+import "../_shared/conso.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 import jsQR from "npm:jsqr@1.4.0";
 import jpeg from "npm:jpeg-js@0.4.4";

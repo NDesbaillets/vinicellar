@@ -43,7 +43,7 @@
       const part = borne(m.valeur / m.sur), pct = Math.round(part * 100) || (m.valeur ? "<1" : 0);
       return anneau(r.etat, part, `${pct} %`, `${m.valeur}${m.unite} consommés sur ${m.sur}${m.unite}`);
     }
-    if (m && id === "claude") {
+    if (m && (id === "claude" || id === "gemini")) {
       const ref = recharge?.montant_usd > 0 ? +recharge.montant_usd : null;
       return anneau(r.etat, ref ? borne(m.valeur / ref) : null, `${m.valeur.toFixed(2)} $`, ref ? `restant (estimé) sur ${ref} $` : "restant (estimé)");
     }
@@ -69,9 +69,9 @@
   }
 
   async function load() {
-    const [{ data, error }, { data: recharge, error: e2 }] = await Promise.all([
+    const [{ data, error }, { data: soldes, error: e2 }] = await Promise.all([
       sb.from("api_releves").select("*").gte("created_at", new Date(Date.now() - JOURS * 864e5).toISOString()).order("created_at", { ascending: false }).limit(1000),
-      sb.from("api_recharge").select("montant_usd, le").maybeSingle(),
+      sb.from("api_soldes").select("service, montant_usd"),
     ]);
     if (error || e2) return fail(error || e2);
     const derniers = Object.keys(SERVICES).map((id) => data.find((x) => x.service === id) || { service: id, etat: "inconnu", detail: "Pas encore de relevé." });
@@ -79,7 +79,7 @@
     const carte = (r) => {
       const [nom, usage, lien] = SERVICES[r.service];
       return `<article class="card api-card"><header><div><h3>${nom}</h3><small class="muted">${usage}</small></div>${badge(r.etat)}</header>
-        <div class="api-jauge">${chiffres(r.service, r, recharge, data.filter((x) => x.service === r.service))}</div>
+        <div class="api-jauge">${chiffres(r.service, r, soldes.find((x) => x.service === r.service), data.filter((x) => x.service === r.service))}</div>
         <div>${historique(data.filter((x) => x.service === r.service))}</div>
         <footer><small class="faint">${r.dernier_succes ? `Dernier succès le ${date(jour(r.dernier_succes))}` : ""}</small><a href="${lien}" target="_blank" rel="noopener"><small>Facturation</small></a></footer></article>`;
     };
@@ -88,9 +88,8 @@
         <button class="btn" id="refresh">Actualiser</button></div>
       <div class="api-tiles">${Object.keys(ETATS).filter((e) => e === "ok" || nb(e)).map((e) => `<div class="card"><b>${nb(e)}</b>${badge(e)}</div>`).join("")}</div>
       <div class="api-grid">${derniers.map(carte).join("")}</div>
-      <div class="card"><h3>Dernière recharge Claude</h3><p class="muted">Sert à estimer le solde restant.</p>
-        <form class="row" id="recharge"><input name="montant" type="number" min="0" step="0.01" required placeholder="Montant en $" aria-label="Montant en dollars" value="${esc(recharge?.montant_usd ?? "")}">
-          <input name="le" type="date" required aria-label="Date de la recharge" value="${esc(recharge?.le || "")}"><button class="btn ghost" type="submit">Enregistrer</button></form></div>`;
+      <div class="card"><h3>Soldes Claude et Gemini</h3><p class="muted">Après une recharge, saisir le solde affiché dans la console : l'estimation repart de là.</p>
+        ${["claude", "gemini"].map((id) => `<form class="row solde" data-service="${id}"><input name="montant" type="number" min="0" step="0.01" required placeholder="Solde ${SERVICES[id][0]} en $" aria-label="Solde ${SERVICES[id][0]} en dollars" value="${esc(soldes.find((x) => x.service === id)?.montant_usd ?? "")}"><button class="btn ghost" type="submit">${SERVICES[id][0]} : enregistrer</button></form>`).join("")}</div>`;
   }
 
   // Toucher un trait de l'historique affiche son détail (les infobulles n'existent pas au doigt).
@@ -110,9 +109,9 @@
   main.addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.target;
-    const { error } = await sb.from("api_recharge").upsert({ id: true, montant_usd: Number(f.montant.value), le: f.le.value });
+    const { error } = await sb.from("api_soldes").upsert({ service: f.dataset.service, montant_usd: Number(f.montant.value), le: new Date().toISOString() });
     if (error) return fail(error, "Enregistrement impossible.");
-    toast("Recharge enregistrée.");
+    toast("Solde enregistré. Actualiser pour recalculer.");
   });
   load();
 })();

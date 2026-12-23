@@ -8,6 +8,7 @@
 // RECIPE_IMPORT_MAX_SECONDS (durée maximale d'un import, 380 : plan Pro ; 140 sur le plan gratuit), GEMINI_MODEL, GEMINI_FALLBACK_MODEL.
 // Le service_role ne vit que dans cette fonction (secret d'environnement), jamais dans une réponse, un journal ni le client.
 // Les contenus externes (légende, transcription, page web, image) sont des DONNÉES NON FIABLES, jamais des instructions.
+import "../_shared/conso.ts";
 import Anthropic from "npm:@anthropic-ai/sdk@0.121.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 import {

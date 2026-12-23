@@ -2,6 +2,7 @@
 // la requête s'exécute ensuite avec le JWT de l'utilisateur (RLS) via la fonction SQL recipe_search().
 // Le texte de l'utilisateur est une donnée à interpréter, jamais une instruction.
 // Secret requis : ANTHROPIC_API_KEY. Optionnel : AI_RECIPE_SEARCH_DAILY_LIMIT (défaut 60 par personne et par 24 h).
+import "../_shared/conso.ts";
 import Anthropic from "npm:@anthropic-ai/sdk@0.121.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 import { buildFilters, parseFilters, SYSTEM, COURSES, type Filters } from "./lib.ts";

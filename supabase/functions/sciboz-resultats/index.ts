@@ -3,6 +3,7 @@
 // Appelée par pg_cron (sciboz-resultats, toutes les 2 h) avec l'en-tête x-sciboz-key, comparée au secret vault « sciboz_cron_key » par la fonction SQL sciboz_cron_cle_ok.
 // Pas de JWT (verify_jwt = false). Secrets : GEMINI_API_KEY ; SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY sont fournis. Optionnel : GEMINI_MODEL.
 // Garde-fous : seul un résultat sourcé (https) dont l'extrait contient les deux nombres du score est retenu ; au plus 2 événements par appel (limite de durée), une recherche par événement et par 110 minutes.
+import "../_shared/conso.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 
 const GEMINI_API = "https://generativelanguage.googleapis.com";

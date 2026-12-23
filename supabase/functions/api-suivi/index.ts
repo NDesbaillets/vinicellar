@@ -1,10 +1,10 @@
 // Suivi des services externes : interroge chaque fournisseur avec les secrets du projet, enregistre un relevé (api_releves)
 // et envoie un push aux administrateurs quand un service passe en alerte ou en panne. Aucune clé ne sort de la fonction.
 // Appelée chaque jour par pg_cron (en-tête x-suivi-key) ou par un administrateur connecté (verify_jwt = false, contrôle ici).
-// Secrets facultatifs : ANTHROPIC_ADMIN_KEY (dépense Claude), FAL_ADMIN_KEY (solde fal.ai).
+// Secret facultatif : FAL_ADMIN_KEY (solde fal.ai). Soldes Claude et Gemini : estimés (api_soldes, api_conso).
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 import webpush from "npm:web-push@3.6.7";
-import { apify, coutUsd, type Releve, refus, solde, tavily } from "./lib.ts";
+import { apify, type Releve, refus, solde, tavily } from "./lib.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const admin = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -40,24 +40,17 @@ async function claude(): Promise<Releve> {
     method: "POST", headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "Content-Type": "application/json" },
     body: JSON.stringify({ model: "claude-haiku-5-5", max_tokens: 1, messages: [{ role: "user", content: "ok" }] }),
   }, () => ({ etat: "ok", detail: "Répond." }));
-  const adminKey = env("ANTHROPIC_ADMIN_KEY");
-  if (ping.etat !== "ok") return ping;
-  const { data: r } = await admin.from("api_recharge").select("montant_usd, le").maybeSingle();
-  if (!adminKey || !r) return { etat: "ok", detail: `Répond. Solde non lisible (${!adminKey ? "ANTHROPIC_ADMIN_KEY absent" : "saisir la dernière recharge"}).` };
-  const pages: unknown[] = [];
-  let page = "";
-  // shortcut: 24 pages de 31 jours, soit deux ans après la recharge ; au-delà, saisir une nouvelle recharge.
-  for (let i = 0; i < 24; i++) {
-    const res = await call(`https://api.anthropic.com/v1/organizations/cost_report?starting_at=${r.le}T00:00:00Z&limit=31${page}`,
-      { headers: { "x-api-key": adminKey, "anthropic-version": "2023-06-01" } });
-    if (!res.ok) return { etat: "ok", detail: `Répond. Coûts illisibles (HTTP ${res.status}).` };
-    const body = await res.json();
-    pages.push(body);
-    if (!body.has_more) break;
-    page = "&page=" + encodeURIComponent(body.next_page);
-  }
-  const s = solde(Number(r.montant_usd) - coutUsd(pages), 5);
-  return { etat: s.etat, detail: `${s.detail} (estimé depuis la recharge du ${r.le.split("-").reverse().join(".")})` };
+  return ping.etat === "ok" ? await estime("claude", ping) : ping;
+}
+
+/** Solde lu dans la console et saisi à la main, moins la consommation notée depuis (table api_conso). */
+async function estime(service: "claude" | "gemini", ping: Releve): Promise<Releve> {
+  const { data: r } = await admin.from("api_soldes").select("montant_usd, le").eq("service", service).maybeSingle();
+  if (!r) return { etat: "ok", detail: "Répond. Saisir le solde pour l'estimer." };
+  const { data: depense, error } = await admin.rpc("api_depense", { p_fournisseur: service, p_depuis: r.le });
+  if (error) return { etat: "ok", detail: "Répond. Consommation illisible." };
+  const s = solde(Number(r.montant_usd) - Number(depense), service === "claude" ? 5 : 2);
+  return { etat: s.etat, detail: `${s.detail} (estimé depuis le ${new Date(r.le).toLocaleDateString("fr-CH", { timeZone: "Europe/Zurich", day: "2-digit", month: "2-digit", year: "numeric" })})` };
 }
 
 async function gemini(): Promise<Releve> {
@@ -67,12 +60,12 @@ async function gemini(): Promise<Releve> {
   const headers = { "x-goog-api-key": key, "Content-Type": "application/json" };
   const ping = await lire(api + (env("GEMINI_MODEL") || "gemini-flash-latest") + ":generateContent", {
     method: "POST", headers, body: JSON.stringify({ contents: [{ parts: [{ text: "ok" }] }], generationConfig: { maxOutputTokens: 1 } }),
-  }, () => ({ etat: "ok", detail: "Répond. Solde non lisible par API." }));
+  }, () => ({ etat: "ok", detail: "Répond." }));
   if (ping.etat !== "ok") return ping;
   const repli = env("GEMINI_FALLBACK_MODEL") || "gemini-2.5-flash";
   const res = await call(api + repli, { headers });
   await res.body?.cancel();
-  return res.ok ? ping : { etat: "alerte", detail: `Répond, mais le modèle de secours ${repli} n'existe plus (HTTP ${res.status}).` };
+  return res.ok ? await estime("gemini", ping) : { etat: "alerte", detail: `Répond, mais le modèle de secours ${repli} n'existe plus (HTTP ${res.status}).` };
 }
 
 const SERVICES: { id: string; kinds: string[]; check: () => Promise<Releve> }[] = [

@@ -28,14 +28,6 @@ export function solde(reste: unknown, seuil: number): Releve {
   return { etat: r <= 0 ? "panne" : r < seuil ? "alerte" : "ok", detail: `Solde ${usd(r)}` };
 }
 
-/** Rapport de coûts Anthropic : « amount » est en cents, en chaîne décimale. */
-// deno-lint-ignore no-explicit-any
-export function coutUsd(pages: any[]): number {
-  let cents = 0;
-  for (const p of pages) for (const b of p?.data ?? []) for (const r of b?.results ?? []) cents += Number(r.amount) || 0;
-  return cents / 100;
-}
-
 /** Refus d'un appel : crédit épuisé, quota ou clé. */
 export function refus(status: number, corps: string): Releve {
   if (/credit balance|billing|exhausted balance/i.test(corps)) return { etat: "panne", detail: "Crédit épuisé ou facturation bloquée." };
