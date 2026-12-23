@@ -816,6 +816,8 @@ b.f-n { font-size: var(--fs-4); }
 .c-count { margin: 0 0 var(--s-2); font-size: var(--fs-2); color: var(--ink-3); }
 .c-thumb { position: relative; background: var(--visual-bg, #FFFFFF); overflow: hidden; display: grid; place-items: center; }
 .c-thumb .thumb { width: 100%; height: 100%; display: grid; place-items: center; background: transparent; border: 0; border-radius: 0; aspect-ratio: auto; }
+/* Piste de grille bornée au cadre : sinon une photo haute déborde et seul le goulot reste visible. */
+.thumb, .visual, .c-thumb, .c-thumb .thumb { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 .c-thumb .thumb img { width: 100%; height: 100%; object-fit: contain; padding: 4px; }
 .c-thumb .thumb.image-visual img { padding: 0; }
 .c-thumb .thumb > svg { height: 84%; width: auto; }
@@ -830,6 +832,7 @@ b.f-n { font-size: var(--fs-4); }
 @media (min-width: 600px) { .c-card .c-thumb { height: 236px; } }
 .c-b { padding: var(--s-2) 10px 10px; display: grid; gap: 4px; align-content: start; min-width: 0; }
 .c-card h3 { font-size: var(--fs-3); line-height: 1.15; min-height: 2.3em; }
+@media (min-width: 900px) { .c-card .c-thumb { height: 380px; } }
 .c-sub { font-size: var(--fs-1); color: var(--ink-2); overflow-wrap: anywhere; }
 .c-meta { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--fs-1); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .c-meta .tag { padding: 3px 7px; font-size: 11px; }
