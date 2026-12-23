@@ -38,7 +38,7 @@
     <div class="card"><h3>Tableau de la fiche</h3><p class="muted">Les informations affichées sous le stock, dans chaque fiche. Cochez, puis montez ou descendez.</p>
       <ol class="rows-pref" id="rows-pref"></ol><div class="row"><button class="btn" id="rows-save">${I.check}Enregistrer</button><button class="btn quiet" id="rows-reset">Revenir au choix par défaut</button></div></div>
     <div class="card"><h3>Caves et partage</h3><p class="muted">Créer, renommer ou supprimer une cave ; inviter votre conjoint ou votre famille.</p><a class="btn ghost" href="/app/caves.html">${I.share}Gérer les caves et le partage</a></div>
-    ${p.is_admin ? `<div class="card"><h3>Administration</h3><p class="muted">Valider les demandes d'invitation.</p><a class="btn ghost" href="/app/admin.html">Demandes d'invitation<span id="req-n"></span></a></div>` : ""}
+    ${p.is_admin ? `<div class="card"><h3>Administration</h3><p class="muted">Valider les demandes d'invitation.</p><a class="btn ghost" href="/app/admin.html">Demandes d'invitation<span id="req-n"></span></a> <a class="btn ghost" href="/app/api.html">Services et crédits</a></div>` : ""}
     <div class="card"><h3>Session</h3><div class="row"><button class="btn ghost" id="logout">${I.out}Se déconnecter</button><button class="btn ghost" id="logout-all">Se déconnecter de tous les appareils</button></div></div>`;
 
   if (p.is_admin) sb.from("access_requests").select("id", { count: "exact", head: true }).eq("status", "pending")

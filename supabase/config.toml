@@ -20,3 +20,6 @@ verify_jwt = false
 
 [functions.request-access]
 verify_jwt = false
+
+[functions.api-suivi]
+verify_jwt = false
