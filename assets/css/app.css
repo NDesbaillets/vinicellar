@@ -922,3 +922,25 @@ b.f-n { font-size: var(--fs-4); }
 .px-vint input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--wine); }
 .px-vint span { display: grid; gap: 1px; font-size: var(--fs-2); }
 .px-vint small { color: var(--ink-3); font-size: var(--fs-1); }
+
+/* Administration · services et crédits */
+.api-tiles { display: flex; gap: var(--s-3); margin-bottom: var(--s-3); }
+.api-tiles > .card { flex: 1; display: grid; justify-items: center; gap: 4px; margin: 0; }
+.api-tiles b { font: 500 2rem/1 var(--font-display); }
+.api-grid { display: grid; gap: var(--s-3); margin-bottom: var(--s-3); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 700px) { .api-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1060px) { .api-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.api-grid > .api-card { display: grid; gap: var(--s-3); margin: 0; align-content: start; }
+.api-card header, .api-card footer { display: flex; justify-content: space-between; align-items: start; gap: var(--s-2); }
+.api-card h3 { margin: 0; }
+.api-val { font: 500 1.9rem/1.1 var(--font-display); font-variant-numeric: lining-nums; }
+.api-detail { margin: 0; }
+.api-badge { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-2); font-weight: 600; white-space: nowrap; }
+.api-badge i { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: #fff; font: 700 11px/1 var(--font-body, sans-serif); background: var(--api); }
+.api-meter { height: 10px; border-radius: 4px; background: var(--sunk); overflow: hidden; margin: 6px 0 4px; }
+.api-meter i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--api); }
+.api-histo { display: flex; gap: 2px; align-items: flex-end; height: 26px; }
+.api-histo > * { flex: 1; min-width: 0; border: 0; padding: 0; border-radius: 2px; height: 14px; background: var(--api, var(--sunk)); cursor: default; }
+.api-histo button.alerte { height: 20px; }
+.api-histo button.panne { height: 26px; }
+.ok { --api: var(--ok); } .alerte { --api: var(--warn); } .panne { --api: var(--bad); } .inconnu { --api: var(--ink-3); }
