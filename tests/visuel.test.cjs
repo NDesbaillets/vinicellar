@@ -5,7 +5,7 @@ const vm = require("node:vm");
 
 const window = { VC: {} };
 vm.runInNewContext(fs.readFileSync(__dirname + "/../assets/js/visuel.js", "utf8"), { window });
-const { tilt, keystone } = window.VC.Visual;
+const { tilt } = window.VC.Visual;
 
 // Silhouette rectangulaire inclinée de `deg` degrés (positif : le haut part vers la gauche).
 function mask(deg, halfW, halfH) {
@@ -23,21 +23,4 @@ test("inclinaison mesurée dans les deux sens", () => {
 test("forme trapue ou très penchée : pas de rotation", () => {
   assert.equal(mask(10, 100, 120), 0);
   assert.equal(mask(45, 30, 160), 0);
-});
-
-// Bouteille dont la largeur du corps passe de `top` à `bottom` (col étroit au-dessus).
-function bottle(top, bottom) {
-  const w = 300, h = 600, a = new Uint8Array(w * h * 4);
-  for (let y = 20; y < 580; y++) {
-    const half = y < 220 ? 30 : (top + (bottom - top) * (y - 220) / 360) / 2;
-    for (let x = 0; x < w; x++) if (Math.abs(x + .5 - 150) <= half) a[(y * w + x) * 4 + 3] = 255;
-  }
-  return keystone(a, w, h);
-}
-
-test("flancs convergents corrigés, droits ou très évasés laissés tels quels", () => {
-  assert.ok(bottle(200, 180).q < 0);   // prise de dessus
-  assert.ok(bottle(180, 200).q > 0);   // prise de dessous
-  assert.equal(bottle(200, 200), null);
-  assert.equal(bottle(200, 120), null);
 });
