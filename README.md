@@ -43,7 +43,7 @@ supabase/templates/         e-mails (invitation, lien de connexion, mot de passe
 
 ## À faire (une fois)
 
-1. **Clé Anthropic** : console.anthropic.com > API Keys > créer une clé, puis Supabase > *Edge Functions* > *Secrets* > `ANTHROPIC_API_KEY`. Fixer une limite de dépense mensuelle dans la console Anthropic. Optionnel : `AI_DAILY_LIMIT`.
+1. **Clé Anthropic** : console.anthropic.com > API Keys > créer une clé, puis Supabase > *Edge Functions* > *Secrets* > `ANTHROPIC_API_KEY`. Fixer une limite de dépense mensuelle dans la console Anthropic.
 2. **Supabase > Authentication > URL Configuration** : Site URL `https://vinicellar.ch` ; Redirect URLs `https://vinicellar.ch/**`.
 3. **Inscriptions** : *Sign In / Providers* > Email. Laisser *Allow new users to sign up* activé pour l'onglet « Créer un compte » ; le désactiver pour un accès sur invitation (et mettre `openSignup: false` dans `config.js`). Minimum de mot de passe : 10.
 4. **E-mails** : *Authentication* > *Emails* > *SMTP Settings* : brancher une adresse Infomaniak (ex. `noreply@vinicellar.ch`, serveur `mail.infomaniak.com`, port 465). Sans SMTP propre, Supabase limite l'envoi à quelques e-mails par heure. Coller ensuite les modèles de `supabase/templates/` (Invite user, Magic Link, Confirm signup, Reset password).
