@@ -56,7 +56,9 @@
     const r = straighten(c, tilt(a, w, h)), rx = r.getContext("2d"), R = rx.getImageData(0, 0, r.width, r.height);
     trimTop(R.data, r.width, r.height);
     rx.putImageData(R, 0, 0);
-    return { img: crop(r, ...bbox(R.data, r.width, r.height)), cut };
+    const k = keystone(R.data, r.width, r.height), flat = k ? unkeystone(r, k) : r;
+    const F = k ? flat.getContext("2d").getImageData(0, 0, flat.width, flat.height).data : R.data;
+    return { img: crop(flat, ...bbox(F, flat.width, flat.height)), cut };
   }
 
   function trimTop(a, w, h) {
@@ -93,6 +95,36 @@
     c.width = Math.ceil(img.width * cos + img.height * sin); c.height = Math.ceil(img.width * sin + img.height * cos);
     const x = c.getContext("2d"); x.imageSmoothingQuality = "high";
     x.translate(c.width / 2, c.height / 2); x.rotate(t); x.drawImage(img, -img.width / 2, -img.height / 2);
+    return c;
+  }
+
+  // Photo prise de dessus (ou de dessous) : les flancs du corps, parallèles en réalité, convergent. On ajuste une droite à la
+  // largeur entre 55 % et 92 % de la hauteur ; corrigé seulement si les flancs sont droits et l'écart entre 1,5 et 10 %.
+  // shortcut: largeurs seulement (ni hauteur écrasée ni arrondi du pied) ; un vrai redressement 3D demanderait un modèle de la bouteille.
+  function keystone(a, w, h) {
+    const [, y0, , y1] = bbox(a, w, h), ya = Math.round(y0 + .55 * (y1 - y0)), yb = Math.round(y0 + .92 * (y1 - y0));
+    const rows = [];
+    for (let y = ya; y <= yb; y++) {
+      let l = 0, r = w - 1;
+      while (l < w && a[(y * w + l) * 4 + 3] <= 128) l++;
+      while (r > l && a[(y * w + r) * 4 + 3] <= 128) r--;
+      if (l < w) rows.push({ y, width: r - l + 1, mid: (l + r + 1) / 2 });
+    }
+    if (rows.length < 20) return null;
+    const mean = (f) => rows.reduce((t, o) => t + f(o), 0) / rows.length;
+    const my = mean((o) => o.y), mw = mean((o) => o.width);
+    const q = mean((o) => (o.y - my) * (o.width - mw)) / mean((o) => (o.y - my) ** 2), p = mw - q * my;
+    const rms = Math.sqrt(mean((o) => (o.width - p - q * o.y) ** 2)), gap = Math.abs(q * (yb - ya)) / (p + q * ya);
+    return rms < .015 * mw && gap > .015 && gap < .1 ? { p, q, ref: p + q * ya, mid: mean((o) => o.mid) } : null;
+  }
+  // Chaque ligne est élargie ou resserrée autour de l'axe pour retrouver la largeur de référence du corps.
+  function unkeystone(src, { p, q, ref, mid }) {
+    const c = document.createElement("canvas"); c.width = Math.ceil(src.width * 1.4); c.height = src.height;
+    const x = c.getContext("2d"); x.imageSmoothingQuality = "high";
+    for (let y = 0; y < src.height; y++) {
+      const k = Math.min(1.2, Math.max(.8, ref / (p + q * y)));
+      x.drawImage(src, 0, y, src.width, 1, c.width / 2 - mid * k, y, src.width * k, 1);
+    }
     return c;
   }
 
@@ -190,5 +222,5 @@
 
   const isVisual = (p) => String(p || "").includes("/visual-");
   const isFull = (p) => String(p || "").includes("/full-");
-  VC.Visual = { open, auto, prepare, isVisual, isFull, tilt };
+  VC.Visual = { open, auto, prepare, isVisual, isFull, tilt, keystone };
 })();
