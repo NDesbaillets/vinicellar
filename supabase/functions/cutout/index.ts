@@ -1,12 +1,11 @@
 // Vinicellar · détourage d'une vraie photo de bouteille (Bria RMBG 2.0 via fal.ai, crédits prépayés).
 // Le navigateur envoie la photo recadrée sur la bouteille ; on renvoie un PNG transparent. Rien n'est stocké ici,
 // et sync_mode évite que fal garde l'image dans son historique.
-// Secret requis : FAL_KEY. Optionnel : AI_CUTOUT_DAILY_LIMIT (défaut 30 par utilisateur et par 24 h).
+// Secret requis : FAL_KEY. Sans limite quotidienne.
 
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 
 const ALLOWED_ORIGINS = ["https://vinicellar.ch", "https://www.vinicellar.ch", "http://localhost:8000"];
-const DAILY_LIMIT = Number(Deno.env.get("AI_CUTOUT_DAILY_LIMIT") ?? "30");
 const ENDPOINT = "https://fal.run/fal-ai/bria/background/remove";   // 0,018 $ par image (sans prompt)
 
 function cors(req: Request) {
@@ -33,10 +32,6 @@ Deno.serve(async (req) => {
   if (!user) return json(req, { error: "auth" }, 401);
 
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-  const { count } = await admin.from("ai_calls").select("id", { count: "exact", head: true })
-    .eq("user_id", user.id).eq("kind", "cutout").gte("created_at", since);
-  if ((count ?? 0) >= DAILY_LIMIT) return json(req, { error: "quota", message: `Limite de ${DAILY_LIMIT} détourages par 24 h atteinte.` }, 429);
 
   let body: { image?: string };
   try { body = await req.json(); } catch { return json(req, { error: "bad_request" }, 400); }
