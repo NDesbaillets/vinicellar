@@ -1,4 +1,4 @@
--- Suivi des services externes (page /app/api.html, edge function api-suivi). NON APPLIQUÉ : à passer avant de fusionner dans main.
+-- Suivi des services externes (page /app/api.html, edge function api-suivi). APPLIQUÉ le 23.12.2026 (migration « api_suivi », approuvée par Nicolas).
 -- Ne modifie aucune table existante. Lecture réservée à l'administrateur (public.is_admin()).
 
 create table if not exists public.api_releves (
