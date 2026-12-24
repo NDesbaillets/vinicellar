@@ -32,7 +32,17 @@
     return { allDay, timed };
   }
 
-  if (typeof module !== "undefined") { module.exports = { layout, addDays }; return; }
+  // Semaines complètes (lundi à dimanche) couvrant le mois du jour donné.
+  function monthGrid(day) {
+    const weekday = (d) => (new Date(d + "T12:00Z").getUTCDay() + 6) % 7;
+    const first = day.slice(0, 8) + "01";
+    const next = addDays(first, 32).slice(0, 8) + "01";
+    const days = [];
+    for (let d = addDays(first, -weekday(first)); d < next || weekday(d); d = addDays(d, 1)) days.push(d);
+    return days;
+  }
+
+  if (typeof module !== "undefined") { module.exports = { layout, addDays, monthGrid }; return; }
 
   const E = window.Eureka;
   const { sb, $, el, data } = E;
@@ -68,47 +78,49 @@
     button.setAttribute("aria-label", name + " : " + text.textContent);
   }
 
+  const hhmm = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+  const part = (day, options) => new Intl.DateTimeFormat("fr-CH", { ...options, timeZone: "UTC" }).format(new Date(day + "T12:00Z"));
+
+  // Frise horizontale : une piste par personne, les événements qui se chevauchent s'empilent.
   function draw(events, people, day) {
-    const box = $("#agenda");
     const { allDay, timed } = layout(events, day);
-    const from = Math.floor(Math.min(480, ...timed.map((e) => e.start)) / 60);
-    const to = Math.ceil(Math.max(1320, ...timed.map((e) => e.end)) / 60);
-    const who = el("div", null, "who");
-    const lanes = el("div", null, "lanes");
-    box.style.setProperty("--people", people.length);
-    lanes.style.setProperty("--hours", to - from);
+    const from = Math.floor(Math.min(420, ...timed.map((e) => e.start)) / 60) * 60;
+    const to = Math.ceil(Math.max(1380, ...timed.map((e) => e.end)) / 60) * 60;
+    const x = (m) => ((m - from) / (to - from)) * 100 + "%";
+    const now = minutes(new Date());
+    const rows = people.map((person) => {
+      const row = el("div", null, "person"), track = el("div", null, "track");
+      const own = timed.filter((e) => e.user === person.id);
+      track.style.setProperty("--lanes", Math.max(1, ...own.map((e) => e.lanes)));
+      for (const event of own) {
+        const node = el("span", event.titre || "Occupé", "event");
+        node.title = hhmm(event.start) + " " + node.textContent;
+        node.style.left = x(event.start);
+        node.style.width = ((event.end - event.start) / (to - from)) * 100 + "%";
+        node.style.setProperty("--lane", event.lane);
+        track.append(node);
+      }
+      if (day === E.swissDay() && now >= from && now <= to) {
+        const mark = el("i", null, "now");
+        mark.style.left = x(now);
+        track.append(mark);
+      }
+      row.append(el("b", person.name), track);
+      return row;
+    });
     const hours = el("div", null, "hours");
-    for (let h = from; h < to; h += 2) {
-      const mark = el("span", h + "h");
-      mark.style.top = (h - from) * 34 + "px";
+    for (let m = Math.ceil(from / 180) * 180; m < to; m += 180) {
+      const mark = el("span", m / 60 + "h");
+      mark.style.left = x(m);
       hours.append(mark);
     }
-    who.append(el("span"));
-    lanes.append(hours);
-    for (const person of people) {
-      const name = el("div", person.name);
-      for (const event of allDay.filter((e) => e.user === person.id)) name.append(el("p", event.titre || "Occupé", "all-day"));
-      who.append(name);
-      const lane = el("div", null, "lane");
-      for (const event of timed.filter((e) => e.user === person.id)) {
-        const time = String(Math.floor(event.start / 60)).padStart(2, "0") + ":" + String(event.start % 60).padStart(2, "0");
-        const node = el("div", time + " " + (event.titre || "Occupé"), "event");
-        node.title = node.textContent;
-        node.style.top = (event.start / 60 - from) * 34 + "px";
-        node.style.height = ((event.end - event.start) / 60) * 34 + "px";
-        node.style.left = (event.lane / event.lanes) * 100 + "%";
-        node.style.width = 100 / event.lanes + "%";
-        lane.append(node);
-      }
-      lanes.append(lane);
-    }
-    box.replaceChildren(who, lanes);
+    $("#agenda").replaceChildren(...rows, hours);
+    return [...allDay.map((e) => ({ ...e, start: -1 })), ...timed].sort((a, b) => a.start - b.start);
   }
 
   E.boot("aujourdhui", async (ctx) => {
     const space = ctx.space.id;
     const today = E.swissDay();
-    $("#date").textContent = label(today);
     for (const button of document.querySelectorAll("[data-tab]")) button.addEventListener("click", () => show(button.dataset.tab));
 
     const members = await data(sb.from("sorties_espace_membres").select("user_id,prenom_affiche").eq("espace_id", space));
@@ -126,23 +138,95 @@
       return own.map((e) => ({ ...e, user: ctx.user.id }));
     }
 
-    let day = today, request = 0;
+    const hour = Math.floor(minutes(new Date()) / 60);
+    const me = people.find((p) => p.id === ctx.user.id)?.name || "vous";
+    $("#greeting").textContent = (hour < 12 ? "Bonjour" : hour < 18 ? "Bon après-midi" : "Bonsoir") + ", " + me;
+
+    let day = today, request = 0, items = [], outings = [], dinners = new Map();
+
+    const meal = (d) => dinners.get(d);
+    function dayButton(d, content) {
+      const button = el("button");
+      button.type = "button";
+      button.append(...content);
+      button.setAttribute("aria-label", label(d) + (outings.some((o) => o.date_cible === d) ? ", sortie prévue" : "") + (meal(d) ? ", repas prévu" : ""));
+      button.setAttribute("aria-pressed", d === day);
+      if (d === today) button.setAttribute("aria-current", "date");
+      if (meal(d)) button.dataset.meal = "";
+      if (outings.some((o) => o.date_cible === d)) button.dataset.outing = "";
+      button.addEventListener("click", () => { day = d; showDay(); });
+      return button;
+    }
+
+    // Tout ce qui dépend du jour choisi, sans requête.
+    function paint() {
+      const days = monthGrid(day);
+      const monday = days.indexOf(day) - days.indexOf(day) % 7;
+      $("#big").textContent = Number(day.slice(8));
+      $("#date").textContent = label(day);
+      $("#week").replaceChildren(...days.slice(monday, monday + 7).map((d) =>
+        dayButton(d, [el("small", part(d, { weekday: "short" })), el("span", Number(d.slice(8)))])));
+      $("#month-name").textContent = part(day, { month: "long", year: "numeric" });
+      $("#month").replaceChildren(...["L", "M", "M", "J", "V", "S", "D"].map((d) => el("small", d)), ...days.map((d) => {
+        const button = dayButton(d, [String(Number(d.slice(8)))]);
+        if (d.slice(0, 7) !== day.slice(0, 7)) button.className = "outside";
+        return button;
+      }));
+
+      const todays = outings.filter((o) => o.date_cible === day);
+      const names = new Map(people.map((p) => [p.id, p.name]));
+      const line = (time, title, who) => {
+        const item = el("li");
+        item.append(el("time", time), title, el("small", who));
+        return item;
+      };
+      $("#program").replaceChildren(
+        ...todays.map((o) => line("Sortie", E.link(o.sorties_idees.titre, E.url("fiche.html", { espace: space, id: o.idee_id })), "à deux")),
+        ...items.map((e) => line(e.start < 0 ? "Journée" : hhmm(e.start), el("span", e.titre || "Occupé"), names.get(e.user) || "")));
+      const count = (n, word) => n ? [n + " " + word + (n > 1 ? "s" : "")] : [];
+      $("#summary").textContent = [...count(todays.length, "sortie"), ...(items.length ? [items.length + " rendez-vous"] : [])].join(" · ") || "Journée libre.";
+
+      const dinner = meal(day);
+      $("#meal-label").textContent = (day === today ? "Ce soir" : "Ce soir-là") + " · ARÔMES";
+      $("#meal").textContent = dinner || "Rien de prévu, choisir un repas";
+    }
+
+    // Repas du soir et sorties prévues autour du mois affiché.
+    let loaded = "";
+    async function calendar() {
+      const days = monthGrid(day), from = days[0], to = days[days.length - 1];
+      const [plan, planned] = await Promise.all([
+        book ? data(sb.from("recipe_meal_plan").select("day,state,menu_id,recipes(title)")
+          .eq("book_id", book).eq("slot", "soir").gte("day", from).lte("day", to)) : [],
+        data(sb.from("sorties_occurrences").select("date_cible,idee_id,sorties_idees!inner(titre,espace_id)")
+          .eq("sorties_idees.espace_id", space).eq("statut", "prevue").gte("date_cible", from).lte("date_cible", to))
+      ]);
+      const ids = plan.filter((p) => !p.recipes && p.menu_id).map((p) => p.menu_id);
+      const menus = new Map(ids.length ? (await data(sb.from("recipe_menus").select("id,title").in("id", ids))).map((m) => [m.id, m.title]) : []);
+      dinners = new Map(plan.map((p) => [p.day, p.recipes?.title || menus.get(p.menu_id) ||
+        { dehors: "On sort", travail: "Soir de travail", invites: "Invités" }[p.state]]).filter(([, title]) => title));
+      outings = planned;
+    }
+
     async function showDay() {
       const current = ++request;
-      $("#day-label").textContent = day === today ? "Aujourd’hui" : label(day);
-      try {
-        const rows = await events(day);
-        if (current !== request) return;
-        E.message($("#agenda-state"), "");
-        draw(rows, people, day);
-      } catch {
-        if (current !== request) return;
-        $("#agenda").replaceChildren();
-        E.message($("#agenda-state"), "Agenda indisponible.", true);
-      }
+      items = [];
+      E.message($("#agenda-state"), "");
+      paint();
+      const month = day.slice(0, 7) + (book || "");
+      const [rows] = await Promise.all([
+        events(day).catch(() => null),
+        month === loaded ? null : calendar().then(() => { loaded = month; })
+          .catch(() => E.message($("#agenda-state"), "Repas et sorties indisponibles.", true))
+      ]);
+      if (current !== request) return;
+      if (rows) items = draw(rows, people, day);
+      else { $("#agenda").replaceChildren(); E.message($("#agenda-state"), "Agenda indisponible.", true); }
+      paint();
     }
-    $("#prev").addEventListener("click", () => { day = addDays(day, -1); showDay(); });
-    $("#next").addEventListener("click", () => { day = addDays(day, 1); showDay(); });
+    const reload = () => { loaded = ""; return showDay(); };
+    $("#prev").addEventListener("click", () => { day = addDays(day, -7); showDay(); });
+    $("#next").addEventListener("click", () => { day = addDays(day, 7); showDay(); });
 
     // Courses et repas viennent d'un carnet ARÔMES : par défaut celui qu'on vous a partagé, sinon le vôtre.
     const books = await data(sb.from("recipe_book_members").select("book_id,role,recipe_books(name)").eq("user_id", ctx.user.id));
@@ -181,13 +265,7 @@
     async function meals() {
       const plan = await data(sb.from("recipe_meal_plan").select("day,state,menu_id,recipes(title)")
         .eq("book_id", book).eq("slot", "soir").gte("day", today).lte("day", addDays(today, 6)));
-      const planned = plan.filter((p) => p.recipes || p.menu_id || p.state !== "prevu");
-      ring(1, "Soirs prévus", planned.length, 7);
-      const tonight = planned.find((p) => p.day === today);
-      let title = tonight?.recipes?.title;
-      if (!title && tonight?.menu_id) title = (await data(sb.from("recipe_menus").select("title").eq("id", tonight.menu_id).maybeSingle()))?.title;
-      $("#meal-label").textContent = "Ce soir · ARÔMES";
-      $("#meal").textContent = title || { dehors: "On sort", travail: "Soir de travail", invites: "Invités" }[tonight?.state] || "Rien de prévu, choisir un repas";
+      ring(1, "Soirs prévus", plan.filter((p) => p.recipes || p.menu_id || p.state !== "prevu").length, 7);
     }
 
     async function kitchen() {
@@ -195,7 +273,7 @@
       $("#add").hidden = !canEdit;
       await Promise.all([
         shopping().catch(() => E.message($("#shop-state"), "Courses indisponibles.", true)),
-        meals().catch(() => { $("#meal").textContent = "Repas indisponibles"; })
+        meals().catch(() => ring(1, "Soirs prévus", "!"))
       ]);
     }
     if (books.length > 1) {
@@ -207,6 +285,7 @@
         canEdit = books.find((b) => b.book_id === book).role !== "reader";
         try { localStorage.setItem("eureka.carnet", book); } catch { /* stockage bloqué */ }
         kitchen();
+        reload();
       });
     }
     E.bind($("#add"), $("#shop-state"), async (form) => {
@@ -256,7 +335,7 @@
       ring(2, "Planifiées", planned.length);
     }
 
-    const refresh = () => Promise.all([showDay(), kitchen(), ideas().catch((e) => { console.error(e.message); ring(2, "Idées", "!"); })]);
+    const refresh = () => Promise.all([reload(), kitchen(), ideas().catch((e) => { console.error(e.message); ring(2, "Idées", "!"); })]);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
     await refresh();
   });
