@@ -526,9 +526,29 @@
     window.addEventListener("pageshow", reset);
   }
 
+  function ideaCard(idea, score, space, signed) {
+    const target = url("fiche.html", { id: idea.id, espace: space });
+    const article = link(null, target, "card");
+    const image = el("div", null, "card-image");
+    image.append(visual(signed.get(idea.image_path) || idea.image_path,
+      Array.isArray(idea.illustrations_sources) ? idea.illustrations_sources.map((item) => item?.url) : []));
+    if (idea.urgence >= 4) image.append(el("span", "Urgent", "badge"));
+    const content = el("div");
+    const metrics = el("p", null, "metrics");
+    metrics.append(
+      el("span", "Couple " + (score == null ? "—" : number.format(score) + "/10"), "couple"),
+      el("span", "Urgence " + idea.urgence + "/5", idea.urgence >= 4 ? "accent" : "")
+    );
+    content.append(el("p", meta(idea), "eyebrow"), el("h2", idea.titre));
+    if (idea.accroche) content.append(el("p", idea.accroche, "pitch"));
+    content.append(metrics);
+    article.append(image, content);
+    return article;
+  }
+
   window.Eureka = {
     sb, $, params, formats, statuts, modalites, mois, number, currency, el, link, url, safeUrl,
     visual, signedPhotos, options, date, meta, data, pages, message, bind, UserError, mustUpdate, boot, ideaById,
-    ideaGone, watchIdea, cleanDeletedPhotos, renderDescription, withoutVerificationLabels, saisons, clipboardPhotos, annualSeasons, seasonOccurrences, seasonLabel, annualPlanningTasks, departurePlaces, departureSettings, swissDay, calendarCoverage, unscheduleButton, swipeBack
+    ideaGone, watchIdea, cleanDeletedPhotos, renderDescription, withoutVerificationLabels, saisons, clipboardPhotos, annualSeasons, seasonOccurrences, seasonLabel, annualPlanningTasks, departurePlaces, departureSettings, swissDay, calendarCoverage, unscheduleButton, swipeBack, ideaCard
   };
 })();

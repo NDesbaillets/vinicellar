@@ -23,3 +23,7 @@
 #shopping label { display: flex; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--filet); }
 #shopping input { width: 22px; min-height: 22px; accent-color: var(--terre); flex: none; }
 #shopping :checked + span { text-decoration: line-through; color: var(--doux); }
+.today .card h2 { font-size: 26px; letter-spacing: normal; text-transform: none; color: var(--encre); }
+.today .card:first-child h2 { font-size: 34px; }
+.today h2 { margin-top: 20px; }
+.today .days h2 { margin: 0; }

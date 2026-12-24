@@ -9,11 +9,12 @@
   <link rel="manifest" href="/eureka/manifest.webmanifest?v=39">
   <link rel="icon" href="/eureka/assets/monogramme.svg?v=39" type="image/svg+xml">
   <link rel="stylesheet" href="/eureka/assets/eureka.css?v=44">
-  <link rel="stylesheet" href="/eureka/assets/aujourdhui.css?v=1">
+  <link rel="stylesheet" href="/eureka/assets/aujourdhui.css?v=2">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
   <script defer src="/assets/js/config.js"></script>
-  <script defer src="/eureka/assets/eureka.js?v=45"></script>
-  <script defer src="/eureka/assets/p-aujourdhui.js?v=1"></script>
+  <script defer src="/eureka/assets/eureka.js?v=46"></script>
+  <script defer src="/eureka/assets/adresses.js?v=49"></script>
+  <script defer src="/eureka/assets/p-aujourdhui.js?v=2"></script>
 </head>
 <body>
   <main id="main" class="today">
@@ -52,10 +53,12 @@
       <p id="shop-state" role="status"></p>
     </section>
     <section id="idees" hidden>
-      <h2>Déjà planifié</h2>
-      <ul id="planned" class="rows list"></ul>
-      <h2>Envies du moment</h2>
-      <ul id="wishes" class="rows list"></ul>
+      <div id="annual-block" hidden><h2>À planifier cette saison</h2><ul id="annual" class="rows list"></ul></div>
+      <div id="planned-block" hidden><h2>Déjà planifié</h2><ul id="planned" class="rows list"></ul></div>
+      <h2>À planifier</h2>
+      <div id="wishes" class="ideas"></div>
+      <a class="button" id="all-ideas" href="/eureka/">Voir toutes les activités</a>
+      <div id="tables-block" hidden><h2>Idées resto</h2><div id="tables" class="ideas"></div><a class="button" id="all-tables" href="/eureka/adresses.html?type=restaurant">Tous les restaurants</a></div>
     </section>
   </main>
   <nav id="nav" class="nav" aria-label="Eurêka" hidden></nav>
