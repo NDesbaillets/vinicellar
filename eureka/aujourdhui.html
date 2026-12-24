@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#9A4A2B">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co; img-src 'self' https:; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'">
+  <title>Aujourd’hui · Eurêka !</title>
+  <link rel="manifest" href="/eureka/manifest.webmanifest?v=39">
+  <link rel="icon" href="/eureka/assets/monogramme.svg?v=39" type="image/svg+xml">
+  <link rel="stylesheet" href="/eureka/assets/eureka.css?v=44">
+  <link rel="stylesheet" href="/eureka/assets/aujourdhui.css?v=1">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
+  <script defer src="/assets/js/config.js"></script>
+  <script defer src="/eureka/assets/eureka.js?v=45"></script>
+  <script defer src="/eureka/assets/p-aujourdhui.js?v=1"></script>
+</head>
+<body>
+  <main id="main" class="today">
+    <p id="state" role="status">Chargement…</p>
+    <header class="masthead">
+      <p class="eyebrow" id="date"></p>
+      <h1>Bonjour, <em>vous deux</em></h1>
+    </header>
+    <div class="rings">
+      <button type="button" data-tab="courses"></button>
+      <button type="button" data-tab="journee"></button>
+      <button type="button" data-tab="idees"></button>
+    </div>
+    <div class="tabs">
+      <button type="button" data-tab="journee" aria-pressed="true">Journée</button>
+      <button type="button" data-tab="courses" aria-pressed="false">Courses</button>
+      <button type="button" data-tab="idees" aria-pressed="false">Idées</button>
+    </div>
+    <section id="journee">
+      <div class="days">
+        <button type="button" id="prev" aria-label="Jour précédent">‹</button>
+        <h2 id="day-label" aria-live="polite"></h2>
+        <button type="button" id="next" aria-label="Jour suivant">›</button>
+      </div>
+      <p id="agenda-state" role="status"></p>
+      <div id="agenda"></div>
+      <a class="tonight" href="/recettes/"><span id="meal-label"></span><strong id="meal"></strong></a>
+    </section>
+    <section id="courses" hidden>
+      <label id="book-picker" hidden>Liste <select id="book"></select></label>
+      <ul id="shopping"></ul>
+      <form id="add" class="actions">
+        <label class="grow">Ajouter aux courses <input name="label" maxlength="300" required autocomplete="off"></label>
+        <button type="submit">Ajouter</button>
+      </form>
+      <p id="shop-state" role="status"></p>
+    </section>
+    <section id="idees" hidden>
+      <h2>Déjà planifié</h2>
+      <ul id="planned" class="rows list"></ul>
+      <h2>Envies du moment</h2>
+      <ul id="wishes" class="rows list"></ul>
+    </section>
+  </main>
+  <nav id="nav" class="nav" aria-label="Eurêka" hidden></nav>
+  <noscript>Activez JavaScript pour utiliser Eurêka.</noscript>
+</body>
+</html>
