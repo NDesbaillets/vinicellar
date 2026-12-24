@@ -23,26 +23,6 @@
     return shared / (query.size + candidate.size - shared || 1);
   }
 
-  function card(idea, score, space, signed) {
-    const target = E.url("fiche.html", { id: idea.id, espace: space });
-    const article = E.link(null, target, "card");
-    const image = el("div", null, "card-image");
-    image.append(E.visual(signed.get(idea.image_path) || idea.image_path,
-      Array.isArray(idea.illustrations_sources) ? idea.illustrations_sources.map((item) => item?.url) : []));
-    if (idea.urgence >= 4) image.append(el("span", "Urgent", "badge"));
-    const content = el("div");
-    const metrics = el("p", null, "metrics");
-    metrics.append(
-      el("span", "Couple " + (score == null ? "—" : E.number.format(score) + "/10"), "couple"),
-      el("span", "Urgence " + idea.urgence + "/5", idea.urgence >= 4 ? "accent" : "")
-    );
-    content.append(el("p", E.meta(idea), "eyebrow"), el("h2", idea.titre));
-    if (idea.accroche) content.append(el("p", idea.accroche, "pitch"));
-    content.append(metrics);
-    article.append(image, content);
-    return article;
-  }
-
   window.addEventListener("pageshow", (event) => { if (event.persisted) location.reload(); });
 
   async function annualTasks(space) {
@@ -150,7 +130,7 @@
           return difference || (closeness.get(b.id) || 0) - (closeness.get(a.id) || 0) || a.titre.localeCompare(b.titre, "fr");
         });
         visible = matches;
-        list.append(...matches.map((idea) => card(idea, byId.get(idea.id), space.id, signed)));
+        list.append(...matches.map((idea) => E.ideaCard(idea, byId.get(idea.id), space.id, signed)));
         surprise.hidden = !visible.length;
         E.message(state, matches.length ? "" : ideas.length ? "Aucune idée ne correspond à ces critères." : "Cet espace ne contient encore aucune idée.");
       } catch {

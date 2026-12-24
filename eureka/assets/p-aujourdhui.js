@@ -219,26 +219,44 @@
     });
 
     async function ideas() {
-      const [planned, scores, wishes] = await Promise.all([
+      const [planned, scores, all, annual] = await Promise.all([
         data(sb.from("sorties_occurrences").select("date_cible,idee_id,sorties_idees!inner(titre,espace_id)")
           .eq("sorties_idees.espace_id", space).eq("statut", "prevue").gte("date_cible", today).order("date_cible")),
         E.pages(() => sb.from("sorties_scores_couple").select("idee_id,score").eq("espace_id", space).order("idee_id")),
-        E.pages(() => sb.from("sorties_idees").select("id,titre,urgence").eq("espace_id", space)
-          .in("statut", ["envie", "preselection"]).is("fusionnee_dans", null).order("id"))
+        E.pages(() => sb.from("sorties_idees")
+          .select("id,titre,accroche,categorie,type_etablissement,format,type_lieu,ville,distance_nyon_km,image_path,illustrations_sources,urgence")
+          .eq("espace_id", space).in("statut", ["envie", "preselection"]).is("fusionnee_dans", null).order("id")),
+        E.annualPlanningTasks(space).catch(() => [])
       ]);
       const score = new Map(scores.map((s) => [s.idee_id, s.score]));
-      wishes.sort((a, b) => b.urgence - a.urgence || (score.get(b.id) ?? -1) - (score.get(a.id) ?? -1));
-      const row = (title, id, detail) => {
+      // Restaurants et hôtels ont leurs propres pages : ici, seulement des activités.
+      const todo = all.filter((idea) => !window.EurekaAddresses.kind(idea))
+        .sort((a, b) => b.urgence - a.urgence || (score.get(b.id) ?? -1) - (score.get(a.id) ?? -1));
+      const shown = todo.slice(0, 6);
+      const tables = all.filter((idea) => window.EurekaAddresses.kind(idea) === "restaurant")
+        .sort((a, b) => (score.get(b.id) ?? -1) - (score.get(a.id) ?? -1) || b.urgence - a.urgence).slice(0, 4);
+      const signed = await E.signedPhotos([...shown, ...tables].map((idea) => idea.image_path)).catch(() => new Map());
+      const row = (title, href, detail) => {
         const item = el("li");
-        item.append(E.link(title, E.url("fiche.html", { espace: space, id })), el("p", detail));
+        item.append(E.link(title, href), el("p", detail));
         return item;
       };
-      $("#planned").replaceChildren(...planned.slice(0, 5).map((p) => row(p.sorties_idees.titre, p.idee_id, label(p.date_cible))));
-      $("#wishes").replaceChildren(...wishes.slice(0, 5).map((w) => row(w.titre, w.id, "Urgence " + w.urgence + "/5")));
+      const fiche = (id, extra) => E.url("fiche.html", { espace: space, id, ...extra });
+      $("#annual").replaceChildren(...annual.slice(0, 3).map(({ idea, season }) =>
+        row(idea.titre, fiche(idea.id, { saison: season.start }) + "#annual-season", E.seasonLabel(season))));
+      $("#annual-block").hidden = !annual.length;
+      $("#planned").replaceChildren(...planned.slice(0, 5).map((p) => row(p.sorties_idees.titre, fiche(p.idee_id), label(p.date_cible))));
+      $("#planned-block").hidden = !planned.length;
+      $("#wishes").replaceChildren(...shown.map((idea) => E.ideaCard(idea, score.get(idea.id), space, signed)));
+      $("#tables").replaceChildren(...tables.map((idea) => E.ideaCard(idea, score.get(idea.id), space, signed)));
+      $("#tables-block").hidden = !tables.length;
+      $("#all-tables").href = E.url("adresses.html", { espace: space, type: "restaurant" });
+      $("#all-ideas").href = E.url("", { espace: space });
+      $("#all-ideas").textContent = "Voir les " + todo.length + " activités";
       ring(2, "Planifiées", planned.length);
     }
 
-    const refresh = () => Promise.all([showDay(), kitchen(), ideas().catch(() => ring(2, "Idées", "!"))]);
+    const refresh = () => Promise.all([showDay(), kitchen(), ideas().catch((e) => { console.error(e.message); ring(2, "Idées", "!"); })]);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
     await refresh();
   });
